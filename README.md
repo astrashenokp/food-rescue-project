@@ -419,3 +419,7 @@ sudo journalctl -u foodrescue -n 50 --no-pager
 ### 17.2. Модуль `volunteer`
 
 `VolunteerCountReporter` кожні 30 секунд пише кількість профілів волонтерів у кожному екземплярі; перший запуск відбувається через 10 секунд. `ReleaseOverdueReservationsJob` із тим самим розкладом і замком `releaseOverdueReservations` (`lockAtLeastFor=25s`, `lockAtMostFor=5m`) викликає `VolunteerService.releaseOverdueReservations()`: в одній транзакції лоти `RESERVED` із минулим `reservedUntil` повертаються в `PUBLISHED` через `LotStatusChanger`, резерв очищується, а кожен знятий резерв додає один `noShows` відповідному волонтеру. Тест `ReleaseOverdueReservationsJobIntegrationTest` перевіряє вибір лише прострочених резервів, історію переходів і лічильники, ідемпотентність та пропуск під чужим замком; запуск: `./mvnw -Dtest=ReleaseOverdueReservationsJobIntegrationTest test`.
+
+### 17.3. Модуль `delivery`
+
+`DeliveryCountReporter` кожні 30 секунд пише кількість доставок у кожному екземплярі; `FailStaleDeliveriesJob` із тим самим розкладом і замком `failStaleDeliveries` (`lockAtLeastFor=25s`, `lockAtMostFor=5m`) викликає `DeliveryService.failStaleDeliveries()`, який переводить лоти `PICKED_UP` із простроченим часом доставки (`foodrescue.scheduling.transit-timeout`, за замовчуванням 6 годин) у `FAILED` через `LotStatusChanger` із записом історії. Тест `FailStaleDeliveriesJobIntegrationTest` перевіряє вибір лише прострочених доставок, ідемпотентність і пропуск задачі під чужим замком; запуск: `./mvnw -Dtest=FailStaleDeliveriesJobIntegrationTest test`.
