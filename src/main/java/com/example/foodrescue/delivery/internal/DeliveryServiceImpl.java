@@ -19,12 +19,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
@@ -52,6 +54,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final CurrentUser currentUser;
+    private final Duration transitTimeout;
 
     public DeliveryServiceImpl(
             LotRepository lotRepository,
@@ -62,7 +65,8 @@ public class DeliveryServiceImpl implements DeliveryService {
             List<WeightToleranceStrategy> weightToleranceStrategies,
             ApplicationEventPublisher eventPublisher,
             Clock clock,
-            CurrentUser currentUser) {
+            CurrentUser currentUser,
+            @Value("${foodrescue.scheduling.transit-timeout:6h}") Duration transitTimeout) {
         this.lotRepository = lotRepository;
         this.statusChanger = statusChanger;
         this.historyRecorder = historyRecorder;
@@ -72,6 +76,7 @@ public class DeliveryServiceImpl implements DeliveryService {
         this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.currentUser = currentUser;
+        this.transitTimeout = transitTimeout;
     }
 
     @Override
@@ -294,6 +299,17 @@ public class DeliveryServiceImpl implements DeliveryService {
                 delivery.isLatePickup()));
 
         return response;
+    }
+
+    @Override
+    @Transactional
+    public int failStaleDeliveries() {
+        Instant before = Instant.now(clock).minus(transitTimeout);
+        List<Delivery> stale = deliveryRepository.findStaleByLotStatus(LotStatus.PICKED_UP, before);
+        List<FoodLot> lots = stale.stream().map(Delivery::getLot).toList();
+        lots.forEach(lot -> statusChanger.transition(lot, LotStatus.FAILED, "Термін доставки минув"));
+        lotRepository.saveAll(lots);
+        return lots.size();
     }
 
     @Override

@@ -33,6 +33,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -80,7 +81,8 @@ class DeliveryServiceImplTest {
                 List.of(new PreparedMealTolerance(), new BakeryTolerance(), new VegetablesTolerance(), new GroceryTolerance()),
                 eventPublisher,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                currentUser);
+                currentUser,
+                Duration.ofHours(6));
     }
 
     @AfterEach

@@ -42,5 +42,7 @@ public interface DeliveryService {
     @PreAuthorize("hasRole('VOLUNTEER')")
     DeliveryResponse confirm(UUID lotId, ConfirmationRequest request);
 
+    int failStaleDeliveries();
+
     List<StatusHistoryResponse> getHistory(UUID lotId);
 }
