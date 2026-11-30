@@ -16,7 +16,7 @@ import java.lang.annotation.Target;
 @SpringBootTest(properties = {"foodrescue.alerts.timeout=500ms", "foodrescue.scheduling.enabled=false"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestcontainersConfiguration.class, AlertsStubConfiguration.class})
+@Import({TestcontainersConfiguration.class, AlertsStubConfiguration.class, StubChatModelConfiguration.class})
 @Sql(scripts = {"/sql/reset-delivery.sql", "/sql/reset-volunteer.sql", "/sql/reset-lot.sql", "/sql/reset-audit.sql"},
         executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
 public @interface IntegrationTest {
