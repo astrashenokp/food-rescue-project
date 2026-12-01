@@ -190,7 +190,79 @@ curl.exe -i -m 300 -H "Authorization: Bearer $TOKEN" -F "file=@croissants.jpg;ty
 
 ### 6.2. Помилки завантаження (Людина 2)
 
-_Розділ заповнює Людина 2: запити й відповіді для `text/plain`, порожнього файлу, файлу понад 5 МБ, відсутнього поля `file` та запиту без токена._
+Перевірку виконано 01.12.2026 через `curl` на локальному сервері з портом `18083`. `$TOKEN` — JWT користувача `donor1`; `empty.jpg` — порожній файл, `large.jpg` має розмір 5 МіБ + 1 байт. Нижче наведено фактичні HTTP-коди та JSON-відповіді.
+
+**Недозволений формат:**
+
+```bash
+curl -i -m 30 -H "Authorization: Bearer $TOKEN" \
+  -F 'file=@note.txt;type=text/plain' http://localhost:18083/api/v1/analyses
+```
+
+```text
+HTTP 422
+{"detail":"Дозволені формати зображення: image/jpeg, image/png","instance":"/api/v1/analyses","status":422,"title":"Порушено бізнес-правило","type":"https://api.foodrescue.local/errors/business-rule"}
+```
+
+**Порожній файл:**
+
+```bash
+curl -i -m 30 -H "Authorization: Bearer $TOKEN" \
+  -F 'file=@empty.jpg;type=image/jpeg' http://localhost:18083/api/v1/analyses
+```
+
+```text
+HTTP 422
+{"detail":"Файл порожній","instance":"/api/v1/analyses","status":422,"title":"Порушено бізнес-правило","type":"https://api.foodrescue.local/errors/business-rule"}
+```
+
+**Перевищення ліміту розміру:**
+
+```bash
+curl -i -m 30 -H "Authorization: Bearer $TOKEN" \
+  -F 'file=@large.jpg;type=image/jpeg' http://localhost:18083/api/v1/analyses
+```
+
+```text
+HTTP 413
+{"detail":"Maximum upload size exceeded","instance":"/api/v1/analyses","status":413,"title":"Content Too Large"}
+```
+
+**Відсутнє поле `file`:**
+
+```bash
+curl -i -m 30 -H "Authorization: Bearer $TOKEN" \
+  -F 'x=1' http://localhost:18083/api/v1/analyses
+```
+
+```text
+HTTP 400
+{"detail":"Required part 'file' is not present.","instance":"/api/v1/analyses","status":400,"title":"Bad Request"}
+```
+
+**Запит без токена:**
+
+```bash
+curl -i -m 30 -F 'file=@note.txt;filename=bread.jpg;type=image/jpeg' \
+  http://localhost:18083/api/v1/analyses
+```
+
+```text
+HTTP 401
+{"type":"https://api.foodrescue.local/errors/unauthorized","title":"Не автентифіковано","status":401,"detail":"Потрібна автентифікація","instance":"/api/v1/analyses"}
+```
+
+Після всіх п'яти відхилених запитів виконано перевірку історії:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:18083/api/v1/analyses
+```
+
+```json
+{"content":[],"page":{"size":10,"number":0,"totalElements":0,"totalPages":0}}
+```
+
+Відхилені запити не створюють історії та не викликають модель. Ліміт розміру (`413`) перевірено на запущеному HTTP-сервері, бо multipart-helper MockMvc його не застосовує.
 
 ### 6.3. Резервний результат і історія (Людина 3)
 
@@ -205,9 +277,21 @@ _Розділ заповнює Людина 3: відповідь із `fallback
 | `analyze_WhenModelReturnsJson_ShouldMapToRecordAndSendImage` | запис містить Record із відповіді моделі, `fallback=false`, запит до моделі має рівно одне вкладення `image/jpeg` |
 | `analyze_WhenModelThrows_ShouldSaveFallback` | при винятку зберігається резервний результат із `fallback=true` |
 
+Валідацію перевіряє `AnalysisUploadIntegrationTest` (Людина 2):
+
+| Тест | Що перевіряє |
+|---|---|
+| `upload_WhenNotImage_ShouldRejectAndKeepHistoryEmpty` | `text/plain` → `422` |
+| `upload_WhenEmptyFile_ShouldRejectAndKeepHistoryEmpty` | порожній файл → `422` |
+| `upload_WhenFileNameTooLong_ShouldRejectAndKeepHistoryEmpty` | назва з 256 символів → `422` |
+| `upload_WhenFilePartMissing_ShouldRejectAndKeepHistoryEmpty` | відсутнє поле `file` → `400` |
+| `upload_WhenAnonymous_ShouldRejectAndKeepHistoryEmpty` | запит без автентифікації → `401` |
+
+Усі тести завантаження також перевіряють формат `ProblemDetail` і відсутність записів історії після відхиленого запиту.
+
 `StubChatModel` — власна керована заглушка `ChatModel` (відповідь і помилка задаються з тесту, останній запит доступний для перевірки), а не Mockito-мок: мок без налаштованого `getOptions()` повертає `null`, і `ChatClient` падає ще до виклику. `StubChatModelConfiguration` реєструє її як `@Primary` бін і підключена в `@IntegrationTest`, тож контекст Spring лишається спільним для всіх інтеграційних тестів. `AnalysisTestSupport` дає тестам Людини 2 і 3 завантаження файлу та очищення таблиці перед кожним тестом.
 
-Підсумок `./mvnw clean verify` (без запущеної моделі; частина з результатом Людини 1): `Tests run: 465, Failures: 0, Errors: 0` для тестів модулів і `Tests run: 13, Failures: 0, Errors: 0` для E2E (`*IT`), `BUILD SUCCESS`. Тести Людини 2 і 3 додаються до цього підсумку їхніми гілками.
+Підсумок `./mvnw verify` (01.12.2026): **BUILD SUCCESS**, **476 тестів Surefire та 13 тестів Failsafe, разом 489**, 0 failures, 0 errors, 0 skipped. `ModulesTest` також пройшов; справжня Ollama тестам не потрібна.
 
 ## 8. Обмеження
 
