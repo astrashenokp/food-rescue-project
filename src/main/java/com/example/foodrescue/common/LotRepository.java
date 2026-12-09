@@ -18,6 +18,8 @@ public interface LotRepository extends JpaRepository<FoodLot, UUID> {
 
     List<FoodLot> findByStatusAndReservedUntilBefore(LotStatus status, Instant time);
 
+    List<FoodLot> findByDonorOrgIdAndStatus(UUID donorOrgId, LotStatus status);
+
     long countByDonorOrgId(UUID donorOrgId);
 
     long countByDonorOrgIdAndStatus(UUID donorOrgId, LotStatus status);

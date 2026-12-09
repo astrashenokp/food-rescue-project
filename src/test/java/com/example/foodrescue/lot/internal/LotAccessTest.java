@@ -6,8 +6,10 @@ import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.security.user.AppRole;
 import com.example.foodrescue.security.user.AppUser;
+import com.example.foodrescue.lot.internal.projection.ReceivedDeliveryRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -19,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LotAccessTest {
 
-    private final LotAccess access = new LotAccess(new CurrentUser());
+    private final ReceivedDeliveryRepository receivedDeliveries = Mockito.mock(ReceivedDeliveryRepository.class);
+    private final LotAccess access = new LotAccess(new CurrentUser(), receivedDeliveries);
     private final UUID ownProfile = UUID.randomUUID();
 
     @AfterEach
@@ -97,6 +100,23 @@ class LotAccessTest {
         login(AppRole.COORDINATOR, ownProfile);
 
         assertThat(access.canView(lot(UUID.randomUUID(), LotStatus.PUBLISHED))).isFalse();
+    }
+
+    @Test
+    void canView_Coordinator_ShouldSeeLotReceivedByOwnFund() {
+        login(AppRole.COORDINATOR, ownProfile);
+        FoodLot lot = lot(UUID.randomUUID(), LotStatus.DELIVERED);
+        Mockito.when(receivedDeliveries.existsByLotIdAndRecipientOrgId(lot.getId(), ownProfile)).thenReturn(true);
+
+        assertThat(access.canView(lot)).isTrue();
+    }
+
+    @Test
+    void canView_CoordinatorWithoutProfile_ShouldNeverSeeLots() {
+        login(AppRole.COORDINATOR, null);
+
+        assertThat(access.canView(lot(UUID.randomUUID(), LotStatus.DELIVERED))).isFalse();
+        assertThat(access.receivedLotIds()).isEmpty();
     }
 
     @Test

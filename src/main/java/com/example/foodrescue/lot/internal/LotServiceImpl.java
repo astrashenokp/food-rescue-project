@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -190,6 +191,13 @@ public class LotServiceImpl implements LotService {
                 return List.of();
             }
             return lotRepository.findAllByDonorOrgIdWithItems(profileId).stream()
+                    .filter(lot -> status == null || lot.getStatus() == status)
+                    .toList();
+        }
+        if (lotAccess.hasRole("COORDINATOR")) {
+            return lotAccess.receivedLotIds().stream()
+                    .map(lotRepository::findByIdWithItems)
+                    .flatMap(Optional::stream)
                     .filter(lot -> status == null || lot.getStatus() == status)
                     .toList();
         }
