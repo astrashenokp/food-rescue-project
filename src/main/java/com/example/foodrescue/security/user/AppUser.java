@@ -63,6 +63,11 @@ public class AppUser implements UserDetails, ProfileOwner {
     }
 
     @Override
+    public UUID getUserId() {
+        return id;
+    }
+
+    @Override
     public UUID getProfileId() {
         return profileId;
     }
