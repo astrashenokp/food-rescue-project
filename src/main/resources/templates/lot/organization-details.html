@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Організація')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <div th:replace="~{lot/lot-menu :: messages}"></div>
+    <h1 th:text="${organization.name}">Назва</h1>
+    <div th:replace="~{lot/lot-menu :: menu}"></div>
+    <p>Тип: <span th:text="${organization.type}">DONOR</span></p>
+    <p>Статус: <strong th:text="${organization.verified} ? 'Верифіковано' : 'Не верифіковано'">—</strong></p>
+    <p>Податковий код: <span th:text="${organization.taxId}">12345678</span></p>
+    <p>Телефон: <span th:text="${organization.contactPhone}">+380</span></p>
+    <p>Адреса: <span th:text="${organization.city} + ', ' + ${organization.street} + ', ' + ${organization.building}">адреса</span></p>
+
+    <div th:if="${admin}">
+        <form th:action="@{/organizations/{id}/verification(id=${organization.id})}" method="post" class="inline">
+            <button th:if="${!organization.verified}" type="submit" name="verified" value="true" class="btn btn-success">Верифікувати</button>
+            <button th:if="${organization.verified}" type="submit" name="verified" value="false" class="btn btn-secondary">Зняти верифікацію</button>
+        </form>
+        <h2>Редагування</h2>
+        <form th:action="@{/organizations/{id}(id=${organization.id})}" th:object="${form}" method="post">
+            <div th:replace="~{lot/organization-fields :: fields}"></div>
+            <button type="submit" class="btn btn-primary">Зберегти</button>
+        </form>
+    </div>
+
+</main>
+</body>
+</html>

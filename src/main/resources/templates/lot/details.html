@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Лот')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <div th:replace="~{lot/lot-menu :: messages}"></div>
+    <h1 th:text="${lot.title}">Назва</h1>
+    <p>Статус: <strong th:text="${lot.status}">DRAFT</strong></p>
+    <p>Категорія: <span th:text="${lot.category}">BAKERY</span>; зберігання: <span th:text="${lot.storageCondition}">ROOM</span></p>
+    <p>Загальна вага: <span th:text="${lot.totalWeightKg}">5</span> кг</p>
+    <p>Адреса самовивозу: <span th:text="${lot.pickupAddress}">адреса</span>
+        <span th:if="${lot.pickupLatitude != null}" th:text="'(' + ${lot.pickupLatitude} + ', ' + ${lot.pickupLongitude} + ')'">(0, 0)</span></p>
+    <p>Вікно самовивозу: <span th:text="${lot.pickupFrom}">з</span> — <span th:text="${lot.pickupTo}">до</span></p>
+
+    <h2>Позиції</h2>
+    <table>
+        <thead><tr><th>Продукт</th><th>Кількість</th><th>Одиниця</th><th>Вжити до</th></tr></thead>
+        <tbody>
+        <tr th:each="item : ${lot.items}">
+            <td th:text="${item.name}">Хліб</td>
+            <td th:text="${item.quantity}">5</td>
+            <td th:text="${item.unit}">KG</td>
+            <td th:text="${item.bestBefore}">—</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div>
+        <a th:if="${canEdit}" th:href="@{/lots/{id}/edit(id=${lot.id})}" class="btn btn-primary">Редагувати</a>
+        <form th:if="${canPublish}" th:action="@{/lots/{id}/publication(id=${lot.id})}" method="post" class="inline">
+            <button type="submit" class="btn btn-success">Опублікувати</button>
+        </form>
+        <form th:if="${canCancel}" th:action="@{/lots/{id}/cancellation(id=${lot.id})}" method="post" class="inline">
+            <button type="submit" class="btn btn-secondary">Скасувати лот</button>
+        </form>
+        <form th:if="${canDelete}" th:action="@{/lots/{id}/deletion(id=${lot.id})}" method="post" class="inline">
+            <button type="submit" class="btn btn-secondary">Видалити чернетку</button>
+        </form>
+        <a th:if="${canOpenDelivery}" th:href="@{/deliveries/{id}(id=${lot.id})}" class="btn btn-primary">Перейти до видачі</a>
+        <a th:href="@{/lots}" class="btn btn-secondary">До списку</a>
+    </div>
+
+    <form th:if="${canComplain}" th:action="@{/lots/{id}/complaints(id=${lot.id})}" method="post">
+        <h2>Скарга на якість</h2>
+        <label for="description">Опис проблеми</label>
+        <input type="text" id="description" name="description" maxlength="1000"/>
+        <button type="submit" class="btn btn-secondary">Подати скаргу</button>
+    </form>
+
+    <h2>Історія статусів</h2>
+    <table>
+        <thead><tr><th>Час</th><th>З</th><th>До</th><th>Автор</th><th>Коментар</th></tr></thead>
+        <tbody>
+        <tr th:each="row : ${history}">
+            <td th:text="${row.at}">час</td>
+            <td th:text="${row.from} ?: '—'">—</td>
+            <td th:text="${row.to}">DRAFT</td>
+            <td th:text="${row.author}">Система</td>
+            <td th:text="${row.comment}">коментар</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

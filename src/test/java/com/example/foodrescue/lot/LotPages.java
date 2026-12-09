@@ -16,6 +16,10 @@ class LotPages {
         this.page = page;
     }
 
+    void openList() {
+        page.navigate("/lots");
+    }
+
     void openCreateForm() {
         page.navigate("/lots/new");
     }
@@ -24,9 +28,9 @@ class LotPages {
         LocalDateTime from = LocalDateTime.now(ZoneOffset.UTC).plusHours(2).truncatedTo(ChronoUnit.MINUTES);
         field("Назва").fill(title);
         field("Категорія").selectOption("BAKERY");
-        field("Продукт").fill("Хліб");
-        field("Кількість").fill("5");
-        field("Одиниця").selectOption("KG");
+        field("Продукт").first().fill("Хліб");
+        field("Кількість").first().fill("5");
+        field("Одиниця").first().selectOption("KG");
         field("Загальна вага, кг").fill("5");
         field("Зберігання").selectOption("ROOM");
         field("Адреса самовивозу").fill("Київ, вул. Хлібна, 1");
@@ -43,7 +47,7 @@ class LotPages {
     }
 
     Locator successMessage() {
-        return page.getByText("Лот успішно створено.");
+        return page.getByText("Лот створено як чернетку.");
     }
 
     Locator heading() {

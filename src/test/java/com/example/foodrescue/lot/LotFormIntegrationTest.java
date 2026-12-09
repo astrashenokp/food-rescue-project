@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
@@ -40,7 +41,7 @@ class LotFormIntegrationTest {
 
         mockMvc.perform(validForm(title).with(csrf()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/lots"));
+                .andExpect(redirectedUrlPattern("/lots/*"));
 
         assertThat(jdbc.sql("select status from food_lots where title = ?").param(title).query(String.class).single())
                 .isEqualTo("DRAFT");
@@ -64,10 +65,11 @@ class LotFormIntegrationTest {
     void create_InvalidForm_ShouldShowFormAgainAndKeepTable() throws Exception {
         long before = jdbc.sql("select count(*) from food_lots").query(Long.class).single();
 
-        mockMvc.perform(post("/lots").with(csrf()).param("title", "").param("itemQuantity", "0"))
+        mockMvc.perform(post("/lots").with(csrf()).param("title", "").param("items[0].name", "Хліб")
+                        .param("items[0].quantity", "0"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("lot/create-form"))
-                .andExpect(model().attributeHasFieldErrors("form", "title", "category", "itemName", "itemUnit",
+                .andExpect(model().attributeHasFieldErrors("form", "title", "category", "items[0].quantity", "items[0].unit",
                         "totalWeightKg", "storageCondition", "pickupAddress", "pickupFrom", "pickupTo"));
 
         assertThat(jdbc.sql("select count(*) from food_lots").query(Long.class).single()).isEqualTo(before);
@@ -115,9 +117,9 @@ class LotFormIntegrationTest {
         return post("/lots")
                 .param("title", title)
                 .param("category", "BAKERY")
-                .param("itemName", "Хліб")
-                .param("itemQuantity", "5")
-                .param("itemUnit", "KG")
+                .param("items[0].name", "Хліб")
+                .param("items[0].quantity", "5")
+                .param("items[0].unit", "KG")
                 .param("totalWeightKg", "5")
                 .param("storageCondition", "ROOM")
                 .param("pickupAddress", "Київ, вул. Хлібна, 1")

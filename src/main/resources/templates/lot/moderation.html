@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Модерація')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <div th:replace="~{lot/lot-menu :: messages}"></div>
+    <h1>Черга премодерації</h1>
+    <div th:replace="~{lot/lot-menu :: menu}"></div>
+    <p th:if="${#lists.isEmpty(lots)}">Немає лотів, що очікують рішення.</p>
+    <table th:unless="${#lists.isEmpty(lots)}">
+        <thead><tr><th>Назва</th><th>Донор</th><th>Рішення</th></tr></thead>
+        <tbody>
+        <tr th:each="lot : ${lots}">
+            <td><a th:href="@{/lots/{id}(id=${lot.id})}" th:text="${lot.title}">Назва</a></td>
+            <td th:text="${lot.donorOrgId}">донор</td>
+            <td>
+                <form th:action="@{/lots/{id}/approval(id=${lot.id})}" method="post">
+                    <input type="text" name="comment" maxlength="300" placeholder="Коментар" aria-label="Коментар"/>
+                    <button type="submit" name="approved" value="true" class="btn btn-success">Схвалити</button>
+                    <button type="submit" name="approved" value="false" class="btn btn-secondary">Відхилити</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>Нерозглянуті скарги</h2>
+    <p th:if="${#lists.isEmpty(complaints)}">Немає нових скарг.</p>
+    <table th:unless="${#lists.isEmpty(complaints)}">
+        <thead><tr><th>Лот</th><th>Опис</th><th>Рішення</th></tr></thead>
+        <tbody>
+        <tr th:each="complaint : ${complaints}">
+            <td><a th:href="@{/lots/{id}(id=${complaint.lotId})}" th:text="${complaint.lotId}">лот</a></td>
+            <td th:text="${complaint.description}">опис</td>
+            <td>
+                <form th:action="@{/lots/complaints/{id}/review(id=${complaint.id})}" method="post">
+                    <input type="text" name="comment" maxlength="300" placeholder="Коментар" aria-label="Коментар"/>
+                    <button type="submit" name="confirmed" value="true" class="btn btn-success">Підтвердити</button>
+                    <button type="submit" name="confirmed" value="false" class="btn btn-secondary">Відхилити</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

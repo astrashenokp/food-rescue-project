@@ -2,6 +2,7 @@ package com.example.foodrescue.lot;
 
 import com.example.foodrescue.ApiE2ESupport;
 import com.example.foodrescue.E2ETest;
+import com.example.foodrescue.common.DemoData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -113,6 +114,6 @@ class LotApiE2EIT extends ApiE2ESupport {
                 "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
                 "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, вул. Хлібна, 1",
                 "pickupFrom":"%s","pickupTo":"%s"}
-                """.formatted(UUID.randomUUID(), title, now.plus(2, ChronoUnit.HOURS), now.plus(4, ChronoUnit.HOURS));
+                """.formatted(DemoData.DONOR, title, now.plus(2, ChronoUnit.HOURS), now.plus(4, ChronoUnit.HOURS));
     }
 }
