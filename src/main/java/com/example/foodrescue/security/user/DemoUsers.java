@@ -36,7 +36,7 @@ public class DemoUsers implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         create(DONOR_USER, "donor1", AppRole.DONOR, DemoData.DONOR);
         create(VOLUNTEER_USER, "volunteer1", AppRole.VOLUNTEER, DemoData.DEMO_VOLUNTEER);
-        create(COORDINATOR_USER, "coordinator1", AppRole.COORDINATOR, null);
+        create(COORDINATOR_USER, "coordinator1", AppRole.COORDINATOR, DemoData.FUND);
         create(ADMIN_USER, "admin1", AppRole.ADMIN, null);
         log.info("Демо-користувачів створено");
     }

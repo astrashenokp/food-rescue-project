@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 public final class AuditTestSupport {
 
@@ -25,7 +24,7 @@ public final class AuditTestSupport {
     }
 
     public static LotRequest lotRequest(String title, Instant pickupFrom, Instant pickupTo) {
-        return new LotRequest(UUID.randomUUID(), title, FoodCategory.BAKERY,
+        return new LotRequest(TestProfiles.DONOR_A, title, FoodCategory.BAKERY,
                 List.of(new FoodItemRequest("Хліб", BigDecimal.valueOf(5), ItemUnit.KG, null)),
                 BigDecimal.valueOf(5), StorageCondition.ROOM, "Київ, вул. Хлібна, 1", pickupFrom, pickupTo);
     }

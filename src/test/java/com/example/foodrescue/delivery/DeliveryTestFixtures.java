@@ -4,7 +4,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.foodrescue.TestPrincipals;
+import com.example.foodrescue.TestProfiles;
 import com.example.foodrescue.common.DemoData;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -61,14 +64,14 @@ final class DeliveryTestFixtures {
                  "pickupFrom":"%s","pickupTo":"%s"}
                 """
                         .formatted(
-                                DemoData.DONOR,
+                                TestProfiles.DONOR_A,
                                 UUID.randomUUID(),
                                 now.plus(5, ChronoUnit.MINUTES),
                                 now.plus(125, ChronoUnit.MINUTES));
         MvcResult result =
                 mvc.perform(
                                 post(API + "/lots")
-                                        .with(user(DeliveryPrincipal.donor()))
+                                        .with(TestPrincipals.donor(TestProfiles.DONOR_A))
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(body))
                         .andExpect(status().isCreated())
@@ -78,7 +81,7 @@ final class DeliveryTestFixtures {
 
     UUID createPublishedLot() throws Exception {
         UUID id = createDraftLot();
-        mvc.perform(post(API + "/lots/" + id + "/publication").with(user(DeliveryPrincipal.donor())))
+        mvc.perform(post(API + "/lots/" + id + "/publication").with(TestPrincipals.donor(TestProfiles.DONOR_A)))
                 .andExpect(status().isOk());
         return id;
     }
@@ -94,9 +97,9 @@ final class DeliveryTestFixtures {
         jdbc.sql(
                         "update food_lots set pickup_from=:start,pickup_to=:end,reserved_until=:until where"
                                 + " id=:id")
-                .param("start", pickupNow.minusSeconds(60))
-                .param("end", pickupNow.plusSeconds(3600))
-                .param("until", pickupNow.plusSeconds(1800))
+                .param("start", Timestamp.from(pickupNow.minusSeconds(60)))
+                .param("end", Timestamp.from(pickupNow.plusSeconds(3600)))
+                .param("until", Timestamp.from(pickupNow.plusSeconds(1800)))
                 .param("id", id)
                 .update();
         return id;
@@ -130,14 +133,14 @@ final class DeliveryTestFixtures {
         jdbc.sql(
                         "update food_lots set pickup_from=:start, pickup_to=:end, reserved_until=:until where"
                                 + " id=:id")
-                .param("start", now.minusSeconds(60))
-                .param("end", now.plusSeconds(3600))
-                .param("until", now.plusSeconds(1800))
+                .param("start", Timestamp.from(now.minusSeconds(60)))
+                .param("end", Timestamp.from(now.plusSeconds(3600)))
+                .param("until", Timestamp.from(now.plusSeconds(1800)))
                 .param("id", id)
                 .update();
         return mvc.perform(
                         post(API + "/lots/" + id + "/pickup")
-                                .with(user(DeliveryPrincipal.donor()))
+                                .with(TestPrincipals.donor(TestProfiles.DONOR_A))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"actualWeightKg\":5}"))
                 .andExpect(status().isOk())

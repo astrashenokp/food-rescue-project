@@ -1,7 +1,9 @@
 package com.example.foodrescue.lot;
 
+import com.example.foodrescue.AsDonorA;
 import com.example.foodrescue.AuditTestSupport;
 import com.example.foodrescue.IntegrationTest;
+import com.example.foodrescue.TestProfiles;
 import com.example.foodrescue.common.BusinessException;
 import com.example.foodrescue.common.ConflictException;
 import com.example.foodrescue.common.LotRepository;
@@ -24,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @IntegrationTest
 class LotAuditIntegrationTest {
 
-    private static final String DONOR = "donor1";
+    private static final String DONOR = "donorA";
     private static final String CREATE_LOT = "CREATE_LOT";
     private static final String UPDATE_LOT = "UPDATE_LOT";
     private static final String PUBLISH_LOT = "PUBLISH_LOT";
@@ -42,7 +44,7 @@ class LotAuditIntegrationTest {
     JdbcClient jdbc;
 
     @Test
-    @WithMockUser(username = DONOR, roles = "DONOR")
+    @AsDonorA
     void create_ShouldWriteSuccessRecord() {
         lotService.create(AuditTestSupport.lotRequest(TITLE));
 
@@ -52,7 +54,7 @@ class LotAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = DONOR, roles = "DONOR")
+    @AsDonorA
     void update_ShouldWriteSuccessRecord() {
         UUID id = saveLot(LotStatus.DRAFT);
 
@@ -64,7 +66,7 @@ class LotAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = DONOR, roles = "DONOR")
+    @AsDonorA
     void publish_ShouldWriteSuccessRecord() {
         UUID id = saveLot(LotStatus.DRAFT);
 
@@ -76,7 +78,7 @@ class LotAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = DONOR, roles = "DONOR")
+    @AsDonorA
     void cancel_ShouldWriteSuccessRecord() {
         UUID id = saveLot(LotStatus.DRAFT);
 
@@ -90,7 +92,7 @@ class LotAuditIntegrationTest {
     @Test
     @WithMockUser(username = "admin1", roles = "ADMIN")
     void approve_ShouldWriteSuccessRecord() {
-        UUID id = saveLot(LotStatus.DRAFT);
+        UUID id = saveLot(LotStatus.PENDING_MODERATION);
 
         lotService.approve(id, new ApprovalRequest(true, "Підтверджено"));
 
@@ -98,7 +100,7 @@ class LotAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = DONOR, roles = "DONOR")
+    @AsDonorA
     void update_PublishedLot_ShouldWriteFailedRecordAndRethrow() {
         UUID id = saveLot(LotStatus.PUBLISHED);
         String titleBefore = titleOf(id);
@@ -111,7 +113,7 @@ class LotAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = DONOR, roles = "DONOR")
+    @AsDonorA
     void cancel_ReservedLot_ShouldWriteFailedRecordAndKeepStatus() {
         UUID id = saveLot(LotStatus.RESERVED);
 
@@ -122,7 +124,7 @@ class LotAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = DONOR, roles = "DONOR")
+    @AsDonorA
     void create_PastPickupWindow_ShouldWriteFailedRecordAndRethrow() {
         long before = countLots();
         Instant now = Instant.now();
@@ -148,7 +150,7 @@ class LotAuditIntegrationTest {
     }
 
     private UUID saveLot(LotStatus status) {
-        return lotRepository.save(LotTestData.lot(UUID.randomUUID(), status, Instant.now(), 1)).getId();
+        return lotRepository.save(LotTestData.lot(TestProfiles.DONOR_A, status, Instant.now(), 1)).getId();
     }
 
     private Map<String, Object> singleRow(String action) {

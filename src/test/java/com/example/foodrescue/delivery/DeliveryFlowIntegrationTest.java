@@ -70,15 +70,19 @@ class DeliveryFlowIntegrationTest {
                         get("/api/v1/lots/" + id + "/history")
                                 .with(user(users.loadUserByUsername("volunteer1"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.toStatus == 'PUBLISHED')]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.toStatus == 'DELIVERED')]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.toStatus == 'CONFIRMED')]").isNotEmpty());
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].toStatus").value("DRAFT"))
+                .andExpect(jsonPath("$[1].toStatus").value("PUBLISHED"))
+                .andExpect(jsonPath("$[2].toStatus").value("RESERVED"))
+                .andExpect(jsonPath("$[3].toStatus").value("PICKED_UP"))
+                .andExpect(jsonPath("$[4].toStatus").value("DELIVERED"))
+                .andExpect(jsonPath("$[5].toStatus").value("CONFIRMED"));
         assertThat(
                 jdbc.sql("select count(*) from lot_status_history where lot_id = :id")
                         .param("id", id)
                         .query(Long.class)
                         .single())
-                .isGreaterThanOrEqualTo(5L);
+                .isEqualTo(6L);
     }
 
     @Test

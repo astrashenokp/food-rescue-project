@@ -52,6 +52,16 @@ class ExpireOverdueLotsJobIntegrationTest extends SchedulingTestSupport {
     }
 
     @Test
+    void run_ShouldRecordSystemAuthorWithoutUserInHistory() {
+        UUID overdue = saveLot(LotStatus.PUBLISHED, hoursAgo(HOURS_IN_PAST));
+
+        job.run();
+
+        assertThat(jdbc.sql("select count(*) from lot_status_history where lot_id = ? and to_status = 'EXPIRED' "
+                + "and changed_by_user_id is null").param(overdue).query(Long.class).single()).isEqualTo(1L);
+    }
+
+    @Test
     void run_CalledTwice_ShouldChangeNothingTheSecondTime() {
         UUID overdue = saveLot(LotStatus.PUBLISHED, hoursAgo(HOURS_IN_PAST));
 

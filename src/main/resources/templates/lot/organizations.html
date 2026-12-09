@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Організації')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <div th:replace="~{lot/lot-menu :: messages}"></div>
+    <h1>Організації</h1>
+    <div th:replace="~{lot/lot-menu :: menu}"></div>
+    <table>
+        <thead><tr><th>Назва</th><th>Тип</th><th>Код</th><th>Верифікація</th></tr></thead>
+        <tbody>
+        <tr th:each="org : ${organizations}">
+            <td><a th:href="@{/organizations/{id}(id=${org.id})}" th:text="${org.name}">Назва</a></td>
+            <td th:text="${org.type}">DONOR</td>
+            <td th:text="${org.taxId}">12345678</td>
+            <td th:text="${org.verified} ? 'Верифіковано' : 'Не верифіковано'">—</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>Нова організація</h2>
+    <form th:action="@{/organizations}" th:object="${form}" method="post">
+        <div th:replace="~{lot/organization-fields :: fields}"></div>
+        <button type="submit" class="btn btn-success">Створити</button>
+    </form>
+</main>
+</body>
+</html>

@@ -6,6 +6,7 @@ import com.example.foodrescue.ApiE2ESupport;
 import com.example.foodrescue.E2ETest;
 import com.example.foodrescue.common.DemoData;
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -138,9 +139,9 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
         jdbc.sql(
                         "update food_lots set pickup_from=:start,pickup_to=:end,reserved_until=:until where"
                                 + " id=:id")
-                .param("start", pickupNow.minusSeconds(60))
-                .param("end", pickupNow.plusSeconds(3600))
-                .param("until", pickupNow.plusSeconds(1800))
+                .param("start", Timestamp.from(pickupNow.minusSeconds(60)))
+                .param("end", Timestamp.from(pickupNow.plusSeconds(3600)))
+                .param("until", Timestamp.from(pickupNow.plusSeconds(1800)))
                 .param("id", lotId)
                 .update();
 
@@ -218,8 +219,20 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                 .expectStatus()
                 .isOk()
                 .expectBody()
-                .jsonPath("$[?(@.toStatus == 'CONFIRMED')]")
-                .isNotEmpty();
+                .jsonPath("$.length()")
+                .isEqualTo(6)
+                .jsonPath("$[0].toStatus")
+                .isEqualTo("DRAFT")
+                .jsonPath("$[1].toStatus")
+                .isEqualTo("PUBLISHED")
+                .jsonPath("$[2].toStatus")
+                .isEqualTo("RESERVED")
+                .jsonPath("$[3].toStatus")
+                .isEqualTo("PICKED_UP")
+                .jsonPath("$[4].toStatus")
+                .isEqualTo("DELIVERED")
+                .jsonPath("$[5].toStatus")
+                .isEqualTo("CONFIRMED");
     }
 
     @Test

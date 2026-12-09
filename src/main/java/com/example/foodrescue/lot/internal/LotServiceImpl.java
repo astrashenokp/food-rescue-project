@@ -1,15 +1,19 @@
 package com.example.foodrescue.lot.internal;
 
 import com.example.foodrescue.common.AuditAction;
+import com.example.foodrescue.common.CoordinatesCheck;
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.FoodItem;
 import com.example.foodrescue.common.FoodLot;
+import com.example.foodrescue.common.InvalidLotStateException;
 import com.example.foodrescue.common.LotNotFoundException;
 import com.example.foodrescue.common.LotRepository;
 import com.example.foodrescue.common.LotResponse;
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.common.LotStatusChanger;
+import com.example.foodrescue.common.OrganizationAccess;
 import com.example.foodrescue.lot.*;
+import com.example.foodrescue.lot.internal.exception.DonorNotVerifiedException;
 import com.example.foodrescue.lot.internal.exception.InvalidPickupWindowException;
 import com.example.foodrescue.lot.internal.exception.LotNotDraftException;
 import com.example.foodrescue.lot.internal.strategy.PickupWindowStrategy;
@@ -24,26 +28,34 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 public class LotServiceImpl implements LotService {
 
     private static final Logger log = LoggerFactory.getLogger(LotServiceImpl.class);
-    private static final int MIN_DONOR_LOTS_FOR_MODERATION_CHECK = 5;
-    private static final int CANCELLATION_THRESHOLD_PERCENT = 20;
 
     private final LotRepository lotRepository;
     private final LotStatusChanger statusChanger;
+    private final LotAccess lotAccess;
+    private final OrganizationAccess organizationAccess;
+    private final ModerationPolicy moderationPolicy;
     private final Map<FoodCategory, PickupWindowStrategy> pickupWindowStrategies = new EnumMap<>(FoodCategory.class);
     private final Clock clock;
 
     public LotServiceImpl(LotRepository lotRepository,
                           LotStatusChanger statusChanger,
+                          LotAccess lotAccess,
+                          OrganizationAccess organizationAccess,
+                          ModerationPolicy moderationPolicy,
                           List<PickupWindowStrategy> pickupWindowStrategies,
                           Clock clock) {
         this.lotRepository = lotRepository;
         this.statusChanger = statusChanger;
+        this.lotAccess = lotAccess;
+        this.organizationAccess = organizationAccess;
+        this.moderationPolicy = moderationPolicy;
         pickupWindowStrategies.forEach(strategy -> this.pickupWindowStrategies.put(strategy.category(), strategy));
         this.clock = clock;
     }
@@ -52,25 +64,26 @@ public class LotServiceImpl implements LotService {
     @AuditAction(action = "CREATE_LOT")
     @Transactional
     public LotResponse create(LotRequest request) {
+        lotAccess.requireOwnOrganization(request.donorOrgId());
         Instant now = Instant.now(clock);
         validatePickupWindow(request, now);
 
         FoodLot lot = new FoodLot(UUID.randomUUID());
+        lot.setDonorOrgId(request.donorOrgId());
         applyRequest(lot, request);
         lot.setCreatedAt(now);
         lot.setStatus(LotStatus.DRAFT);
-        return LotResponse.from(lotRepository.save(lot));
+        FoodLot saved = lotRepository.save(lot);
+        statusChanger.recordCreation(saved, "Лот створено");
+        return LotResponse.from(saved);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<LotResponse> findAll(LotStatus status, FoodCategory category, UUID donorOrgId) {
         log.debug("Завантаження списку лотів");
-        List<FoodLot> lots = status == null
-                ? lotRepository.findAllWithItems()
-                : lotRepository.findAllByStatusWithItems(status);
-
-        return lots.stream()
+        return visibleLots(status).stream()
+                .filter(lotAccess::canView)
                 .filter(lot -> category == null || lot.getCategory() == category)
                 .filter(lot -> donorOrgId == null || donorOrgId.equals(lot.getDonorOrgId()))
                 .map(LotResponse::from)
@@ -80,7 +93,9 @@ public class LotServiceImpl implements LotService {
     @Override
     @Transactional(readOnly = true)
     public LotResponse getById(UUID id) {
-        return LotResponse.from(findWithItems(id));
+        FoodLot lot = findWithItems(id);
+        lotAccess.requireView(lot);
+        return LotResponse.from(lot);
     }
 
     @Override
@@ -88,6 +103,8 @@ public class LotServiceImpl implements LotService {
     @Transactional
     public LotResponse update(UUID id, LotRequest request) {
         FoodLot lot = findWithItems(id);
+        lotAccess.requireOwner(lot);
+        lotAccess.requireOwnOrganization(request.donorOrgId());
         if (lot.getStatus() != LotStatus.DRAFT) {
             throw new LotNotDraftException(id);
         }
@@ -100,6 +117,7 @@ public class LotServiceImpl implements LotService {
     @Transactional
     public void delete(UUID id) {
         FoodLot lot = lotRepository.findById(id).orElseThrow(() -> new LotNotFoundException(id));
+        lotAccess.requireOwner(lot);
         if (lot.getStatus() != LotStatus.DRAFT) {
             throw new LotNotDraftException(id);
         }
@@ -111,7 +129,9 @@ public class LotServiceImpl implements LotService {
     @Transactional
     public LotResponse publish(UUID id) {
         FoodLot lot = findWithItems(id);
-        LotStatus target = shouldSendToModeration(lot.getDonorOrgId())
+        lotAccess.requireOwner(lot);
+        requireVerifiedDonor(lot);
+        LotStatus target = moderationPolicy.requiresModeration(lot.getDonorOrgId())
                 ? LotStatus.PENDING_MODERATION
                 : LotStatus.PUBLISHED;
 
@@ -128,6 +148,7 @@ public class LotServiceImpl implements LotService {
     @Transactional
     public LotResponse cancel(UUID id) {
         FoodLot lot = findWithItems(id);
+        lotAccess.requireOwner(lot);
         statusChanger.transition(lot, LotStatus.CANCELLED, "Скасовано донором");
         return LotResponse.from(lotRepository.save(lot));
     }
@@ -137,7 +158,13 @@ public class LotServiceImpl implements LotService {
     @Transactional
     public LotResponse approve(UUID id, ApprovalRequest request) {
         FoodLot lot = findWithItems(id);
+        if (lot.getStatus() != LotStatus.PENDING_MODERATION) {
+            throw new InvalidLotStateException("Лот " + id + " не очікує модерації");
+        }
         LotStatus target = Boolean.TRUE.equals(request.approved()) ? LotStatus.PUBLISHED : LotStatus.DRAFT;
+        if (target == LotStatus.PUBLISHED) {
+            requireVerifiedDonor(lot);
+        }
         String comment = request.comment() != null ? request.comment() : "Рішення модератора";
 
         statusChanger.transition(lot, target, comment);
@@ -155,6 +182,32 @@ public class LotServiceImpl implements LotService {
         overdue.forEach(lot -> statusChanger.transition(lot, LotStatus.EXPIRED, "Вікно самовивозу минуло"));
         lotRepository.saveAll(overdue);
         return overdue.size();
+    }
+
+    private List<FoodLot> visibleLots(LotStatus status) {
+        if (lotAccess.hasRole("DONOR")) {
+            UUID profileId = lotAccess.profileId();
+            if (profileId == null) {
+                return List.of();
+            }
+            return lotRepository.findAllByDonorOrgIdWithItems(profileId).stream()
+                    .filter(lot -> status == null || lot.getStatus() == status)
+                    .toList();
+        }
+        if (lotAccess.hasRole("COORDINATOR")) {
+            return lotAccess.receivedLotIds().stream()
+                    .map(lotRepository::findByIdWithItems)
+                    .flatMap(Optional::stream)
+                    .filter(lot -> status == null || lot.getStatus() == status)
+                    .toList();
+        }
+        return status == null ? lotRepository.findAllWithItems() : lotRepository.findAllByStatusWithItems(status);
+    }
+
+    private void requireVerifiedDonor(FoodLot lot) {
+        if (!organizationAccess.isVerifiedDonor(lot.getDonorOrgId())) {
+            throw new DonorNotVerifiedException();
+        }
     }
 
     private FoodLot findWithItems(UUID id) {
@@ -183,7 +236,9 @@ public class LotServiceImpl implements LotService {
     }
 
     private void applyRequest(FoodLot lot, LotRequest request) {
-        lot.setDonorOrgId(request.donorOrgId());
+        CoordinatesCheck.requirePair(request.pickupLatitude(), request.pickupLongitude());
+        lot.setPickupLatitude(request.pickupLatitude());
+        lot.setPickupLongitude(request.pickupLongitude());
         lot.setTitle(request.title());
         lot.setCategory(request.category());
         lot.replaceItems(request.items().stream().map(this::toFoodItem).toList());
@@ -196,15 +251,5 @@ public class LotServiceImpl implements LotService {
 
     private FoodItem toFoodItem(FoodItemRequest request) {
         return new FoodItem(request.name(), request.quantity(), request.unit(), request.bestBefore());
-    }
-
-    private boolean shouldSendToModeration(UUID donorOrgId) {
-        long totalLots = lotRepository.countByDonorOrgId(donorOrgId);
-        if (totalLots < MIN_DONOR_LOTS_FOR_MODERATION_CHECK) {
-            return false;
-        }
-
-        long cancelledLots = lotRepository.countByDonorOrgIdAndStatus(donorOrgId, LotStatus.CANCELLED);
-        return cancelledLots * 100 > totalLots * CANCELLATION_THRESHOLD_PERCENT;
     }
 }

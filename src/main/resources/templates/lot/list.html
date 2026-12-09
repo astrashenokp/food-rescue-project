@@ -4,12 +4,27 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
-    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:replace="~{lot/lot-menu :: messages}"></div>
     <h1>Лоти</h1>
+    <div th:replace="~{lot/lot-menu :: menu}"></div>
     <a sec:authorize="hasRole('DONOR')" th:href="@{/lots/new}" class="btn btn-primary">Додати лот</a>
-    <table>
+    <form th:action="@{/lots}" method="get">
+        <label for="status">Статус</label>
+        <select id="status" name="status">
+            <option value="">Усі</option>
+            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == selectedStatus}">DRAFT</option>
+        </select>
+        <label for="categoryFilter">Категорія</label>
+        <select id="categoryFilter" name="category">
+            <option value="">Усі</option>
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == selectedCategory}">BAKERY</option>
+        </select>
+        <button type="submit" class="btn btn-secondary">Фільтрувати</button>
+    </form>
+    <p th:if="${#lists.isEmpty(lots)}">Лотів не знайдено.</p>
+    <table th:unless="${#lists.isEmpty(lots)}">
         <thead>
-        <tr><th>#</th><th>Назва</th><th>Категорія</th><th>Вага, кг</th><th>Статус</th></tr>
+        <tr><th>#</th><th>Назва</th><th>Категорія</th><th>Вага, кг</th><th>Статус</th><th>Дії</th></tr>
         </thead>
         <tbody>
         <tr th:each="lot, stat : ${lots}">
@@ -18,6 +33,19 @@
             <td th:text="${lot.category}">BAKERY</td>
             <td th:text="${lot.totalWeightKg}">5</td>
             <td th:text="${lot.status}">DRAFT</td>
+            <td>
+                <a th:href="@{/lots/{id}(id=${lot.id})}">Відкрити</a>
+                <span sec:authorize="hasRole('DONOR')">
+                    <a th:if="${lot.status.name() == 'DRAFT'}" th:href="@{/lots/{id}/edit(id=${lot.id})}">Редагувати</a>
+                    <form th:if="${lot.status.name() == 'DRAFT'}" th:action="@{/lots/{id}/publication(id=${lot.id})}" method="post" class="inline">
+                        <button type="submit" class="btn btn-success">Опублікувати</button>
+                    </form>
+                    <form th:if="${lot.status.name() == 'DRAFT' or lot.status.name() == 'PENDING_MODERATION' or lot.status.name() == 'PUBLISHED'}" th:action="@{/lots/{id}/cancellation(id=${lot.id})}" method="post" class="inline">
+                        <button type="submit" class="btn btn-secondary">Скасувати</button>
+                    </form>
+                    <a th:if="${lot.status.name() == 'RESERVED'}" th:href="@{/deliveries/{id}(id=${lot.id})}">До видачі</a>
+                </span>
+            </td>
         </tr>
         </tbody>
     </table>

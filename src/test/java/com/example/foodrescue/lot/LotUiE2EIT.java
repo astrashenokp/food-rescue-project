@@ -30,6 +30,7 @@ class LotUiE2EIT extends BrowserTestSupport {
         lots.submit();
 
         assertThat(lots.successMessage()).isVisible();
+        lots.openList();
         assertThat(lots.rowWithTitle(title)).isVisible();
     }
 
