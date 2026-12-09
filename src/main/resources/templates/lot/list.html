@@ -33,7 +33,19 @@
             <td th:text="${lot.category}">BAKERY</td>
             <td th:text="${lot.totalWeightKg}">5</td>
             <td th:text="${lot.status}">DRAFT</td>
-            <td><a th:href="@{/lots/{id}(id=${lot.id})}">Відкрити</a></td>
+            <td>
+                <a th:href="@{/lots/{id}(id=${lot.id})}">Відкрити</a>
+                <span sec:authorize="hasRole('DONOR')">
+                    <a th:if="${lot.status.name() == 'DRAFT'}" th:href="@{/lots/{id}/edit(id=${lot.id})}">Редагувати</a>
+                    <form th:if="${lot.status.name() == 'DRAFT'}" th:action="@{/lots/{id}/publication(id=${lot.id})}" method="post" class="inline">
+                        <button type="submit" class="btn btn-success">Опублікувати</button>
+                    </form>
+                    <form th:if="${lot.status.name() == 'DRAFT' or lot.status.name() == 'PENDING_MODERATION' or lot.status.name() == 'PUBLISHED'}" th:action="@{/lots/{id}/cancellation(id=${lot.id})}" method="post" class="inline">
+                        <button type="submit" class="btn btn-secondary">Скасувати</button>
+                    </form>
+                    <a th:if="${lot.status.name() == 'RESERVED'}" th:href="@{/deliveries/{id}(id=${lot.id})}">До видачі</a>
+                </span>
+            </td>
         </tr>
         </tbody>
     </table>

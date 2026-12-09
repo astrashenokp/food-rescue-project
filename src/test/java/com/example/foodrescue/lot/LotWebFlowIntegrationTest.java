@@ -183,6 +183,9 @@ class LotWebFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/lots/" + mine)))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("/lots/" + foreign))));
+        mockMvc.perform(get("/lots"))
+                .andExpect(content().string(containsString("/lots/" + mine + "/publication")))
+                .andExpect(content().string(containsString("/lots/" + mine + "/edit")));
         mockMvc.perform(get("/lots").param("status", "CANCELLED"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("/lots/" + mine))));
