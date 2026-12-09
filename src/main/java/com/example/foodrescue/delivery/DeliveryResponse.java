@@ -2,7 +2,6 @@ package com.example.foodrescue.delivery;
 
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.delivery.internal.Delivery;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -15,7 +14,7 @@ public record DeliveryResponse(
         Instant pickedUpAt,
         BigDecimal pickupWeightKg,
         Instant deliveredAt,
-        String confirmationCode,
+        @com.fasterxml.jackson.annotation.JsonIgnore String confirmationCode,
         Instant confirmedAt,
         BigDecimal receivedWeightKg) {
 
@@ -28,25 +27,34 @@ public record DeliveryResponse(
                 delivery.getPickedUpAt(),
                 delivery.getPickupWeightKg(),
                 delivery.getDeliveredAt(),
-                delivery.getConfirmationCode(),
+                null,
                 delivery.getConfirmedAt(),
                 delivery.getReceivedWeightKg());
     }
 
-
     @Override
     public String toString() {
-        return "DeliveryResponse[" +
-                "lotId=" + lotId +
-                ", volunteerId=" + volunteerId +
-                ", destinationPointId=" + destinationPointId +
-                ", lotStatus=" + lotStatus +
-                ", pickedUpAt=" + pickedUpAt +
-                ", pickupWeightKg=" + pickupWeightKg +
-                ", deliveredAt=" + deliveredAt +
-                ", confirmationCode=" + (confirmationCode == null ? "null" : "[REDACTED]") +
-                ", confirmedAt=" + confirmedAt +
-                ", receivedWeightKg=" + receivedWeightKg +
-                "]";
+        return "DeliveryResponse["
+                + "lotId="
+                + lotId
+                + ", volunteerId="
+                + volunteerId
+                + ", destinationPointId="
+                + destinationPointId
+                + ", lotStatus="
+                + lotStatus
+                + ", pickedUpAt="
+                + pickedUpAt
+                + ", pickupWeightKg="
+                + pickupWeightKg
+                + ", deliveredAt="
+                + deliveredAt
+                + ", confirmationCode="
+                + (confirmationCode == null ? "null" : "[REDACTED]")
+                + ", confirmedAt="
+                + confirmedAt
+                + ", receivedWeightKg="
+                + receivedWeightKg
+                + "]";
     }
 }

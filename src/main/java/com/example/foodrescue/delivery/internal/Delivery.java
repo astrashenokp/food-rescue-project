@@ -11,7 +11,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
@@ -21,11 +20,9 @@ import java.util.UUID;
 @Table(name = "deliveries")
 public class Delivery {
 
-    @Id
-    private UUID id;
+    @Id private UUID id;
 
-    @Version
-    private Long version;
+    @Version private Long version;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "lot_id", nullable = false, unique = true)
@@ -57,18 +54,20 @@ public class Delivery {
 
     private Instant confirmedAt;
 
+    private Instant failedAt;
+
     @Column(precision = 10, scale = 2)
     private BigDecimal receivedWeightKg;
 
-    protected Delivery() {
-    }
+    protected Delivery() {}
 
-    public Delivery(UUID id,
-                    FoodLot lot,
-                    UUID volunteerId,
-                    Instant pickedUpAt,
-                    BigDecimal pickupWeightKg,
-                    boolean latePickup) {
+    public Delivery(
+            UUID id,
+            FoodLot lot,
+            UUID volunteerId,
+            Instant pickedUpAt,
+            BigDecimal pickupWeightKg,
+            boolean latePickup) {
         this.id = id;
         this.lot = lot;
         this.volunteerId = volunteerId;
@@ -135,6 +134,14 @@ public class Delivery {
 
     public Instant getConfirmedAt() {
         return confirmedAt;
+    }
+
+    public Instant getFailedAt() {
+        return failedAt;
+    }
+
+    public void setFailedAt(Instant failedAt) {
+        this.failedAt = failedAt;
     }
 
     public void setConfirmedAt(Instant confirmedAt) {
