@@ -54,11 +54,12 @@ class DeliveryFlowIntegrationTest {
 
         mvc.perform(get("/api/v1/lots/" + id + "/history").with(user("volunteer").roles("VOLUNTEER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].toStatus").value("PUBLISHED"))
-                .andExpect(jsonPath("$[3].toStatus").value("DELIVERED"))
-                .andExpect(jsonPath("$[4].toStatus").value("CONFIRMED"));
+                .andExpect(jsonPath("$[0].toStatus").value("DRAFT"))
+                .andExpect(jsonPath("$[1].toStatus").value("PUBLISHED"))
+                .andExpect(jsonPath("$[4].toStatus").value("DELIVERED"))
+                .andExpect(jsonPath("$[5].toStatus").value("CONFIRMED"));
         assertThat(jdbc.sql("select count(*) from lot_status_history where lot_id = :id")
-                .param("id", id).query(Long.class).single()).isEqualTo(5L);
+                .param("id", id).query(Long.class).single()).isEqualTo(6L);
     }
 
     @Test

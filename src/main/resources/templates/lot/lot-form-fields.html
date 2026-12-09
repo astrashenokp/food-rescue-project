@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<body>
+<div th:fragment="fields">
+    <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
+    <label for="title">Назва</label>
+    <input type="text" id="title" th:field="*{title}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Помилка</div>
+
+    <label for="category">Категорія</label>
+    <select id="category" th:field="*{category}">
+        <option value="">Оберіть</option>
+        <option th:each="c : ${categories}" th:value="${c}" th:text="${c}">BAKERY</option>
+    </select>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">Помилка</div>
+
+    <h2>Позиції</h2>
+    <fieldset th:each="row, st : *{items}">
+        <legend th:text="'Позиція ' + ${st.count}">Позиція</legend>
+        <label th:for="${'itemName' + st.index}">Продукт</label>
+        <input type="text" th:id="${'itemName' + st.index}" th:field="*{items[__${st.index}__].name}"/>
+        <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].name')}" th:errors="*{items[__${st.index}__].name}">Помилка</div>
+        <label th:for="${'itemQuantity' + st.index}">Кількість</label>
+        <input type="text" th:id="${'itemQuantity' + st.index}" th:field="*{items[__${st.index}__].quantity}"/>
+        <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].quantity')}" th:errors="*{items[__${st.index}__].quantity}">Помилка</div>
+        <label th:for="${'itemUnit' + st.index}">Одиниця</label>
+        <select th:id="${'itemUnit' + st.index}" th:field="*{items[__${st.index}__].unit}">
+            <option value="">Оберіть</option>
+            <option th:each="u : ${units}" th:value="${u}" th:text="${u}">KG</option>
+        </select>
+        <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].unit')}" th:errors="*{items[__${st.index}__].unit}">Помилка</div>
+        <label th:for="${'itemBestBefore' + st.index}">Вжити до</label>
+        <input type="date" th:id="${'itemBestBefore' + st.index}" th:field="*{items[__${st.index}__].bestBefore}"/>
+    </fieldset>
+
+    <label for="totalWeightKg">Загальна вага, кг</label>
+    <input type="text" id="totalWeightKg" th:field="*{totalWeightKg}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('totalWeightKg')}" th:errors="*{totalWeightKg}">Помилка</div>
+
+    <label for="storageCondition">Зберігання</label>
+    <select id="storageCondition" th:field="*{storageCondition}">
+        <option value="">Оберіть</option>
+        <option th:each="s : ${storages}" th:value="${s}" th:text="${s}">ROOM</option>
+    </select>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('storageCondition')}" th:errors="*{storageCondition}">Помилка</div>
+
+    <label for="pickupAddress">Адреса самовивозу</label>
+    <input type="text" id="pickupAddress" th:field="*{pickupAddress}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('pickupAddress')}" th:errors="*{pickupAddress}">Помилка</div>
+
+    <label for="pickupLatitude">Широта (необов’язково)</label>
+    <input type="text" id="pickupLatitude" th:field="*{pickupLatitude}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('pickupLatitude')}" th:errors="*{pickupLatitude}">Помилка</div>
+
+    <label for="pickupLongitude">Довгота (необов’язково)</label>
+    <input type="text" id="pickupLongitude" th:field="*{pickupLongitude}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('pickupLongitude')}" th:errors="*{pickupLongitude}">Помилка</div>
+
+    <label for="pickupFrom">Самовивіз з</label>
+    <input type="datetime-local" id="pickupFrom" th:field="*{pickupFrom}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('pickupFrom')}" th:errors="*{pickupFrom}">Помилка</div>
+
+    <label for="pickupTo">Самовивіз до</label>
+    <input type="datetime-local" id="pickupTo" th:field="*{pickupTo}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('pickupTo')}" th:errors="*{pickupTo}">Помилка</div>
+</div>
+</body>
+</html>

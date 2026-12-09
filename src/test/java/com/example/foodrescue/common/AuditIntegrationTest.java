@@ -2,11 +2,12 @@ package com.example.foodrescue.common;
 
 import com.example.foodrescue.AuditTestSupport;
 import com.example.foodrescue.IntegrationTest;
+import com.example.foodrescue.TestProfiles;
+import com.example.foodrescue.WithProfile;
 import com.example.foodrescue.lot.LotService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
@@ -17,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @IntegrationTest
-@WithMockUser(username = "donor1", roles = "DONOR")
+@WithProfile(username = "donor1", role = "DONOR", profileId = TestProfiles.DONOR_A_ID,
+        userId = "00000000-0000-0000-0000-0000000000e1")
 class AuditIntegrationTest {
 
     private static final String CREATE_LOT = "CREATE_LOT";

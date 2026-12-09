@@ -7,7 +7,14 @@ import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
 import com.example.foodrescue.security.config.SecurityConfig;
 import com.example.foodrescue.infrastructure.config.WebConfig;
+import com.example.foodrescue.common.CurrentUser;
+import com.example.foodrescue.common.StatusHistoryRecorder;
 import com.example.foodrescue.lot.LotService;
+import com.example.foodrescue.lot.QualityComplaintService;
+import com.example.foodrescue.common.FoodCategory;
+import com.example.foodrescue.common.LotResponse;
+import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.common.StorageCondition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +28,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -45,6 +59,15 @@ class LotWebControllerSecurityTest {
 
     @MockitoBean
     private LotService lotService;
+
+    @MockitoBean
+    private QualityComplaintService complaintService;
+
+    @MockitoBean
+    private StatusHistoryRecorder historyRecorder;
+
+    @MockitoBean
+    private CurrentUser currentUser;
 
     @MockitoBean
     private JwtService jwtService;
@@ -101,18 +124,22 @@ class LotWebControllerSecurityTest {
 
     @Test
     @WithMockUser(roles = "DONOR")
-    void validFormRedirectsToList() throws Exception {
+    void validFormRedirectsToCreatedLot() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(lotService.create(any())).thenReturn(new LotResponse(id, UUID.randomUUID(), "Bread", FoodCategory.BAKERY,
+                List.of(), BigDecimal.ONE, StorageCondition.ROOM, "Kyiv", Instant.now(), Instant.now(),
+                LotStatus.DRAFT, Instant.now(), null, null, null));
         mvc.perform(post("/lots").with(csrf())
                         .param("title", "Bread")
                         .param("category", "BAKERY")
-                        .param("itemName", "Bread")
-                        .param("itemQuantity", "5")
-                        .param("itemUnit", "KG")
+                        .param("items[0].name", "Bread")
+                        .param("items[0].quantity", "5")
+                        .param("items[0].unit", "KG")
                         .param("totalWeightKg", "5")
                         .param("storageCondition", "ROOM")
                         .param("pickupAddress", "Kyiv")
                         .param("pickupFrom", "2030-01-01T10:00")
                         .param("pickupTo", "2030-01-01T12:00"))
-                .andExpect(redirectedUrl("/lots"));
+                .andExpect(redirectedUrl("/lots/" + id));
     }
 }

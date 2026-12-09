@@ -62,7 +62,7 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                          "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
                          "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
                          "pickupFrom":"%s","pickupTo":"%s"}
-                        """.formatted(UUID.randomUUID(), title, now.plus(2, ChronoUnit.HOURS),
+                        """.formatted(DemoData.DONOR, title, now.plus(2, ChronoUnit.HOURS),
                         now.plus(4, ChronoUnit.HOURS)))
                 .exchange().expectStatus().isCreated()
                 .returnResult(String.class).getResponseHeaders().getFirst("Location");
@@ -111,7 +111,7 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
         client.get().uri("/api/v1/lots/{id}/history", lotId)
                 .headers(headers -> headers.setBearerAuth(volunteer))
                 .exchange().expectStatus().isOk()
-                .expectBody().jsonPath("$[4].toStatus").isEqualTo("CONFIRMED");
+                .expectBody().jsonPath("$[5].toStatus").isEqualTo("CONFIRMED");
     }
 
     @Test

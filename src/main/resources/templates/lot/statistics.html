@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Статистика донора')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <div th:replace="~{lot/lot-menu :: messages}"></div>
+    <h1>Статистика донора</h1>
+    <div th:replace="~{lot/lot-menu :: menu}"></div>
+    <form th:if="${admin}" th:action="@{/lots/statistics}" method="get">
+        <label for="donorOrgId">Ідентифікатор донора</label>
+        <input type="text" id="donorOrgId" name="donorOrgId" th:value="${donorOrgId}"/>
+        <button type="submit" class="btn btn-primary">Показати</button>
+    </form>
+    <div th:if="${statistics != null}">
+        <div th:if="${statistics.premoderationRequired}" class="alert alert-info" role="status">
+            Нові лоти цього донора проходять премодерацію.
+        </div>
+        <table>
+            <tbody>
+            <tr><th>Усього лотів</th><td th:text="${statistics.totalLots}">0</td></tr>
+            <tr><th>Скасовано</th><td th:text="${statistics.cancelledLots}">0</td></tr>
+            <tr><th>Прострочено</th><td th:text="${statistics.expiredLots}">0</td></tr>
+            <tr><th>з них після зриву резерву (не провина донора)</th><td th:text="${statistics.expiredAfterReservation}">0</td></tr>
+            <tr><th>Підтверджені доставки</th><td th:text="${statistics.confirmedDeliveries}">0</td></tr>
+            <tr><th>Спірні доставки</th><td th:text="${statistics.disputedDeliveries}">0</td></tr>
+            <tr><th>Скарги (усього / підтверджені)</th><td th:text="${statistics.totalComplaints} + ' / ' + ${statistics.confirmedComplaints}">0 / 0</td></tr>
+            <tr><th>Вимірених передач</th><td th:text="${statistics.measuredHandovers}">0</td></tr>
+            <tr><th>Середнє відхилення ваги, %</th><td th:text="${statistics.averageWeightDeviationPercent}">0</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p th:if="${statistics == null and admin and errorMessage == null}">Вкажіть донора, щоб побачити статистику.</p>
+
+    <h2>Скарги</h2>
+    <p th:if="${#lists.isEmpty(complaints)}">Скарг немає.</p>
+    <table th:unless="${#lists.isEmpty(complaints)}">
+        <thead><tr><th>Лот</th><th>Опис</th><th>Статус</th><th>Рішення</th></tr></thead>
+        <tbody>
+        <tr th:each="complaint : ${complaints}">
+            <td th:text="${complaint.lotId}">лот</td>
+            <td th:text="${complaint.description}">опис</td>
+            <td th:text="${complaint.status}">NEW</td>
+            <td th:text="${complaint.reviewComment}">—</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

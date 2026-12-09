@@ -1,6 +1,8 @@
 package com.example.foodrescue.lot;
 
+import com.example.foodrescue.AsDonorA;
 import com.example.foodrescue.IntegrationTest;
+import com.example.foodrescue.TestProfiles;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -8,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.test.context.support.WithAnonymousUser;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -29,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
-@WithMockUser(roles = "DONOR")
+@AsDonorA
 class LotCrudIntegrationTest {
 
     private static final String LOTS = "/api/v1/lots";
@@ -43,7 +44,7 @@ class LotCrudIntegrationTest {
     @Test
     void create_ValidRequest_ShouldReturnCreatedAndSaveRows() throws Exception {
         String title = uniqueTitle();
-        UUID donorOrgId = UUID.randomUUID();
+        UUID donorOrgId = TestProfiles.DONOR_A;
 
         String location = mockMvc.perform(post(LOTS).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
@@ -72,7 +73,7 @@ class LotCrudIntegrationTest {
     @Test
     void create_TooShortTitleAndEmptyItems_ShouldReturnBadRequestAndKeepTable() throws Exception {
         long before = countLots();
-        String body = lotJson(UUID.randomUUID(), "ab", 2, 4).replaceAll("\"items\":\\[.*?\\]", "\"items\":[]");
+        String body = lotJson(TestProfiles.DONOR_A, "ab", 2, 4).replaceAll("\"items\":\\[.*?\\]", "\"items\":[]");
 
         mockMvc.perform(post(LOTS).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8).content(body))
@@ -91,7 +92,7 @@ class LotCrudIntegrationTest {
 
         mockMvc.perform(post(LOTS).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), uniqueTitle(), -4, -2)))
+                        .content(lotJson(TestProfiles.DONOR_A, uniqueTitle(), -4, -2)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.pickupFrom").exists());
 
@@ -102,7 +103,7 @@ class LotCrudIntegrationTest {
     void create_WindowShorterThanMinimum_ShouldReturnUnprocessableEntityAndKeepTable() throws Exception {
         long before = countLots();
         Instant from = Instant.now().plus(2, ChronoUnit.HOURS);
-        String body = lotJson(UUID.randomUUID(), uniqueTitle(), from, from.plus(30, ChronoUnit.MINUTES));
+        String body = lotJson(TestProfiles.DONOR_A, uniqueTitle(), from, from.plus(30, ChronoUnit.MINUTES));
 
         mockMvc.perform(post(LOTS).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8).content(body))
@@ -131,7 +132,7 @@ class LotCrudIntegrationTest {
         mockMvc.perform(post(LOTS).with(user("volunteer").roles("VOLUNTEER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), uniqueTitle(), 2, 4)))
+                        .content(lotJson(TestProfiles.DONOR_A, uniqueTitle(), 2, 4)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
@@ -146,7 +147,7 @@ class LotCrudIntegrationTest {
         mockMvc.perform(post(LOTS).with(user("someone").roles(role))
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), uniqueTitle(), 2, 4)))
+                        .content(lotJson(TestProfiles.DONOR_A, uniqueTitle(), 2, 4)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
@@ -158,7 +159,7 @@ class LotCrudIntegrationTest {
     void create_WithoutToken_ShouldReturnUnauthorized() throws Exception {
         mockMvc.perform(post(LOTS)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(lotJson(UUID.randomUUID(), uniqueTitle(), 2, 4)))
+                        .content(lotJson(TestProfiles.DONOR_A, uniqueTitle(), 2, 4)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -201,7 +202,7 @@ class LotCrudIntegrationTest {
 
         mockMvc.perform(put(LOTS + "/" + id).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), newTitle, 3, 5)))
+                        .content(lotJson(TestProfiles.DONOR_A, newTitle, 3, 5)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value(newTitle));
 
@@ -215,7 +216,7 @@ class LotCrudIntegrationTest {
 
         mockMvc.perform(put(LOTS + "/" + id).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), "ab", 3, 5)))
+                        .content(lotJson(TestProfiles.DONOR_A, "ab", 3, 5)))
                 .andExpect(status().isBadRequest());
 
         assertThat(titleOf(id)).isEqualTo(title);
@@ -225,7 +226,7 @@ class LotCrudIntegrationTest {
     void update_UnknownLot_ShouldReturnNotFound() throws Exception {
         mockMvc.perform(put(LOTS + "/" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), uniqueTitle(), 3, 5)))
+                        .content(lotJson(TestProfiles.DONOR_A, uniqueTitle(), 3, 5)))
                 .andExpect(status().isNotFound());
     }
 
@@ -237,7 +238,7 @@ class LotCrudIntegrationTest {
 
         mockMvc.perform(put(LOTS + "/" + id).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), uniqueTitle(), 3, 5)))
+                        .content(lotJson(TestProfiles.DONOR_A, uniqueTitle(), 3, 5)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
 
@@ -252,7 +253,7 @@ class LotCrudIntegrationTest {
         mockMvc.perform(put(LOTS + "/" + id).with(user("volunteer").roles("VOLUNTEER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), uniqueTitle(), 3, 5)))
+                        .content(lotJson(TestProfiles.DONOR_A, uniqueTitle(), 3, 5)))
                 .andExpect(status().isForbidden());
 
         assertThat(titleOf(id)).isEqualTo(title);
@@ -269,8 +270,9 @@ class LotCrudIntegrationTest {
         assertThat(statusOf(id)).isEqualTo("PUBLISHED");
         assertThat(jdbc.sql("select published_at from food_lots where id = ?").param(id)
                 .query((rs, n) -> rs.getTimestamp(1)).single()).isNotNull();
-        assertThat(jdbc.sql("select from_status || '>' || to_status from lot_status_history where lot_id = ?")
-                .param(id).query(String.class).single()).isEqualTo("DRAFT>PUBLISHED");
+        assertThat(jdbc.sql("select from_status || '>' || to_status from lot_status_history "
+                + "where lot_id = ? and from_status is not null").param(id).query(String.class).single())
+                .isEqualTo("DRAFT>PUBLISHED");
     }
 
     @Test
@@ -361,7 +363,7 @@ class LotCrudIntegrationTest {
     private UUID createLot(String title) throws Exception {
         ResultActions result = mockMvc.perform(post(LOTS).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(lotJson(UUID.randomUUID(), title, 2, 4)))
+                        .content(lotJson(TestProfiles.DONOR_A, title, 2, 4)))
                 .andExpect(status().isCreated());
         return idFrom(result.andReturn().getResponse().getHeader("Location"));
     }

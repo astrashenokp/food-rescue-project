@@ -18,6 +18,8 @@ public interface LotRepository extends JpaRepository<FoodLot, UUID> {
 
     List<FoodLot> findByStatusAndReservedUntilBefore(LotStatus status, Instant time);
 
+    List<FoodLot> findByDonorOrgIdAndStatus(UUID donorOrgId, LotStatus status);
+
     long countByDonorOrgId(UUID donorOrgId);
 
     long countByDonorOrgIdAndStatus(UUID donorOrgId, LotStatus status);
@@ -29,6 +31,9 @@ public interface LotRepository extends JpaRepository<FoodLot, UUID> {
 
     @Query("SELECT DISTINCT l FROM FoodLot l LEFT JOIN FETCH l.items WHERE l.status = :status ORDER BY l.createdAt DESC")
     List<FoodLot> findAllByStatusWithItems(@Param("status") LotStatus status);
+
+    @Query("SELECT DISTINCT l FROM FoodLot l LEFT JOIN FETCH l.items WHERE l.donorOrgId = :donorOrgId ORDER BY l.createdAt DESC")
+    List<FoodLot> findAllByDonorOrgIdWithItems(@Param("donorOrgId") UUID donorOrgId);
 
     @Query("SELECT DISTINCT l FROM FoodLot l LEFT JOIN FETCH l.items WHERE l.id = :id")
     Optional<FoodLot> findByIdWithItems(@Param("id") UUID id);

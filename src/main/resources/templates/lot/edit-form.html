@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Редагування лота')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <h1>Редагування лота</h1>
+    <form th:action="@{/lots/{id}/edit(id=${lotId})}" th:object="${form}" method="post">
+        <div th:replace="~{lot/lot-form-fields :: fields}"></div>
+        <button type="submit" class="btn btn-success">Зберегти</button>
+        <a th:href="@{/lots/{id}(id=${lotId})}" class="btn btn-secondary">Скасувати</a>
+    </form>
+</main>
+</body>
+</html>

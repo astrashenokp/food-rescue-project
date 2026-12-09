@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.BDDMockito.given;
@@ -30,11 +31,15 @@ class StatusHistoryRecorderImplTest {
     @Mock
     private LotStatusHistoryRepository historyRepository;
 
+    @Mock
+    private CurrentUser currentUser;
+
     private StatusHistoryRecorderImpl recorder;
 
     @BeforeEach
     void setUp() {
-        recorder = new StatusHistoryRecorderImpl(historyRepository, Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC));
+        recorder = new StatusHistoryRecorderImpl(
+                historyRepository, Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC), currentUser);
     }
 
     @Test
@@ -52,6 +57,27 @@ class StatusHistoryRecorderImplTest {
         assertEquals(LotStatus.PUBLISHED, entry.getToStatus());
         assertEquals(FIXED_INSTANT, entry.getChangedAt());
         assertEquals("Опубліковано", entry.getComment());
+    }
+
+    @Test
+    void record_savesAuthorOfCurrentUser() {
+        UUID author = UUID.randomUUID();
+        given(currentUser.userId()).willReturn(author);
+
+        recorder.record(UUID.randomUUID(), LotStatus.DRAFT, LotStatus.PUBLISHED, "Опубліковано");
+
+        ArgumentCaptor<LotStatusHistory> captor = ArgumentCaptor.forClass(LotStatusHistory.class);
+        verify(historyRepository).save(captor.capture());
+        assertEquals(author, captor.getValue().getChangedByUserId());
+    }
+
+    @Test
+    void record_withoutAuthenticatedUser_savesNullAuthor() {
+        recorder.record(UUID.randomUUID(), LotStatus.PUBLISHED, LotStatus.EXPIRED, "Вікно минуло");
+
+        ArgumentCaptor<LotStatusHistory> captor = ArgumentCaptor.forClass(LotStatusHistory.class);
+        verify(historyRepository).save(captor.capture());
+        assertNull(captor.getValue().getChangedByUserId());
     }
 
     @Test
