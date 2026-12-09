@@ -35,6 +35,8 @@ public class LotStatusHistory {
     @Column(nullable = false)
     private Instant changedAt;
 
+    private UUID changedByUserId;
+
     @Column(length = 300)
     private String comment;
 
@@ -67,6 +69,14 @@ public class LotStatusHistory {
 
     public Instant getChangedAt() {
         return changedAt;
+    }
+
+    public UUID getChangedByUserId() {
+        return changedByUserId;
+    }
+
+    public void setChangedByUserId(UUID changedByUserId) {
+        this.changedByUserId = changedByUserId;
     }
 
     public String getComment() {
