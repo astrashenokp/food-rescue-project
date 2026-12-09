@@ -51,6 +51,10 @@ public class FoodLot {
     @Column(nullable = false, length = 200)
     private String pickupAddress;
 
+    private Double pickupLatitude;
+
+    private Double pickupLongitude;
+
     @Column(nullable = false)
     private Instant pickupFrom;
 
@@ -146,6 +150,22 @@ public class FoodLot {
 
     public void setPickupAddress(String pickupAddress) {
         this.pickupAddress = pickupAddress;
+    }
+
+    public Double getPickupLatitude() {
+        return pickupLatitude;
+    }
+
+    public void setPickupLatitude(Double pickupLatitude) {
+        this.pickupLatitude = pickupLatitude;
+    }
+
+    public Double getPickupLongitude() {
+        return pickupLongitude;
+    }
+
+    public void setPickupLongitude(Double pickupLongitude) {
+        this.pickupLongitude = pickupLongitude;
     }
 
     public Instant getPickupFrom() {
