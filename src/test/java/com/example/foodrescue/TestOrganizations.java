@@ -10,7 +10,11 @@ public final class TestOrganizations {
     }
 
     public static void put(JdbcClient jdbc, UUID id, String type, boolean verified) {
-        jdbc.sql("delete from organizations where id = ?").param(id).update();
+        int updated = jdbc.sql("update organizations set verified = ? where id = ?")
+                .param(verified).param(id).update();
+        if (updated > 0) {
+            return;
+        }
         jdbc.sql("""
                         insert into organizations
                         (id, version, name, type, tax_id, verified, contact_phone, city, street, building)
