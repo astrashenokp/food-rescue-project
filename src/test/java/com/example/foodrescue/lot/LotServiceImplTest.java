@@ -2,7 +2,9 @@ package com.example.foodrescue.lot;
 
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.FoodItem;
+import com.example.foodrescue.common.BusinessRuleException;
 import com.example.foodrescue.common.FoodLot;
+import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.InvalidLotStateException;
 import com.example.foodrescue.common.ItemUnit;
 import com.example.foodrescue.common.LotNotFoundException;
@@ -10,8 +12,12 @@ import com.example.foodrescue.common.LotRepository;
 import com.example.foodrescue.common.LotResponse;
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.common.LotStatusChanger;
+import com.example.foodrescue.common.OrganizationAccess;
 import com.example.foodrescue.common.StorageCondition;
+import com.example.foodrescue.lot.internal.LotAccess;
 import com.example.foodrescue.lot.internal.LotServiceImpl;
+import com.example.foodrescue.lot.internal.ModerationPolicy;
+import com.example.foodrescue.lot.internal.exception.DonorNotVerifiedException;
 import com.example.foodrescue.lot.internal.exception.InvalidPickupWindowException;
 import com.example.foodrescue.lot.internal.exception.LotNotDraftException;
 import com.example.foodrescue.lot.internal.strategy.BakeryPickupWindow;
@@ -40,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -61,6 +68,15 @@ class LotServiceImplTest {
     @Mock
     private LotStatusChanger statusChanger;
 
+    @Mock
+    private LotAccess lotAccess;
+
+    @Mock
+    private OrganizationAccess organizationAccess;
+
+    @Mock
+    private ModerationPolicy moderationPolicy;
+
     private LotServiceImpl service;
 
     @BeforeEach
@@ -68,6 +84,9 @@ class LotServiceImplTest {
         service = new LotServiceImpl(
                 lotRepository,
                 statusChanger,
+                lotAccess,
+                organizationAccess,
+                moderationPolicy,
                 List.of(new PreparedMealPickupWindow(), new BakeryPickupWindow(),
                         new VegetablesPickupWindow(), new GroceryPickupWindow()),
                 Clock.fixed(NOW, ZoneOffset.UTC));
@@ -129,9 +148,48 @@ class LotServiceImplTest {
         assertEquals(FoodCategory.BAKERY, created.category());
         assertEquals(1, created.items().size());
         assertEquals("Хліб", created.items().getFirst().name());
+        assertEquals(DONOR, created.donorOrgId());
+        verify(lotAccess).requireOwnOrganization(DONOR);
         verify(lotRepository).save(any(FoodLot.class));
-        verifyNoMoreInteractions(lotRepository);
-        verifyNoInteractions(statusChanger);
+        verify(statusChanger).recordCreation(any(FoodLot.class), eq("Лот створено"));
+        verifyNoMoreInteractions(lotRepository, statusChanger);
+    }
+
+    @Test
+    void create_foreignOrganization_throwsForbiddenAndDoesNotSave() {
+        doThrow(new ForbiddenActionException("чужа організація")).when(lotAccess).requireOwnOrganization(DONOR);
+
+        assertThrows(ForbiddenActionException.class, () -> service.create(validRequest()));
+
+        verifyNoInteractions(lotRepository, statusChanger);
+    }
+
+    @Test
+    void create_withCoordinates_storesThemOnTheLot() {
+        given(lotRepository.save(any(FoodLot.class))).willAnswer(invocation -> invocation.getArgument(0));
+        Instant from = NOW.plus(2, ChronoUnit.HOURS);
+        LotRequest request = new LotRequest(DONOR, "Хліб і випічка", FoodCategory.BAKERY,
+                List.of(new FoodItemRequest("Хліб", BigDecimal.valueOf(5), ItemUnit.KG, null)),
+                BigDecimal.valueOf(5), StorageCondition.ROOM, "вул. Хлібна, 1",
+                from, from.plus(2, ChronoUnit.HOURS), 50.45, 30.52);
+
+        LotResponse created = service.create(request);
+
+        assertEquals(50.45, created.pickupLatitude());
+        assertEquals(30.52, created.pickupLongitude());
+    }
+
+    @Test
+    void create_onlyOneCoordinate_throwsBusinessRuleAndDoesNotSave() {
+        Instant from = NOW.plus(2, ChronoUnit.HOURS);
+        LotRequest request = new LotRequest(DONOR, "Хліб і випічка", FoodCategory.BAKERY,
+                List.of(new FoodItemRequest("Хліб", BigDecimal.valueOf(5), ItemUnit.KG, null)),
+                BigDecimal.valueOf(5), StorageCondition.ROOM, "вул. Хлібна, 1",
+                from, from.plus(2, ChronoUnit.HOURS), 50.45, null);
+
+        assertThrows(BusinessRuleException.class, () -> service.create(request));
+
+        verify(lotRepository, never()).save(any());
     }
 
     @Test
@@ -179,8 +237,8 @@ class LotServiceImplTest {
 
         assertEquals(category, created.category());
         verify(lotRepository).save(any(FoodLot.class));
-        verifyNoMoreInteractions(lotRepository);
-        verifyNoInteractions(statusChanger);
+        verify(statusChanger).recordCreation(any(FoodLot.class), eq("Лот створено"));
+        verifyNoMoreInteractions(lotRepository, statusChanger);
     }
 
     @Test
@@ -188,6 +246,7 @@ class LotServiceImplTest {
         FoodLot draft = otherLot(DONOR, FoodCategory.BAKERY, LotStatus.DRAFT);
         FoodLot published = otherLot(DONOR, FoodCategory.GROCERY, LotStatus.PUBLISHED);
         given(lotRepository.findAllWithItems()).willReturn(List.of(draft, published));
+        given(lotAccess.canView(any(FoodLot.class))).willReturn(true);
 
         List<LotResponse> result = service.findAll(null, null, null);
 
@@ -201,6 +260,7 @@ class LotServiceImplTest {
     void findAll_withStatus_readsOnlyThatStatusWithItems() {
         FoodLot published = otherLot(DONOR, FoodCategory.BAKERY, LotStatus.PUBLISHED);
         given(lotRepository.findAllByStatusWithItems(LotStatus.PUBLISHED)).willReturn(List.of(published));
+        given(lotAccess.canView(any(FoodLot.class))).willReturn(true);
 
         List<LotResponse> result = service.findAll(LotStatus.PUBLISHED, null, null);
 
@@ -217,6 +277,7 @@ class LotServiceImplTest {
         FoodLot grocery = otherLot(DONOR, FoodCategory.GROCERY, LotStatus.PUBLISHED);
         FoodLot otherDonorBakery = otherLot(OTHER_DONOR, FoodCategory.BAKERY, LotStatus.PUBLISHED);
         given(lotRepository.findAllWithItems()).willReturn(List.of(bakery, grocery, otherDonorBakery));
+        given(lotAccess.canView(any(FoodLot.class))).willReturn(true);
 
         assertEquals(List.of(bakery.getId()),
                 service.findAll(null, FoodCategory.BAKERY, DONOR).stream().map(LotResponse::id).toList());
@@ -228,6 +289,58 @@ class LotServiceImplTest {
         verify(lotRepository, times(3)).findAllWithItems();
         verifyNoMoreInteractions(lotRepository);
         verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void findAll_lotsNotVisibleToTheCaller_areExcluded() {
+        FoodLot own = otherLot(DONOR, FoodCategory.BAKERY, LotStatus.DRAFT);
+        FoodLot foreign = otherLot(OTHER_DONOR, FoodCategory.BAKERY, LotStatus.DRAFT);
+        given(lotRepository.findAllWithItems()).willReturn(List.of(own, foreign));
+        given(lotAccess.canView(own)).willReturn(true);
+        given(lotAccess.canView(foreign)).willReturn(false);
+
+        List<LotResponse> result = service.findAll(null, null, OTHER_DONOR);
+
+        assertEquals(0, result.size());
+        assertEquals(List.of(own.getId()),
+                service.findAll(null, null, null).stream().map(LotResponse::id).toList());
+    }
+
+    @Test
+    void findAll_asDonor_readsOnlyLotsOfTheOwnOrganizationIgnoringClientFilter() {
+        FoodLot own = otherLot(DONOR, FoodCategory.BAKERY, LotStatus.PUBLISHED);
+        FoodLot ownDraft = otherLot(DONOR, FoodCategory.BAKERY, LotStatus.DRAFT);
+        given(lotAccess.hasRole("DONOR")).willReturn(true);
+        given(lotAccess.profileId()).willReturn(DONOR);
+        given(lotAccess.canView(any(FoodLot.class))).willReturn(true);
+        given(lotRepository.findAllByDonorOrgIdWithItems(DONOR)).willReturn(List.of(own, ownDraft));
+
+        List<LotResponse> result = service.findAll(LotStatus.PUBLISHED, null, OTHER_DONOR);
+
+        assertEquals(0, result.size());
+        assertEquals(List.of(own.getId()),
+                service.findAll(LotStatus.PUBLISHED, null, null).stream().map(LotResponse::id).toList());
+        verify(lotRepository, never()).findAllWithItems();
+        verify(lotRepository, never()).findAllByStatusWithItems(any());
+    }
+
+    @Test
+    void findAll_asDonorWithoutOrganization_returnsEmptyList() {
+        given(lotAccess.hasRole("DONOR")).willReturn(true);
+        given(lotAccess.profileId()).willReturn(null);
+
+        assertEquals(0, service.findAll(null, null, null).size());
+
+        verifyNoInteractions(lotRepository);
+    }
+
+    @Test
+    void getById_lotOfAnotherOrganization_throwsForbidden() {
+        FoodLot lot = lot(LotStatus.DRAFT);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        doThrow(new ForbiddenActionException("немає доступу")).when(lotAccess).requireView(lot);
+
+        assertThrows(ForbiddenActionException.class, () -> service.getById(lot.getId()));
     }
 
     @Test
@@ -272,6 +385,30 @@ class LotServiceImplTest {
         verify(lotRepository).save(lot);
         verifyNoMoreInteractions(lotRepository);
         verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void update_lotOfAnotherOrganization_throwsForbiddenAndDoesNotSave() {
+        FoodLot lot = lot(LotStatus.DRAFT);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
+
+        assertThrows(ForbiddenActionException.class, () -> service.update(lot.getId(), validRequest()));
+
+        assertEquals("Старий заголовок", lot.getTitle());
+        verify(lotRepository, never()).save(any());
+    }
+
+    @Test
+    void update_requestWithAnotherDonorOrganization_throwsForbiddenAndKeepsDonor() {
+        FoodLot lot = lot(LotStatus.DRAFT);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        doThrow(new ForbiddenActionException("чужа організація")).when(lotAccess).requireOwnOrganization(DONOR);
+
+        assertThrows(ForbiddenActionException.class, () -> service.update(lot.getId(), validRequest()));
+
+        assertEquals(DONOR, lot.getDonorOrgId());
+        verify(lotRepository, never()).save(any());
     }
 
     @Test
@@ -328,6 +465,17 @@ class LotServiceImplTest {
         verifyNoInteractions(statusChanger);
     }
 
+    @Test
+    void delete_lotOfAnotherOrganization_throwsForbiddenAndDoesNotDelete() {
+        FoodLot lot = lot(LotStatus.DRAFT);
+        given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
+        doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
+
+        assertThrows(ForbiddenActionException.class, () -> service.delete(lot.getId()));
+
+        verify(lotRepository, never()).delete(any());
+    }
+
     @ParameterizedTest
     @CsvSource({"PENDING_MODERATION", "PUBLISHED", "RESERVED", "CANCELLED", "CONFIRMED"})
     void delete_lotNotDraft_throwsLotNotDraftAndDoesNotDelete(LotStatus status) {
@@ -356,90 +504,74 @@ class LotServiceImplTest {
     }
 
     @Test
-    void publish_regularDonor_publishesAndSetsPublishedAt() {
+    void publish_verifiedRegularDonor_publishesAndSetsPublishedAt() {
         FoodLot lot = lot(LotStatus.DRAFT);
         givenLotWithItems(lot);
-        given(lotRepository.countByDonorOrgId(DONOR)).willReturn(1L);
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
+        given(moderationPolicy.requiresModeration(DONOR)).willReturn(false);
 
         LotResponse published = service.publish(lot.getId());
 
         assertEquals(NOW, published.publishedAt());
+        verify(lotAccess).requireOwner(lot);
         verify(statusChanger).transition(lot, LotStatus.PUBLISHED, "Публікація лоту");
         verify(lotRepository).findByIdWithItems(lot.getId());
-        verify(lotRepository).countByDonorOrgId(DONOR);
         verify(lotRepository).save(lot);
         verifyNoMoreInteractions(lotRepository, statusChanger);
     }
 
     @Test
-    void publish_donorWithMoreThan20PercentCancelled_goesToModeration() {
+    void publish_donorRequiringModeration_goesToModerationWithoutPublishedAt() {
         FoodLot lot = lot(LotStatus.DRAFT);
         givenLotWithItems(lot);
-        given(lotRepository.countByDonorOrgId(DONOR)).willReturn(5L);
-        given(lotRepository.countByDonorOrgIdAndStatus(DONOR, LotStatus.CANCELLED)).willReturn(2L);
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
+        given(moderationPolicy.requiresModeration(DONOR)).willReturn(true);
 
         LotResponse result = service.publish(lot.getId());
 
         assertNull(result.publishedAt());
         verify(statusChanger).transition(lot, LotStatus.PENDING_MODERATION, "Публікація лоту");
-        verify(lotRepository).findByIdWithItems(lot.getId());
-        verify(lotRepository).countByDonorOrgId(DONOR);
-        verify(lotRepository).countByDonorOrgIdAndStatus(DONOR, LotStatus.CANCELLED);
         verify(lotRepository).save(lot);
         verifyNoMoreInteractions(lotRepository, statusChanger);
     }
 
     @Test
-    void publish_donorWithExactly20PercentCancelled_isPublished() {
+    void publish_notVerifiedDonor_throwsAndDoesNotChangeStatus() {
         FoodLot lot = lot(LotStatus.DRAFT);
-        givenLotWithItems(lot);
-        given(lotRepository.countByDonorOrgId(DONOR)).willReturn(5L);
-        given(lotRepository.countByDonorOrgIdAndStatus(DONOR, LotStatus.CANCELLED)).willReturn(1L);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(false);
 
-        LotResponse result = service.publish(lot.getId());
+        assertThrows(DonorNotVerifiedException.class, () -> service.publish(lot.getId()));
 
-        assertEquals(NOW, result.publishedAt());
-        verify(statusChanger).transition(lot, LotStatus.PUBLISHED, "Публікація лоту");
-        verify(lotRepository).findByIdWithItems(lot.getId());
-        verify(lotRepository).countByDonorOrgId(DONOR);
-        verify(lotRepository).countByDonorOrgIdAndStatus(DONOR, LotStatus.CANCELLED);
-        verify(lotRepository).save(lot);
-        verifyNoMoreInteractions(lotRepository, statusChanger);
+        verify(lotRepository, never()).save(any());
+        verifyNoInteractions(statusChanger, moderationPolicy);
     }
 
     @Test
-    void publish_donorWithFewerThanFiveLots_ignoresCancellations() {
+    void publish_lotOfAnotherOrganization_throwsForbiddenBeforeAnyChange() {
         FoodLot lot = lot(LotStatus.DRAFT);
-        givenLotWithItems(lot);
-        given(lotRepository.countByDonorOrgId(DONOR)).willReturn(4L);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
-        LotResponse result = service.publish(lot.getId());
+        assertThrows(ForbiddenActionException.class, () -> service.publish(lot.getId()));
 
-        assertEquals(NOW, result.publishedAt());
-        verify(statusChanger).transition(lot, LotStatus.PUBLISHED, "Публікація лоту");
-        verify(lotRepository).findByIdWithItems(lot.getId());
-        verify(lotRepository).countByDonorOrgId(DONOR);
-        verify(lotRepository, never()).countByDonorOrgIdAndStatus(any(), any());
-        verify(lotRepository).save(lot);
-        verifyNoMoreInteractions(lotRepository, statusChanger);
+        verifyNoInteractions(statusChanger, moderationPolicy, organizationAccess);
+        verify(lotRepository, never()).save(any());
     }
 
     @Test
     void publish_invalidTransition_doesNotSave() {
         FoodLot lot = lot(LotStatus.PUBLISHED);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
-        given(lotRepository.countByDonorOrgId(DONOR)).willReturn(1L);
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
+        given(moderationPolicy.requiresModeration(DONOR)).willReturn(false);
         doThrow(new InvalidLotStateException("перехід заборонено"))
                 .when(statusChanger).transition(lot, LotStatus.PUBLISHED, "Публікація лоту");
 
         assertThrows(InvalidLotStateException.class, () -> service.publish(lot.getId()));
 
         assertNull(lot.getPublishedAt());
-        verify(lotRepository).findByIdWithItems(lot.getId());
-        verify(lotRepository).countByDonorOrgId(DONOR);
         verify(lotRepository, never()).save(any());
-        verify(statusChanger).transition(lot, LotStatus.PUBLISHED, "Публікація лоту");
-        verifyNoMoreInteractions(lotRepository, statusChanger);
     }
 
     @Test
@@ -466,6 +598,18 @@ class LotServiceImplTest {
         verify(lotRepository).findByIdWithItems(lot.getId());
         verify(lotRepository).save(lot);
         verifyNoMoreInteractions(lotRepository, statusChanger);
+    }
+
+    @Test
+    void cancel_lotOfAnotherOrganization_throwsForbiddenAndDoesNotChangeStatus() {
+        FoodLot lot = lot(LotStatus.PUBLISHED);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
+
+        assertThrows(ForbiddenActionException.class, () -> service.cancel(lot.getId()));
+
+        verifyNoInteractions(statusChanger);
+        verify(lotRepository, never()).save(any());
     }
 
     @Test
@@ -499,6 +643,7 @@ class LotServiceImplTest {
     void approve_approved_publishesWithPublishedAt() {
         FoodLot lot = lot(LotStatus.PENDING_MODERATION);
         givenLotWithItems(lot);
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
 
         LotResponse result = service.approve(lot.getId(), new ApprovalRequest(true, "Все добре"));
 
@@ -527,6 +672,7 @@ class LotServiceImplTest {
     void approve_withoutComment_usesDefaultComment() {
         FoodLot lot = lot(LotStatus.PENDING_MODERATION);
         givenLotWithItems(lot);
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
 
         service.approve(lot.getId(), new ApprovalRequest(true, null));
 
@@ -537,20 +683,49 @@ class LotServiceImplTest {
     }
 
     @Test
-    void approve_invalidTransition_doesNotSave() {
+    void approve_lotNotWaitingForModeration_throwsAndDoesNotTransition() {
         FoodLot lot = lot(LotStatus.CANCELLED);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
-        doThrow(new InvalidLotStateException("перехід заборонено"))
-                .when(statusChanger).transition(lot, LotStatus.PUBLISHED, "Ок");
 
         assertThrows(InvalidLotStateException.class,
                 () -> service.approve(lot.getId(), new ApprovalRequest(true, "Ок")));
 
-        assertNull(lot.getPublishedAt());
-        verify(lotRepository).findByIdWithItems(lot.getId());
+        verifyNoInteractions(statusChanger);
         verify(lotRepository, never()).save(any());
-        verify(statusChanger).transition(lot, LotStatus.PUBLISHED, "Ок");
-        verifyNoMoreInteractions(lotRepository, statusChanger);
+    }
+
+    @Test
+    void approve_draftLotCannotBePublishedByTheModerator() {
+        FoodLot lot = lot(LotStatus.DRAFT);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+
+        assertThrows(InvalidLotStateException.class,
+                () -> service.approve(lot.getId(), new ApprovalRequest(true, "Ок")));
+
+        verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void approve_approvedForNotVerifiedDonor_throwsAndKeepsModeration() {
+        FoodLot lot = lot(LotStatus.PENDING_MODERATION);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(false);
+
+        assertThrows(DonorNotVerifiedException.class,
+                () -> service.approve(lot.getId(), new ApprovalRequest(true, "Ок")));
+
+        verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void approve_rejectedForNotVerifiedDonor_stillReturnsToDraft() {
+        FoodLot lot = lot(LotStatus.PENDING_MODERATION);
+        givenLotWithItems(lot);
+
+        service.approve(lot.getId(), new ApprovalRequest(false, "Немає верифікації"));
+
+        verify(statusChanger).transition(lot, LotStatus.DRAFT, "Немає верифікації");
+        verifyNoInteractions(organizationAccess);
     }
 
     @Test

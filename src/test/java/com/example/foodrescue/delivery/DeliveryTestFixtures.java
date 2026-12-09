@@ -1,5 +1,7 @@
 package com.example.foodrescue.delivery;
 
+import com.example.foodrescue.TestPrincipals;
+import com.example.foodrescue.TestProfiles;
 import com.example.foodrescue.common.DemoData;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -55,10 +57,10 @@ final class DeliveryTestFixtures {
                  "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
                  "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
                  "pickupFrom":"%s","pickupTo":"%s"}
-                """.formatted(UUID.randomUUID(), UUID.randomUUID(),
+                """.formatted(TestProfiles.DONOR_A, UUID.randomUUID(),
                 now.plus(2, ChronoUnit.HOURS), now.plus(4, ChronoUnit.HOURS));
         MvcResult result = mvc.perform(post(API + "/lots")
-                        .with(user("donor").roles("DONOR"))
+                        .with(TestPrincipals.donor(TestProfiles.DONOR_A))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn();
         return UUID.fromString(result.getResponse().getHeader("Location").replaceAll("^.*/", ""));
@@ -67,7 +69,7 @@ final class DeliveryTestFixtures {
     UUID createPublishedLot() throws Exception {
         UUID id = createDraftLot();
         mvc.perform(post(API + "/lots/" + id + "/publication")
-                        .with(user("donor").roles("DONOR")))
+                        .with(TestPrincipals.donor(TestProfiles.DONOR_A)))
                 .andExpect(status().isOk());
         return id;
     }

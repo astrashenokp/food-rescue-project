@@ -43,6 +43,8 @@ public class DemoData implements CommandLineRunner {
 
     private FoodLot draftLot(Instant now) {
         FoodLot lot = new FoodLot(LOT_DRAFT);
+        lot.setPickupLatitude(50.4501);
+        lot.setPickupLongitude(30.5234);
         lot.setDonorOrgId(DONOR);
         lot.setTitle("Хліб і випічка (чернетка)");
         lot.setCategory(FoodCategory.BAKERY);
@@ -59,6 +61,8 @@ public class DemoData implements CommandLineRunner {
 
     private FoodLot publishedLot(Instant now) {
         FoodLot lot = new FoodLot(LOT_PUBLISHED);
+        lot.setPickupLatitude(50.4510);
+        lot.setPickupLongitude(30.5240);
         lot.setDonorOrgId(DONOR);
         lot.setTitle("Хліб і випічка");
         lot.setCategory(FoodCategory.BAKERY);
@@ -76,6 +80,8 @@ public class DemoData implements CommandLineRunner {
 
     private FoodLot publishedBigLot(Instant now) {
         FoodLot lot = new FoodLot(LOT_PUBLISHED_BIG);
+        lot.setPickupLatitude(50.4380);
+        lot.setPickupLongitude(30.5180);
         lot.setDonorOrgId(DONOR);
         lot.setTitle("Готові страви з кухні");
         lot.setCategory(FoodCategory.PREPARED_MEAL);
@@ -93,6 +99,8 @@ public class DemoData implements CommandLineRunner {
 
     private FoodLot reservedLot(Instant now) {
         FoodLot lot = new FoodLot(LOT_RESERVED);
+        lot.setPickupLatitude(50.4620);
+        lot.setPickupLongitude(30.5300);
         lot.setDonorOrgId(DONOR);
         lot.setTitle("Овочі та фрукти");
         lot.setCategory(FoodCategory.VEGETABLES);

@@ -1,5 +1,6 @@
 package com.example.foodrescue.lot;
 
+import com.example.foodrescue.AsDonorA;
 import com.example.foodrescue.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,7 @@ class LotFormIntegrationTest {
     JdbcClient jdbc;
 
     @Test
-    @WithMockUser(roles = "DONOR")
+    @AsDonorA
     void create_ValidForm_ShouldRedirectToListAndSaveRow() throws Exception {
         String title = uniqueTitle();
 
@@ -48,7 +49,7 @@ class LotFormIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "DONOR")
+    @AsDonorA
     void create_WithoutCsrfToken_ShouldReturnForbiddenAndKeepTable() throws Exception {
         String title = uniqueTitle();
 
@@ -59,7 +60,7 @@ class LotFormIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "DONOR")
+    @AsDonorA
     void create_InvalidForm_ShouldShowFormAgainAndKeepTable() throws Exception {
         long before = jdbc.sql("select count(*) from food_lots").query(Long.class).single();
 
@@ -73,7 +74,7 @@ class LotFormIntegrationTest {
     }
 
     @Test
-    @WithMockUser(roles = "DONOR")
+    @AsDonorA
     void create_PastPickupWindow_ShouldShowBusinessErrorAndKeepTable() throws Exception {
         String title = uniqueTitle();
         LocalDateTime past = LocalDateTime.now(ZoneOffset.UTC).minusDays(1);

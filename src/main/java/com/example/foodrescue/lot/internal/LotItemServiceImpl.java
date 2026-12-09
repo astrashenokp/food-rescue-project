@@ -22,16 +22,19 @@ public class LotItemServiceImpl implements LotItemService {
 
     private final LotRepository lotRepository;
     private final FoodItemRepository foodItemRepository;
+    private final LotAccess lotAccess;
 
-    public LotItemServiceImpl(LotRepository lotRepository, FoodItemRepository foodItemRepository) {
+    public LotItemServiceImpl(LotRepository lotRepository, FoodItemRepository foodItemRepository, LotAccess lotAccess) {
         this.lotRepository = lotRepository;
         this.foodItemRepository = foodItemRepository;
+        this.lotAccess = lotAccess;
     }
 
     @Override
     @Transactional
     public FoodItemResponse addItem(UUID lotId, FoodItemRequest request) {
         FoodLot lot = lotRepository.findByIdWithItems(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
+        lotAccess.requireOwner(lot);
         requireDraft(lot);
 
         FoodItem item = new FoodItem(request.name(), request.quantity(), request.unit(), request.bestBefore());
@@ -42,7 +45,7 @@ public class LotItemServiceImpl implements LotItemService {
     @Override
     @Transactional(readOnly = true)
     public List<FoodItemResponse> findItems(UUID lotId) {
-        requireLotExists(lotId);
+        requireViewable(lotId);
         return foodItemRepository.findByLotId(lotId).stream()
                 .map(FoodItemResponse::from)
                 .toList();
@@ -51,7 +54,7 @@ public class LotItemServiceImpl implements LotItemService {
     @Override
     @Transactional(readOnly = true)
     public FoodItemResponse getItem(UUID lotId, UUID itemId) {
-        requireLotExists(lotId);
+        requireViewable(lotId);
         return FoodItemResponse.from(findItem(lotId, itemId));
     }
 
@@ -59,6 +62,7 @@ public class LotItemServiceImpl implements LotItemService {
     @Transactional
     public FoodItemResponse updateItem(UUID lotId, UUID itemId, FoodItemRequest request) {
         FoodLot lot = lotRepository.findById(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
+        lotAccess.requireOwner(lot);
         requireDraft(lot);
 
         FoodItem item = findItem(lotId, itemId);
@@ -73,16 +77,16 @@ public class LotItemServiceImpl implements LotItemService {
     @Transactional
     public void deleteItem(UUID lotId, UUID itemId) {
         FoodLot lot = lotRepository.findByIdWithItems(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
+        lotAccess.requireOwner(lot);
         requireDraft(lot);
 
         FoodItem item = findItem(lotId, itemId);
         lot.removeItem(item);
     }
 
-    private void requireLotExists(UUID lotId) {
-        if (!lotRepository.existsById(lotId)) {
-            throw new LotNotFoundException(lotId);
-        }
+    private void requireViewable(UUID lotId) {
+        FoodLot lot = lotRepository.findById(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
+        lotAccess.requireView(lot);
     }
 
     private void requireDraft(FoodLot lot) {
