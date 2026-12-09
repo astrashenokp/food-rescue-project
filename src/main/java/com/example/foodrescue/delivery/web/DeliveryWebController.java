@@ -9,6 +9,7 @@ import com.example.foodrescue.delivery.DeliveryRequest;
 import com.example.foodrescue.delivery.DeliveryService;
 import com.example.foodrescue.delivery.PickupRequest;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,8 +20,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/deliveries")
@@ -37,7 +36,7 @@ public class DeliveryWebController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('VOLUNTEER', 'COORDINATOR')")
+    @PreAuthorize("hasAnyRole('DONOR', 'VOLUNTEER', 'COORDINATOR', 'ADMIN')")
     public String list(Model model) {
         model.addAttribute("reservedLots", deliveryService.getReservedLots());
         model.addAttribute("deliveries", deliveryService.getDeliveries());
@@ -45,18 +44,31 @@ public class DeliveryWebController {
     }
 
     @GetMapping("/{lotId}")
-    @PreAuthorize("hasAnyRole('VOLUNTEER', 'COORDINATOR')")
+    @PreAuthorize("hasAnyRole('DONOR', 'VOLUNTEER', 'COORDINATOR', 'ADMIN')")
     public String details(@PathVariable UUID lotId, Model model) {
         addDetails(model, lotId);
         return DETAILS_VIEW;
     }
 
+    @GetMapping("/{lotId}/confirmation-code")
+    @PreAuthorize("hasRole('COORDINATOR')")
+    public String showConfirmationCode(
+            @PathVariable UUID lotId, Model model, jakarta.servlet.http.HttpServletResponse response) {
+        var code = deliveryService.getConfirmationCode(lotId);
+        addDetails(model, lotId);
+        model.addAttribute("recipientCode", code.confirmationCode());
+        response.setHeader("Cache-Control", "no-store");
+        return DETAILS_VIEW;
+    }
+
     @PostMapping("/{lotId}/pickup")
-    @PreAuthorize("hasRole('VOLUNTEER')")
-    public String pickup(@PathVariable UUID lotId,
-                         @Valid @ModelAttribute("pickupForm") PickupForm form,
-                         BindingResult errors, Model model,
-                         RedirectAttributes redirectAttributes) {
+    @PreAuthorize("hasRole('DONOR')")
+    public String pickup(
+            @PathVariable UUID lotId,
+            @Valid @ModelAttribute("pickupForm") PickupForm form,
+            BindingResult errors,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         if (!errors.hasErrors()) {
             try {
                 deliveryService.pickup(lotId, new PickupRequest(form.actualWeightKg()));
@@ -76,10 +88,12 @@ public class DeliveryWebController {
 
     @PostMapping("/{lotId}/deliver")
     @PreAuthorize("hasRole('VOLUNTEER')")
-    public String deliver(@PathVariable UUID lotId,
-                          @Valid @ModelAttribute("deliverForm") DeliverForm form,
-                          BindingResult errors, Model model,
-                          RedirectAttributes redirectAttributes) {
+    public String deliver(
+            @PathVariable UUID lotId,
+            @Valid @ModelAttribute("deliverForm") DeliverForm form,
+            BindingResult errors,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         if (!errors.hasErrors()) {
             try {
                 deliveryService.deliver(lotId, new DeliveryRequest(form.destinationPointId()));
@@ -93,20 +107,23 @@ public class DeliveryWebController {
             addDetails(model, lotId);
             return DETAILS_VIEW;
         }
-        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Передачу в пункт призначення зафіксовано.");
+        redirectAttributes.addFlashAttribute(
+                SUCCESS_MESSAGE, "Передачу в пункт призначення зафіксовано.");
         return REDIRECT_DELIVERIES + lotId;
     }
 
     @PostMapping("/{lotId}/confirm")
-    @PreAuthorize("hasRole('VOLUNTEER')")
-    public String confirm(@PathVariable UUID lotId,
-                          @Valid @ModelAttribute("confirmationForm") ConfirmationForm form,
-                          BindingResult errors, Model model,
-                          RedirectAttributes redirectAttributes) {
+    @PreAuthorize("hasRole('COORDINATOR')")
+    public String confirm(
+            @PathVariable UUID lotId,
+            @Valid @ModelAttribute("confirmationForm") ConfirmationForm form,
+            BindingResult errors,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         if (!errors.hasErrors()) {
             try {
-                deliveryService.confirm(lotId, new ConfirmationRequest(
-                        form.confirmationCode(), form.receivedWeightKg()));
+                deliveryService.confirm(
+                        lotId, new ConfirmationRequest(form.confirmationCode(), form.receivedWeightKg()));
             } catch (ForbiddenActionException ex) {
                 throw ex;
             } catch (BusinessException ex) {
@@ -125,9 +142,20 @@ public class DeliveryWebController {
         LotResponse lot = deliveryService.getLotOverview(lotId);
         model.addAttribute("lot", lot);
         model.addAttribute("history", deliveryService.getHistory(lotId));
-        model.addAttribute("points", deliveryService.getDestinationPoints());
-        if (lot.status() == LotStatus.PICKED_UP || lot.status() == LotStatus.DELIVERED
-                || lot.status() == LotStatus.CONFIRMED || lot.status() == LotStatus.DISPUTED) {
+        var auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext()
+                        .getAuthentication();
+        boolean volunteer =
+                auth != null
+                        && auth.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_VOLUNTEER"));
+        model.addAttribute(
+                "points", volunteer ? deliveryService.getDestinationPoints() : java.util.List.of());
+        if (lot.status() == LotStatus.PICKED_UP
+                || lot.status() == LotStatus.DELIVERED
+                || lot.status() == LotStatus.CONFIRMED
+                || lot.status() == LotStatus.DISPUTED
+                || lot.status() == LotStatus.FAILED) {
             model.addAttribute("delivery", deliveryService.getDelivery(lotId));
         }
         if (!model.containsAttribute("pickupForm")) {

@@ -5,6 +5,10 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
     <h1>Доставки</h1>
+    <p>Донор підтверджує передачу, волонтер доставляє, координатор свого фонду приймає. Час — UTC.</p>
+    <a sec:authorize="hasAnyRole('DONOR','COORDINATOR','ADMIN')" th:href="@{/deliveries/reports}" class="btn btn-primary">Місячні звіти</a>
+    <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/deliveries/statistics}" class="btn btn-secondary">Статистика приймання</a>
+    <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/destination-points}" class="btn btn-secondary">Пункти фонду</a>
     <h2>Зарезервовані лоти (очікують отримання)</h2>
     <table>
         <thead><tr><th>Лот</th><th>Категорія</th><th>Вага, кг</th><th>Адреса отримання</th><th>Дія</th></tr></thead>
@@ -28,7 +32,7 @@
             <td th:text="${delivery.lotId}">UUID</td>
             <td th:text="${delivery.lotStatus}">PICKED_UP</td>
             <td th:text="${delivery.pickupWeightKg}">8</td>
-            <td th:text="${delivery.pickedUpAt == null ? '—' : #temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</td>
+            <td th:text="${delivery.pickedUpAt == null ? '—' : #temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</td>
             <td><a class="btn btn-primary" th:href="@{/deliveries/{id}(id=${delivery.lotId})}">Деталі</a></td>
         </tr>
         <tr th:if="${#lists.isEmpty(deliveries)}"><td colspan="5">Доставок поки немає.</td></tr>
