@@ -9,11 +9,8 @@
         <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"
              th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
 
-        <label for="organizationId">ID організації (UUID)</label>
-        <input type="text" id="organizationId" th:field="*{organizationId}"
-               placeholder="00000000-0000-0000-0000-000000000001"/>
-        <div class="error" th:if="${#fields.hasErrors('organizationId')}"
-             th:errors="*{organizationId}">Помилка</div>
+        <input type="hidden" th:field="*{organizationId}"/>
+        <p>Пункт належатиме вашому верифікованому фонду.</p>
 
         <label for="name">Назва</label>
         <input type="text" id="name" th:field="*{name}"/>

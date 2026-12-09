@@ -1,16 +1,35 @@
 package com.example.foodrescue.delivery;
 
-import com.example.foodrescue.common.ForbiddenActionException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.foodrescue.common.FoodCategory;
+import com.example.foodrescue.common.ForbiddenActionException;
+import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.delivery.api.DeliveryController;
 import com.example.foodrescue.infrastructure.config.JacksonConfig;
 import com.example.foodrescue.infrastructure.error.GlobalExceptionHandler;
-import com.example.foodrescue.security.jwt.JwtService;
-import com.example.foodrescue.security.jwt.JwtValidatorService;
-import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.security.config.SecurityConfig;
 import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
-import com.example.foodrescue.security.config.SecurityConfig;
-import com.example.foodrescue.delivery.api.DeliveryController;
+import com.example.foodrescue.security.jwt.JwtService;
+import com.example.foodrescue.security.jwt.JwtValidatorService;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,26 +47,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(DeliveryController.class)
 @Import({
@@ -90,24 +89,41 @@ class DeliveryControllerSecurityTest {
     private DestinationPointRequest pointRequest() {
         return new DestinationPointRequest(
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
-                "Благодійний центр", "вул. Центральна, 10", "09:00-18:00", Set.of(FoodCategory.BAKERY));
+                "Благодійний центр",
+                "вул. Центральна, 10",
+                "09:00-18:00",
+                Set.of(FoodCategory.BAKERY));
     }
 
     private DestinationPointResponse pointResponse(UUID id) {
         DestinationPointRequest request = pointRequest();
-        return new DestinationPointResponse(id, request.organizationId(), request.name(),
-                request.address(), request.workingHours(), request.acceptedCategories());
+        return new DestinationPointResponse(
+                id,
+                request.organizationId(),
+                request.name(),
+                request.address(),
+                request.workingHours(),
+                request.acceptedCategories());
     }
 
     private DeliveryResponse deliveryResponse(UUID lotId) {
         return new DeliveryResponse(
-                lotId, UUID.randomUUID(), null, LotStatus.PICKED_UP, Instant.parse("2026-10-13T12:00:00Z"),
-                new BigDecimal("3.5"), null, null, null, null);
+                lotId,
+                UUID.randomUUID(),
+                null,
+                LotStatus.PICKED_UP,
+                Instant.parse("2026-10-13T12:00:00Z"),
+                new BigDecimal("3.5"),
+                null,
+                null,
+                null,
+                null);
     }
 
     @Test
     void withoutToken_readingDestinations_returnsUnauthorizedProblemDetail() throws Exception {
-        mockMvc.perform(get("/api/v1/destination-points"))
+        mockMvc
+                .perform(get("/api/v1/destination-points"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(401))
@@ -119,9 +135,11 @@ class DeliveryControllerSecurityTest {
     @Test
     @WithMockUser(roles = "DONOR")
     void donor_creatingDestination_returnsForbiddenProblemDetail() throws Exception {
-        mockMvc.perform(post("/api/v1/destination-points")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(pointRequest())))
+        mockMvc
+                .perform(
+                        post("/api/v1/destination-points")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(pointRequest())))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(403));
@@ -135,9 +153,11 @@ class DeliveryControllerSecurityTest {
         UUID pointId = UUID.randomUUID();
         given(deliveryServiceMock.createDestinationPoint(any())).willReturn(pointResponse(pointId));
 
-        mockMvc.perform(post("/api/v1/destination-points")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(pointRequest())))
+        mockMvc
+                .perform(
+                        post("/api/v1/destination-points")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(pointRequest())))
                 .andExpect(status().isCreated());
 
         verify(deliveryServiceMock).createDestinationPoint(any());
@@ -146,50 +166,55 @@ class DeliveryControllerSecurityTest {
     @Test
     @WithMockUser(roles = "COORDINATOR")
     void coordinator_pickingUpLot_returnsForbidden() throws Exception {
-        mockMvc.perform(post("/api/v1/lots/" + UUID.randomUUID() + "/pickup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new PickupRequest(new BigDecimal("3.5")))))
+        mockMvc
+                .perform(
+                        post("/api/v1/lots/" + UUID.randomUUID() + "/pickup")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(new PickupRequest(new BigDecimal("3.5")))))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(deliveryServiceMock);
     }
 
     @Test
-    @WithMockUser(roles = "VOLUNTEER")
-    void volunteer_pickingUpLot_returnsOk() throws Exception {
+    @WithMockUser(roles = "DONOR")
+    void donor_pickingUpLot_returnsOk() throws Exception {
         UUID lotId = UUID.randomUUID();
         given(deliveryServiceMock.pickup(eq(lotId), any())).willReturn(deliveryResponse(lotId));
 
-        mockMvc.perform(post("/api/v1/lots/" + lotId + "/pickup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new PickupRequest(new BigDecimal("3.5")))))
+        mockMvc
+                .perform(
+                        post("/api/v1/lots/" + lotId + "/pickup")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(new PickupRequest(new BigDecimal("3.5")))))
                 .andExpect(status().isOk());
 
         verify(deliveryServiceMock).pickup(eq(lotId), any());
     }
 
-
     @Test
-    @WithMockUser(roles = "DONOR")
-    void donor_cannotSeeDeliveriesEvenWhenLoggedIn() throws Exception {
-        mockMvc.perform(get("/api/v1/deliveries"))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/v1/deliveries/" + UUID.randomUUID()))
+    @WithMockUser(roles = "UNRELATED")
+    void unsupportedRole_cannotSeeDeliveriesEvenWhenLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/v1/deliveries")).andExpect(status().isForbidden());
+        mockMvc
+                .perform(get("/api/v1/deliveries/" + UUID.randomUUID()))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(deliveryServiceMock);
     }
-
 
     @Test
     @WithMockUser(roles = "VOLUNTEER")
     void volunteer_pickingUpSomeoneElsesLot_returnsForbiddenProblemDetail() throws Exception {
         UUID lotId = UUID.randomUUID();
         doThrow(new ForbiddenActionException("Лот зарезервовано іншим волонтером"))
-                .when(deliveryServiceMock).pickup(eq(lotId), any());
+                .when(deliveryServiceMock)
+                .pickup(eq(lotId), any());
 
-        mockMvc.perform(post("/api/v1/lots/" + lotId + "/pickup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new PickupRequest(new BigDecimal("3.5")))))
+        mockMvc
+                .perform(
+                        post("/api/v1/lots/" + lotId + "/pickup")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(new PickupRequest(new BigDecimal("3.5")))))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }

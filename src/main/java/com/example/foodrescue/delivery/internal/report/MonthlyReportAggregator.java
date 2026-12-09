@@ -1,0 +1,219 @@
+package com.example.foodrescue.delivery.internal.report;
+
+import com.example.foodrescue.common.*;
+import com.example.foodrescue.delivery.CriticalVolunteer;
+import com.example.foodrescue.delivery.MonthlyReportData;
+import com.example.foodrescue.delivery.ReportDeliveryLine;
+import com.example.foodrescue.delivery.ReportType;
+import com.example.foodrescue.delivery.internal.Delivery;
+import com.example.foodrescue.delivery.internal.report.MonthlyReportBatchConfiguration.ReportScope;
+import java.math.*;
+import java.time.*;
+import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class MonthlyReportAggregator {
+  private final ReportSourceRepository source;
+  private final StatusHistoryRecorder history;
+  private final MonthlyReportRepository reports;
+  private final ReservationIncidentRepository incidents;
+  private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
+  private final ObjectMapper mapper;
+  private final Clock clock;
+  private final Duration transitTimeout;
+
+  public MonthlyReportAggregator(
+          ReportSourceRepository source,
+          StatusHistoryRecorder history,
+          MonthlyReportRepository reports,
+          ReservationIncidentRepository incidents,
+          org.springframework.jdbc.core.simple.JdbcClient jdbc,
+          ObjectMapper mapper,
+          Clock clock,
+          @Value("${foodrescue.scheduling.transit-timeout:6h}") Duration transitTimeout) {
+    this.source = source;
+    this.history = history;
+    this.reports = reports;
+    this.incidents = incidents;
+    this.jdbc = jdbc;
+    this.mapper = mapper;
+    this.clock = clock;
+    this.transitTimeout = transitTimeout;
+  }
+
+  @Transactional(readOnly = true)
+  public MonthlyReport build(String period, ReportScope scope) {
+    if (reports.existsByPeriodAndOrganizationIdAndReportType(
+            period, scope.organizationId(), scope.type())) return null;
+    YearMonth month = YearMonth.parse(period);
+    Instant start = month.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    Instant end = month.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    UUID donor = scope.type() == ReportType.DONOR ? scope.organizationId() : null;
+    UUID fund = scope.type() == ReportType.FUND ? scope.organizationId() : null;
+    List<ReportDeliveryLine> lines =
+            source
+                    .finished(
+                            start,
+                            end,
+                            donor == null ? ReportScope.GLOBAL : donor,
+                            fund == null ? ReportScope.GLOBAL : fund,
+                            donor != null,
+                            fund != null)
+                    .stream()
+                    .map(this::line)
+                    .toList();
+    long confirmed = lines.stream().filter(l -> l.status() == LotStatus.CONFIRMED).count();
+    BigDecimal weight =
+            lines.stream()
+                    .filter(l -> l.status() == LotStatus.CONFIRMED)
+                    .map(ReportDeliveryLine::receivedWeightKg)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+    long disputed = lines.stream().filter(l -> l.status() == LotStatus.DISPUTED).count();
+    long failed = lines.stream().filter(l -> l.status() == LotStatus.FAILED).count();
+    Long average =
+            average(
+                    lines.stream()
+                            .map(ReportDeliveryLine::acceptanceSeconds)
+                            .filter(Objects::nonNull)
+                            .toList());
+    long onTime =
+            lines.stream()
+                    .filter(
+                            l ->
+                                    l.transitSeconds() != null
+                                            && Duration.between(l.pickedUpAt(), l.deliveredAt())
+                                            .compareTo(transitTimeout)
+                                            <= 0)
+                    .count();
+    long late =
+            lines.stream()
+                    .filter(
+                            l ->
+                                    l.transitSeconds() != null
+                                            && Duration.between(l.pickedUpAt(), l.deliveredAt())
+                                            .compareTo(transitTimeout)
+                                            > 0)
+                    .count();
+    Cohort cohort =
+            scope.type() == ReportType.FUND ? new Cohort(0, 0, true) : cohort(start, end, donor);
+    BigDecimal percent =
+            cohort.complete()
+                    ? (cohort.total() == 0
+                    ? BigDecimal.ZERO
+                    : BigDecimal.valueOf(cohort.cancelled())
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(BigDecimal.valueOf(cohort.total()), 2, RoundingMode.HALF_UP))
+                    : null;
+    boolean incidentComplete =
+            jdbc.sql("SELECT starts_at FROM delivery_incident_coverage WHERE id = 1")
+                    .query((rs, row) -> rs.getTimestamp("starts_at").toInstant())
+                    .optional()
+                    .map(recordedFrom -> !recordedFrom.isAfter(start))
+                    .orElse(false);
+    List<CriticalVolunteer> critical =
+            scope.type() == ReportType.ADMIN
+                    ? incidents.criticalBetween(start, end).stream()
+                    .map(row -> new CriticalVolunteer((UUID) row[0], ((Number) row[1]).longValue()))
+                    .toList()
+                    : List.of();
+    MonthlyReportData data =
+            new MonthlyReportData(
+                    confirmed,
+                    weight,
+                    disputed,
+                    failed,
+                    average,
+                    onTime,
+                    late,
+                    cohort.total(),
+                    cohort.cancelled(),
+                    percent,
+                    cohort.complete(),
+                    incidentComplete,
+                    source.legacyFailures(
+                            donor == null ? ReportScope.GLOBAL : donor,
+                            fund == null ? ReportScope.GLOBAL : fund,
+                            donor != null,
+                            fund != null)
+                            == 0,
+                    critical,
+                    lines);
+    return new MonthlyReport(period, scope, clock.instant(), mapper.writeValueAsString(data));
+  }
+
+  private Cohort cohort(Instant start, Instant end, UUID donor) {
+    long total = 0, cancelled = 0;
+    boolean complete = true;
+    int page = 0;
+    org.springframework.data.domain.Page<FoodLot> lots;
+    do {
+      lots =
+              source.cohort(
+                      start,
+                      end,
+                      donor == null ? ReportScope.GLOBAL : donor,
+                      donor != null,
+                      PageRequest.of(page++, 100, Sort.by("id")));
+      for (FoodLot lot : lots) {
+        total++;
+        List<LotStatusHistory> changes =
+                history.findByLot(lot.getId()).stream()
+                        .filter(
+                                h ->
+                                        !h.getChangedAt().isBefore(lot.getCreatedAt())
+                                                && h.getChangedAt().isBefore(end))
+                        .sorted(
+                                Comparator.comparing(LotStatusHistory::getChangedAt)
+                                        .thenComparing(h -> h.getId() == null ? Long.MIN_VALUE : h.getId()))
+                        .toList();
+        LotStatus state = LotStatus.DRAFT;
+        boolean chainComplete =
+                !changes.isEmpty()
+                        && changes.getFirst().getFromStatus() == null
+                        && changes.getFirst().getToStatus() == LotStatus.DRAFT;
+        for (int i = 0; i < changes.size(); i++) {
+          LotStatusHistory change = changes.get(i);
+          if (i > 0 && change.getFromStatus() != state) chainComplete = false;
+          state = change.getToStatus();
+        }
+        complete &= chainComplete;
+        if (chainComplete && state == LotStatus.CANCELLED) cancelled++;
+      }
+    } while (lots.hasNext());
+    return new Cohort(total, cancelled, complete);
+  }
+
+  private ReportDeliveryLine line(Delivery d) {
+    return new ReportDeliveryLine(
+            d.getLot().getId(),
+            d.getVolunteerId(),
+            d.getLot().getDonorOrgId(),
+            d.getDestinationPoint() == null ? null : d.getDestinationPoint().getOrganizationId(),
+            d.getLot().getStatus(),
+            d.getPickedUpAt(),
+            d.getDeliveredAt(),
+            d.getConfirmedAt(),
+            d.getReceivedWeightKg(),
+            seconds(d.getPickedUpAt(), d.getDeliveredAt()),
+            seconds(d.getDeliveredAt(), d.getConfirmedAt()));
+  }
+
+  public static Long seconds(Instant from, Instant to) {
+    return from == null || to == null ? null : Duration.between(from, to).getSeconds();
+  }
+
+  public static Long average(List<Long> values) {
+    return values.isEmpty()
+            ? null
+            : (long) values.stream().mapToLong(Long::longValue).average().orElseThrow();
+  }
+
+  private record Cohort(long total, long cancelled, boolean complete) {}
+}

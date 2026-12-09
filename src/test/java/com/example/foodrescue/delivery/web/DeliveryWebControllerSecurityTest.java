@@ -1,15 +1,29 @@
 package com.example.foodrescue.delivery.web;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.LotNotFoundException;
-import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.LotResponse;
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.common.StorageCondition;
-import com.example.foodrescue.delivery.DeliveryService;
-import com.example.foodrescue.delivery.DeliveryResponse;
-import com.example.foodrescue.delivery.DeliveryRequest;
 import com.example.foodrescue.delivery.ConfirmationRequest;
+import com.example.foodrescue.delivery.DeliveryRequest;
+import com.example.foodrescue.delivery.DeliveryResponse;
+import com.example.foodrescue.delivery.DeliveryService;
 import com.example.foodrescue.delivery.PickupRequest;
 import com.example.foodrescue.infrastructure.config.JacksonConfig;
 import com.example.foodrescue.infrastructure.config.WebConfig;
@@ -20,6 +34,10 @@ import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
 import com.example.foodrescue.security.jwt.JwtService;
 import com.example.foodrescue.security.jwt.JwtValidatorService;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,28 +52,16 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-
 @WebMvcTest(DeliveryWebController.class)
-@Import({SecurityConfig.class, WebConfig.class, JacksonConfig.class, GlobalExceptionHandler.class, WebBusinessErrorAdvice.class,
-        ProblemDetailAuthenticationEntryPoint.class, ProblemDetailAccessDeniedHandler.class})
+@Import({
+        SecurityConfig.class,
+        WebConfig.class,
+        JacksonConfig.class,
+        GlobalExceptionHandler.class,
+        WebBusinessErrorAdvice.class,
+        ProblemDetailAuthenticationEntryPoint.class,
+        ProblemDetailAccessDeniedHandler.class
+})
 class DeliveryWebControllerSecurityTest {
 
     private static final UUID LOT_ID = UUID.fromString("00000000-0000-0000-0000-0000000000a4");
@@ -75,16 +81,38 @@ class DeliveryWebControllerSecurityTest {
     }
 
     private void lotInStatus(LotStatus status) {
-        when(deliveryService.getLotOverview(LOT_ID)).thenReturn(new LotResponse(
-                LOT_ID, UUID.randomUUID(), "Овочі", FoodCategory.VEGETABLES,
-                List.of(), new BigDecimal("8.00"), StorageCondition.ROOM,
-                "вул. Ринкова, 4", null, null, status,
-                null, null, UUID.randomUUID(), null));
+        when(deliveryService.getLotOverview(LOT_ID))
+                .thenReturn(
+                        new LotResponse(
+                                LOT_ID,
+                                UUID.randomUUID(),
+                                "Овочі",
+                                FoodCategory.VEGETABLES,
+                                List.of(),
+                                new BigDecimal("8.00"),
+                                StorageCondition.ROOM,
+                                "вул. Ринкова, 4",
+                                null,
+                                null,
+                                status,
+                                null,
+                                null,
+                                UUID.randomUUID(),
+                                null));
         if (status == LotStatus.PICKED_UP || status == LotStatus.DELIVERED) {
-            when(deliveryService.getDelivery(LOT_ID)).thenReturn(new DeliveryResponse(
-                    LOT_ID, UUID.randomUUID(), null, status, Instant.parse("2026-10-20T12:00:00Z"),
-                    new BigDecimal("8.00"), null, status == LotStatus.DELIVERED ? "123456" : null,
-                    null, null));
+            when(deliveryService.getDelivery(LOT_ID))
+                    .thenReturn(
+                            new DeliveryResponse(
+                                    LOT_ID,
+                                    UUID.randomUUID(),
+                                    null,
+                                    status,
+                                    Instant.parse("2026-10-20T12:00:00Z"),
+                                    new BigDecimal("8.00"),
+                                    null,
+                                    status == LotStatus.DELIVERED ? "123456" : null,
+                                    null,
+                                    null));
         }
     }
 
@@ -133,26 +161,24 @@ class DeliveryWebControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(roles = "DONOR")
-    void donorCannotViewDeliveryList() throws Exception {
-        mvc.perform(get("/deliveries"))
-                .andExpect(status().isForbidden());
+    @WithMockUser(roles = "UNRELATED")
+    void unsupportedRoleCannotViewDeliveryList() throws Exception {
+        mvc.perform(get("/deliveries")).andExpect(status().isForbidden());
         verifyNoInteractions(deliveryService);
     }
 
     @Test
-    @WithMockUser(roles = "DONOR")
-    void donorCannotViewDeliveryDetails() throws Exception {
-        mvc.perform(get("/deliveries/{lotId}", LOT_ID))
-                .andExpect(status().isForbidden());
+    @WithMockUser(roles = "UNRELATED")
+    void unsupportedRoleCannotViewDeliveryDetails() throws Exception {
+        mvc.perform(get("/deliveries/{lotId}", LOT_ID)).andExpect(status().isForbidden());
         verifyNoInteractions(deliveryService);
     }
 
     @Test
     @WithMockUser(roles = "COORDINATOR")
     void coordinatorCannotPickupEvenWithCsrf() throws Exception {
-        mvc.perform(post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf())
-                        .param("actualWeightKg", "8.00"))
+        mvc.perform(
+                        post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf()).param("actualWeightKg", "8.00"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(deliveryService);
     }
@@ -160,12 +186,16 @@ class DeliveryWebControllerSecurityTest {
     @Test
     @WithMockUser(roles = "DONOR")
     void donorCannotDeliverOrConfirm() throws Exception {
-        mvc.perform(post("/deliveries/{lotId}/deliver", LOT_ID).with(csrf())
-                        .param("destinationPointId", UUID.randomUUID().toString()))
+        mvc.perform(
+                        post("/deliveries/{lotId}/deliver", LOT_ID)
+                                .with(csrf())
+                                .param("destinationPointId", UUID.randomUUID().toString()))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/deliveries/{lotId}/confirm", LOT_ID).with(csrf())
-                        .param("confirmationCode", "123456")
-                        .param("receivedWeightKg", "8.00"))
+        mvc.perform(
+                        post("/deliveries/{lotId}/confirm", LOT_ID)
+                                .with(csrf())
+                                .param("confirmationCode", "123456")
+                                .param("receivedWeightKg", "8.00"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(deliveryService);
     }
@@ -179,33 +209,36 @@ class DeliveryWebControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(roles = "VOLUNTEER")
+    @WithMockUser(roles = "DONOR")
     void invalidPickupShowsSameForm() throws Exception {
         lotInStatus(LotStatus.RESERVED);
-        mvc.perform(post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf())
-                        .param("actualWeightKg", "0"))
+        mvc.perform(
+                        post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf()).param("actualWeightKg", "0"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/details"));
         verify(deliveryService, org.mockito.Mockito.never()).pickup(any(), any());
     }
 
     @Test
-    @WithMockUser(roles = "VOLUNTEER")
+    @WithMockUser(roles = "DONOR")
     void validPickupUsesServiceAndRedirects() throws Exception {
-        mvc.perform(post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf())
-                        .param("actualWeightKg", "8.00"))
+        mvc.perform(
+                        post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf()).param("actualWeightKg", "8.00"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/deliveries/" + LOT_ID));
         ArgumentCaptor<PickupRequest> captor = ArgumentCaptor.forClass(PickupRequest.class);
         verify(deliveryService).pickup(org.mockito.ArgumentMatchers.eq(LOT_ID), captor.capture());
         assertEquals(new BigDecimal("8.00"), captor.getValue().actualWeightKg());
     }
+
     @Test
     @WithMockUser(roles = "VOLUNTEER")
     void invalidDeliveryFormShowsError() throws Exception {
         lotInStatus(LotStatus.PICKED_UP);
-        mvc.perform(post("/deliveries/{lotId}/deliver", LOT_ID).with(csrf())
-                        .param("destinationPointId", ""))
+        mvc.perform(
+                        post("/deliveries/{lotId}/deliver", LOT_ID)
+                                .with(csrf())
+                                .param("destinationPointId", ""))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/details"));
         verify(deliveryService, org.mockito.Mockito.never()).deliver(any(), any());
@@ -215,8 +248,10 @@ class DeliveryWebControllerSecurityTest {
     @WithMockUser(roles = "VOLUNTEER")
     void validDeliveryUsesExistingService() throws Exception {
         UUID pointId = UUID.randomUUID();
-        mvc.perform(post("/deliveries/{lotId}/deliver", LOT_ID).with(csrf())
-                        .param("destinationPointId", pointId.toString()))
+        mvc.perform(
+                        post("/deliveries/{lotId}/deliver", LOT_ID)
+                                .with(csrf())
+                                .param("destinationPointId", pointId.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/deliveries/" + LOT_ID));
         ArgumentCaptor<DeliveryRequest> captor = ArgumentCaptor.forClass(DeliveryRequest.class);
@@ -225,23 +260,27 @@ class DeliveryWebControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(roles = "VOLUNTEER")
+    @WithMockUser(roles = "COORDINATOR")
     void invalidConfirmationCodeShowsError() throws Exception {
         lotInStatus(LotStatus.DELIVERED);
-        mvc.perform(post("/deliveries/{lotId}/confirm", LOT_ID).with(csrf())
-                        .param("confirmationCode", "123")
-                        .param("receivedWeightKg", "8.00"))
+        mvc.perform(
+                        post("/deliveries/{lotId}/confirm", LOT_ID)
+                                .with(csrf())
+                                .param("confirmationCode", "123")
+                                .param("receivedWeightKg", "8.00"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/details"));
         verify(deliveryService, org.mockito.Mockito.never()).confirm(any(), any());
     }
 
     @Test
-    @WithMockUser(roles = "VOLUNTEER")
+    @WithMockUser(roles = "COORDINATOR")
     void validConfirmationUsesExistingService() throws Exception {
-        mvc.perform(post("/deliveries/{lotId}/confirm", LOT_ID).with(csrf())
-                        .param("confirmationCode", "123456")
-                        .param("receivedWeightKg", "7.90"))
+        mvc.perform(
+                        post("/deliveries/{lotId}/confirm", LOT_ID)
+                                .with(csrf())
+                                .param("confirmationCode", "123456")
+                                .param("receivedWeightKg", "7.90"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/deliveries/" + LOT_ID));
         ArgumentCaptor<ConfirmationRequest> captor = ArgumentCaptor.forClass(ConfirmationRequest.class);
@@ -249,16 +288,15 @@ class DeliveryWebControllerSecurityTest {
         assertEquals("123456", captor.getValue().confirmationCode());
     }
 
-
-
     @Test
-    @WithMockUser(roles = "VOLUNTEER")
+    @WithMockUser(roles = "DONOR")
     void pickupOtherVolunteersLot_returnsForbiddenInsteadOfFormError() throws Exception {
         doThrow(new ForbiddenActionException("Лот зарезервовано іншим волонтером"))
-                .when(deliveryService).pickup(org.mockito.ArgumentMatchers.eq(LOT_ID), any());
+                .when(deliveryService)
+                .pickup(org.mockito.ArgumentMatchers.eq(LOT_ID), any());
 
-        mvc.perform(post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf())
-                        .param("actualWeightKg", "8.00"))
+        mvc.perform(
+                        post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf()).param("actualWeightKg", "8.00"))
                 .andExpect(status().isForbidden());
     }
 }

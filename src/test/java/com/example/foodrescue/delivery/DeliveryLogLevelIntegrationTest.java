@@ -1,7 +1,13 @@
 package com.example.foodrescue.delivery;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.foodrescue.ActuatorTestSupport;
-import com.example.foodrescue.IntegrationTest;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,15 +17,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-@IntegrationTest
+@DeliveryIntegrationTest
 @ExtendWith(OutputCaptureExtension.class)
 class DeliveryLogLevelIntegrationTest extends ActuatorTestSupport {
 
@@ -37,7 +35,8 @@ class DeliveryLogLevelIntegrationTest extends ActuatorTestSupport {
     }
 
     @Test
-    void setLevel_WhenDebug_ShouldShowDebugMessageWithoutRestart(CapturedOutput output) throws Exception {
+    void setLevel_WhenDebug_ShouldShowDebugMessageWithoutRestart(CapturedOutput output)
+            throws Exception {
         UUID pointId = new DeliveryTestFixtures(mvc, jdbc, users).createPoint("BAKERY");
         assertThat(effectiveLevel(LOGGER)).isEqualTo(INFO_LEVEL);
         callDeliveryApi(pointId);
@@ -64,8 +63,9 @@ class DeliveryLogLevelIntegrationTest extends ActuatorTestSupport {
     }
 
     private void callDeliveryApi(UUID pointId) throws Exception {
-        mvc.perform(get("/api/v1/destination-points/{id}", pointId)
-                        .with(user("coordinator").roles("COORDINATOR")))
+        mvc.perform(
+                        get("/api/v1/destination-points/{id}", pointId)
+                                .with(user(DeliveryPrincipal.coordinator())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(pointId.toString()));
     }

@@ -15,24 +15,25 @@
         <h2>Інформація про доставку</h2>
         <p><strong>ID волонтера:</strong> <span th:text="${delivery.volunteerId}">UUID</span></p>
         <p><strong>Фактична вага:</strong> <span th:text="${delivery.pickupWeightKg}">8</span> кг</p>
-        <p><strong>Час отримання:</strong> <span th:text="${#temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</span></p>
+        <p><strong>Час отримання:</strong> <span th:text="${#temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
         <p th:if="${delivery.destinationPointId != null}"><strong>ID пункту:</strong> <span th:text="${delivery.destinationPointId}">UUID</span></p>
-        <p th:if="${delivery.deliveredAt != null}"><strong>Час передачі:</strong> <span th:text="${#temporals.format(delivery.deliveredAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</span></p>
+        <p th:if="${delivery.deliveredAt != null}"><strong>Час передачі:</strong> <span th:text="${#temporals.format(delivery.deliveredAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
         <p th:if="${delivery.receivedWeightKg != null}"><strong>Підтверджена вага:</strong> <span th:text="${delivery.receivedWeightKg}">8</span> кг</p>
-        <p th:if="${delivery.confirmedAt != null}"><strong>Час підтвердження:</strong> <span th:text="${#temporals.format(delivery.confirmedAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</span></p>
-        <p sec:authorize="hasRole('VOLUNTEER')" th:if="${lot.status.name() == 'DELIVERED'}" class="alert alert-info">
-            Код для підтвердження отримувачем: <strong th:text="${delivery.confirmationCode}">123456</strong>
-        </p>
+        <p th:if="${delivery.confirmedAt != null}"><strong>Час підтвердження:</strong> <span th:text="${#temporals.format(delivery.confirmedAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
+        <div sec:authorize="hasRole('COORDINATOR')" th:if="${lot.status.name() == 'DELIVERED'}">
+            <a class="btn btn-secondary" th:href="@{/deliveries/{id}/confirmation-code(id=${lot.id})}">Показати код після фізичного приймання</a>
+            <p th:if="${recipientCode != null}">Код приймання: <strong th:text="${recipientCode}"></strong></p>
+        </div>
     </section>
 
-    <section sec:authorize="hasRole('VOLUNTEER')" th:if="${lot.status.name() == 'RESERVED'}">
-        <h2>Отримати зарезервований лот</h2>
+    <section sec:authorize="hasRole('DONOR')" th:if="${lot.status.name() == 'RESERVED'}">
+        <h2>Підтвердити передачу волонтеру</h2>
         <form th:action="@{/deliveries/{id}/pickup(id=${lot.id})}" method="post" th:object="${pickupForm}" novalidate>
             <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
             <label for="actualWeightKg">Фактична вага, кг</label>
             <input id="actualWeightKg" type="number" min="0.1" step="0.01" th:field="*{actualWeightKg}"/>
             <div class="error" th:if="${#fields.hasErrors('actualWeightKg')}" th:errors="*{actualWeightKg}">Помилка</div>
-            <button type="submit" class="btn btn-success">Зафіксувати отримання</button>
+            <button type="submit" class="btn btn-success">Підтвердити передачу</button>
         </form>
     </section>
 
@@ -52,7 +53,7 @@
         </form>
     </section>
 
-    <section sec:authorize="hasRole('VOLUNTEER')" th:if="${lot.status.name() == 'DELIVERED'}">
+    <section sec:authorize="hasRole('COORDINATOR')" th:if="${lot.status.name() == 'DELIVERED'}">
         <h2>Підтвердити отримання</h2>
         <form th:action="@{/deliveries/{id}/confirm(id=${lot.id})}" method="post" th:object="${confirmationForm}" novalidate>
             <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
@@ -66,17 +67,19 @@
         </form>
     </section>
 
+    <p>Усі часові позначки — UTC.</p>
     <h2>Історія статусів лоту</h2>
     <table>
-        <thead><tr><th>Було</th><th>Стало</th><th>Час зміни</th><th>Причина</th></tr></thead>
+        <thead><tr><th>Було</th><th>Стало</th><th>Час зміни</th><th>Причина</th><th>Автор (UUID)</th></tr></thead>
         <tbody>
         <tr th:each="item : ${history}">
             <td th:text="${item.fromStatus}">PUBLISHED</td>
             <td th:text="${item.toStatus}">RESERVED</td>
-            <td th:text="${#temporals.format(item.changedAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</td>
+            <td th:text="${#temporals.format(item.changedAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</td>
             <td th:text="${item.comment}">Резервування</td>
+            <td th:text="${item.changedByUserId == null ? 'Система' : item.changedByUserId}"></td>
         </tr>
-        <tr th:if="${#lists.isEmpty(history)}"><td colspan="4">Переходів статусу ще немає.</td></tr>
+        <tr th:if="${#lists.isEmpty(history)}"><td colspan="5">Переходів статусу ще немає.</td></tr>
         </tbody>
     </table>
     <a th:href="@{/deliveries}" class="btn btn-secondary">До списку доставок</a>

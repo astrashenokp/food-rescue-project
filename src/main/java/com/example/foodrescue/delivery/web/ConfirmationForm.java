@@ -13,4 +13,8 @@ public record ConfirmationForm(
         @NotNull(message = "Вкажіть отриману вагу")
         @DecimalMin(value = "0.0", message = "Вага не може бути від’ємною")
         BigDecimal receivedWeightKg) {
+        @Override
+        public String toString() {
+                return "Confirmation[code=[REDACTED]]";
+        }
 }

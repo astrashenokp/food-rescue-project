@@ -1,16 +1,30 @@
 package com.example.foodrescue.delivery.web;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
 import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.infrastructure.config.JacksonConfig;
-import com.example.foodrescue.security.jwt.JwtService;
-import com.example.foodrescue.security.jwt.JwtValidatorService;
-import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
-import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
-import com.example.foodrescue.security.config.SecurityConfig;
-import com.example.foodrescue.infrastructure.config.WebConfig;
 import com.example.foodrescue.delivery.DeliveryService;
 import com.example.foodrescue.delivery.DestinationPointRequest;
 import com.example.foodrescue.delivery.DestinationPointResponse;
+import com.example.foodrescue.infrastructure.config.JacksonConfig;
+import com.example.foodrescue.infrastructure.config.WebConfig;
+import com.example.foodrescue.security.config.SecurityConfig;
+import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
+import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
+import com.example.foodrescue.security.jwt.JwtService;
+import com.example.foodrescue.security.jwt.JwtValidatorService;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -25,21 +39,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.Set;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-
 @WebMvcTest(DestinationPointWebController.class)
 @Import({
         SecurityConfig.class,
@@ -49,24 +48,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ProblemDetailAccessDeniedHandler.class
 })
 class DestinationPointWebControllerSecurityTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.example.foodrescue.common.CurrentUser currentUser;
 
-    @Autowired
-    private WebApplicationContext context;
+    @Autowired private WebApplicationContext context;
 
-    @MockitoBean
-    private DeliveryService deliveryService;
+    @MockitoBean private DeliveryService deliveryService;
 
-    @MockitoBean
-    private JwtService jwtService;
+    @MockitoBean private JwtService jwtService;
 
-    @MockitoBean
-    private JwtValidatorService jwtValidatorService;
+    @MockitoBean private JwtValidatorService jwtValidatorService;
 
-    @MockitoBean
-    private UserDetailsService userDetailsService;
+    @MockitoBean private UserDetailsService userDetailsService;
 
-    @MockitoBean
-    private PasswordEncoder passwordEncoder;
+    @MockitoBean private PasswordEncoder passwordEncoder;
 
     private MockMvc mvc;
 
@@ -85,20 +80,21 @@ class DestinationPointWebControllerSecurityTest {
     @Test
     @WithMockUser(roles = "VOLUNTEER")
     void otherRoleCannotOpenPoints() throws Exception {
-        mvc.perform(get("/destination-points"))
-                .andExpect(status().isForbidden());
+        mvc.perform(get("/destination-points")).andExpect(status().isForbidden());
         verifyNoInteractions(deliveryService);
     }
 
     @Test
     @WithMockUser(roles = "VOLUNTEER")
     void otherRoleCannotCreateEvenWithCsrf() throws Exception {
-        mvc.perform(post("/destination-points").with(csrf())
-                        .param("organizationId", "00000000-0000-0000-0000-000000000001")
-                        .param("name", "Їдальня")
-                        .param("address", "Київ")
-                        .param("workingHours", "09:00-18:00")
-                        .param("acceptedCategories", "BAKERY"))
+        mvc.perform(
+                        post("/destination-points")
+                                .with(csrf())
+                                .param("organizationId", "00000000-0000-0000-0000-000000000001")
+                                .param("name", "Їдальня")
+                                .param("address", "Київ")
+                                .param("workingHours", "09:00-18:00")
+                                .param("acceptedCategories", "BAKERY"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(deliveryService);
     }
@@ -125,10 +121,12 @@ class DestinationPointWebControllerSecurityTest {
     @Test
     @WithMockUser(roles = "COORDINATOR")
     void invalidFormStaysOnForm() throws Exception {
-        mvc.perform(post("/destination-points").with(csrf())
-                        .param("name", "")
-                        .param("address", "")
-                        .param("workingHours", "неправильний час"))
+        mvc.perform(
+                        post("/destination-points")
+                                .with(csrf())
+                                .param("name", "")
+                                .param("address", "")
+                                .param("workingHours", "неправильний час"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/create-form"));
         verifyNoInteractions(deliveryService);
@@ -138,19 +136,24 @@ class DestinationPointWebControllerSecurityTest {
     @WithMockUser(roles = "COORDINATOR")
     void validFormCreatesPointAndRedirectsToList() throws Exception {
         UUID organizationId = UUID.fromString("00000000-0000-0000-0000-000000000001");
-        mvc.perform(post("/destination-points").with(csrf())
-                        .param("organizationId", organizationId.toString())
-                        .param("name", "Їдальня")
-                        .param("address", "Київ, вул. Хлібна, 1")
-                        .param("workingHours", "09:00-18:00")
-                        .param("acceptedCategories", "BAKERY", "VEGETABLES"))
+        mvc.perform(
+                        post("/destination-points")
+                                .with(csrf())
+                                .param("organizationId", organizationId.toString())
+                                .param("name", "Їдальня")
+                                .param("address", "Київ, вул. Хлібна, 1")
+                                .param("workingHours", "09:00-18:00")
+                                .param("acceptedCategories", "BAKERY", "VEGETABLES"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/destination-points"));
 
-        ArgumentCaptor<DestinationPointRequest> request = ArgumentCaptor.forClass(DestinationPointRequest.class);
+        ArgumentCaptor<DestinationPointRequest> request =
+                ArgumentCaptor.forClass(DestinationPointRequest.class);
         verify(deliveryService).createDestinationPoint(request.capture());
         assertEquals(organizationId, request.getValue().organizationId());
-        assertEquals(Set.of(FoodCategory.BAKERY, FoodCategory.VEGETABLES), request.getValue().acceptedCategories());
+        assertEquals(
+                Set.of(FoodCategory.BAKERY, FoodCategory.VEGETABLES),
+                request.getValue().acceptedCategories());
     }
 
     @Test
@@ -158,8 +161,15 @@ class DestinationPointWebControllerSecurityTest {
     void coordinatorCanEditExistingPoint() throws Exception {
         UUID pointId = UUID.randomUUID();
         UUID organizationId = UUID.randomUUID();
-        when(deliveryService.getDestinationPoint(pointId)).thenReturn(new DestinationPointResponse(
-                pointId, organizationId, "Їдальня", "Київ", "09:00-18:00", Set.of(FoodCategory.BAKERY)));
+        when(deliveryService.getDestinationPoint(pointId))
+                .thenReturn(
+                        new DestinationPointResponse(
+                                pointId,
+                                organizationId,
+                                "Їдальня",
+                                "Київ",
+                                "09:00-18:00",
+                                Set.of(FoodCategory.BAKERY)));
 
         mvc.perform(get("/destination-points/{id}/edit", pointId))
                 .andExpect(status().isOk())
@@ -171,16 +181,20 @@ class DestinationPointWebControllerSecurityTest {
     void coordinatorCanUpdateExistingPoint() throws Exception {
         UUID pointId = UUID.randomUUID();
         UUID organizationId = UUID.randomUUID();
-        mvc.perform(post("/destination-points/{id}", pointId).with(csrf())
-                        .param("organizationId", organizationId.toString())
-                        .param("name", "Центр допомоги")
-                        .param("address", "Київ")
-                        .param("workingHours", "10:00-18:00")
-                        .param("acceptedCategories", "BAKERY"))
+        mvc.perform(
+                        post("/destination-points/{id}", pointId)
+                                .with(csrf())
+                                .param("organizationId", organizationId.toString())
+                                .param("name", "Центр допомоги")
+                                .param("address", "Київ")
+                                .param("workingHours", "10:00-18:00")
+                                .param("acceptedCategories", "BAKERY"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/destination-points"));
-        verify(deliveryService).updateDestinationPoint(org.mockito.ArgumentMatchers.eq(pointId),
-                org.mockito.ArgumentMatchers.any(DestinationPointRequest.class));
+        verify(deliveryService)
+                .updateDestinationPoint(
+                        org.mockito.ArgumentMatchers.eq(pointId),
+                        org.mockito.ArgumentMatchers.any(DestinationPointRequest.class));
     }
 
     @Test
@@ -202,5 +216,4 @@ class DestinationPointWebControllerSecurityTest {
                 .andExpect(status().isForbidden());
         verifyNoInteractions(deliveryService);
     }
-
 }

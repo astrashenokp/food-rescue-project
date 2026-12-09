@@ -1,12 +1,18 @@
 package com.example.foodrescue.delivery;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.example.foodrescue.AuditTestSupport;
-import com.example.foodrescue.IntegrationTest;
 import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.InvalidLotStateException;
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.delivery.internal.exception.InvalidConfirmationCodeException;
 import jakarta.validation.ConstraintViolationException;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -18,16 +24,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-@IntegrationTest
+@DeliveryIntegrationTest
 class DeliveryAuditIntegrationTest {
 
     private static final String CREATE_DESTINATION_POINT = "CREATE_DESTINATION_POINT";
@@ -43,7 +40,7 @@ class DeliveryAuditIntegrationTest {
     @Autowired UserDetailsService users;
 
     @Test
-    @WithMockUser(username = COORDINATOR, roles = "COORDINATOR")
+    @WithDeliveryCoordinator
     void createDestinationPoint_ShouldWriteSuccessRecord() {
         String name = "Пункт " + UUID.randomUUID();
         long pointsBefore = countPoints();
@@ -55,20 +52,25 @@ class DeliveryAuditIntegrationTest {
         assertThat((String) row.get("arguments")).contains(name);
         assertThat((String) row.get("result")).contains(name);
         assertThat(countPoints()).isEqualTo(pointsBefore + 1);
-        assertThat(jdbc.sql("select name from destination_points where id = :id")
-                .param("id", point.id()).query(String.class).single()).isEqualTo(name);
+        assertThat(
+                jdbc.sql("select name from destination_points where id = :id")
+                        .param("id", point.id())
+                        .query(String.class)
+                        .single())
+                .isEqualTo(name);
     }
 
     @Test
-    @WithUserDetails(VOLUNTEER)
+    @WithMockUser(username = "donor1", roles = "DONOR")
     void pickup_ShouldWriteSuccessRecord() throws Exception {
         UUID lotId = fixtures().reserveLot();
         restoreTestAuthentication();
 
-        DeliveryResponse result = deliveryService.pickup(lotId, new PickupRequest(new BigDecimal("5.0")));
+        DeliveryResponse result =
+                deliveryService.pickup(lotId, new PickupRequest(new BigDecimal("5.0")));
 
         Map<String, Object> row = singleRow(PICKUP_LOT);
-        assertSucceeded(row, VOLUNTEER, "pickup");
+        assertSucceeded(row, "donor1", "pickup");
         assertThat((String) row.get("arguments")).contains(lotId.toString());
         assertThat((String) row.get("result")).contains("lotStatus=PICKED_UP");
         assertThat(result.lotStatus()).isEqualTo(LotStatus.PICKED_UP);
@@ -81,7 +83,8 @@ class DeliveryAuditIntegrationTest {
     void deliver_ShouldWriteSuccessRecordWithoutConfirmationCode() throws Exception {
         UUID lotId = fixtures().reserveLot();
         restoreTestAuthentication();
-        deliveryService.pickup(lotId, new PickupRequest(new BigDecimal("5")));
+        fixtures().pickup(lotId);
+        restoreTestAuthentication();
         UUID pointId = fixtures().createPoint("BAKERY");
         restoreTestAuthentication();
 
@@ -89,40 +92,42 @@ class DeliveryAuditIntegrationTest {
 
         Map<String, Object> row = singleRow(DELIVER_LOT);
         assertSucceeded(row, VOLUNTEER, "deliver");
-        assertThat((String) row.get("arguments")).contains(lotId.toString()).contains(pointId.toString());
-        assertThat((String) row.get("result")).contains("lotStatus=DELIVERED", "confirmationCode=[REDACTED]")
-                .doesNotContain("confirmationCode=" + result.confirmationCode());
-        assertThat(result.confirmationCode()).matches("\\d{6}");
+        assertThat((String) row.get("arguments"))
+                .contains(lotId.toString())
+                .contains(pointId.toString());
+        assertThat((String) row.get("result")).contains("lotStatus=DELIVERED", "confirmationCode=null");
+        assertThat(result.confirmationCode()).isNull();
         assertThat(statusOf(lotId)).isEqualTo("DELIVERED");
         assertThat(destinationOf(lotId)).isEqualTo(pointId);
     }
 
     @Test
-    @WithUserDetails(VOLUNTEER)
+    @WithDeliveryCoordinator
     void confirm_ShouldWriteSuccessRecordAndHideCodeInArgumentsAndResult() throws Exception {
         UUID lotId = fixtures().createDeliveredLot();
         String code = fixtures().confirmationCode(lotId);
         restoreTestAuthentication();
 
-        DeliveryResponse result = deliveryService.confirm(lotId,
-                new ConfirmationRequest(code, new BigDecimal("5")));
+        DeliveryResponse result =
+                deliveryService.confirm(lotId, new ConfirmationRequest(code, new BigDecimal("5")));
 
         Map<String, Object> row = singleRow(CONFIRM_DELIVERY);
-        assertSucceeded(row, VOLUNTEER, "confirm");
+        assertSucceeded(row, COORDINATOR, "confirm");
         assertThat(row.get("arguments")).isNull();
-        assertThat((String) row.get("result")).contains("lotStatus=CONFIRMED", "confirmationCode=[REDACTED]")
+        assertThat((String) row.get("result"))
+                .contains("lotStatus=CONFIRMED", "confirmationCode=null")
                 .doesNotContain("confirmationCode=" + code);
         assertThat(result.lotStatus()).isEqualTo(LotStatus.CONFIRMED);
         assertThat(statusOf(lotId)).isEqualTo("CONFIRMED");
 
         Map<String, Object> deliveryRow = singleRow(DELIVER_LOT);
         assertThat((String) deliveryRow.get("result"))
-                .contains("confirmationCode=[REDACTED]")
+                .contains("confirmationCode=null")
                 .doesNotContain("confirmationCode=" + code);
     }
 
     @Test
-    @WithUserDetails(VOLUNTEER)
+    @WithMockUser(username = "donor1", roles = "DONOR")
     void pickup_Repeated_ShouldAuditInvalidStateAndPreserveDelivery() throws Exception {
         UUID lotId = fixtures().reserveLot();
         restoreTestAuthentication();
@@ -130,12 +135,12 @@ class DeliveryAuditIntegrationTest {
         deliveryService.pickup(lotId, request);
 
         assertThatThrownBy(() -> deliveryService.pickup(lotId, request))
-                .isInstanceOf(InvalidLotStateException.class);
+                .isInstanceOf(com.example.foodrescue.common.ConflictException.class);
 
         List<Map<String, Object>> rows = auditRows(PICKUP_LOT);
         assertThat(rows).hasSize(2);
-        assertSucceeded(rows.getFirst(), VOLUNTEER, "pickup");
-        assertFailed(rows.getLast(), VOLUNTEER, "InvalidLotStateException");
+        assertSucceeded(rows.getFirst(), "donor1", "pickup");
+        assertFailed(rows.getLast(), "donor1", "ConflictException");
         assertThat(statusOf(lotId)).isEqualTo("PICKED_UP");
         assertThat(countDeliveries(lotId)).isEqualTo(1);
     }
@@ -149,18 +154,18 @@ class DeliveryAuditIntegrationTest {
         restoreTestAuthentication();
 
         assertThatThrownBy(() -> deliveryService.deliver(lotId, new DeliveryRequest(nextPoint)))
-                .isInstanceOf(InvalidLotStateException.class);
+                .isInstanceOf(com.example.foodrescue.common.ConflictException.class);
 
         List<Map<String, Object>> rows = auditRows(DELIVER_LOT);
         assertThat(rows).hasSize(2);
         assertSucceeded(rows.getFirst(), VOLUNTEER, "deliver");
-        assertFailed(rows.getLast(), VOLUNTEER, "InvalidLotStateException");
+        assertFailed(rows.getLast(), VOLUNTEER, "ConflictException");
         assertThat(statusOf(lotId)).isEqualTo("DELIVERED");
         assertThat(destinationOf(lotId)).isEqualTo(originalPoint);
     }
 
     @Test
-    @WithUserDetails(VOLUNTEER)
+    @WithDeliveryCoordinator
     void confirm_WrongCode_ShouldAuditFailureWithoutLeakingCode() throws Exception {
         UUID lotId = fixtures().createDeliveredLot();
         String validCode = fixtures().confirmationCode(lotId);
@@ -168,12 +173,14 @@ class DeliveryAuditIntegrationTest {
         int attemptsBefore = failedAttempts(lotId);
         restoreTestAuthentication();
 
-        assertThatThrownBy(() -> deliveryService.confirm(lotId,
-                new ConfirmationRequest(invalidCode, new BigDecimal("5"))))
+        assertThatThrownBy(
+                () ->
+                        deliveryService.confirm(
+                                lotId, new ConfirmationRequest(invalidCode, new BigDecimal("5"))))
                 .isInstanceOf(InvalidConfirmationCodeException.class);
 
         Map<String, Object> row = singleRow(CONFIRM_DELIVERY);
-        assertFailed(row, VOLUNTEER, "InvalidConfirmationCodeException");
+        assertFailed(row, COORDINATOR, "InvalidConfirmationCodeException");
         assertThat(row.get("arguments")).isNull();
         assertThat((String) row.get("error_message")).doesNotContain(invalidCode, validCode);
         assertThat(statusOf(lotId)).isEqualTo("DELIVERED");
@@ -181,7 +188,7 @@ class DeliveryAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = COORDINATOR, roles = "COORDINATOR")
+    @WithDeliveryCoordinator
     void createDestinationPoint_InvalidRequest_ShouldAuditValidationFailureAndKeepTable() {
         long pointsBefore = countPoints();
 
@@ -197,7 +204,8 @@ class DeliveryAuditIntegrationTest {
     void createDestinationPoint_DonorRole_ShouldAuditDenialAndKeepTable() {
         long pointsBefore = countPoints();
 
-        assertThatThrownBy(() -> deliveryService.createDestinationPoint(pointRequest("Пункт для доставки")))
+        assertThatThrownBy(
+                () -> deliveryService.createDestinationPoint(pointRequest("Пункт для доставки")))
                 .isInstanceOf(AuthorizationDeniedException.class);
 
         assertFailed(singleRow(CREATE_DESTINATION_POINT), "donor1", "AuthorizationDeniedException");
@@ -205,8 +213,8 @@ class DeliveryAuditIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "donor1", roles = "DONOR")
-    void pickup_DonorRole_ShouldAuditDenialAndKeepReservedLot() throws Exception {
+    @WithUserDetails(VOLUNTEER)
+    void pickup_VolunteerRole_ShouldAuditDenialAndKeepReservedLot() throws Exception {
         UUID lotId = fixtures().reserveLot();
         long deliveriesBefore = countDeliveries(lotId);
         restoreTestAuthentication();
@@ -214,13 +222,21 @@ class DeliveryAuditIntegrationTest {
         assertThatThrownBy(() -> deliveryService.pickup(lotId, new PickupRequest(new BigDecimal("5"))))
                 .isInstanceOf(AuthorizationDeniedException.class);
 
-        assertFailed(singleRow(PICKUP_LOT), "donor1", "AuthorizationDeniedException");
+        assertFailed(singleRow(PICKUP_LOT), VOLUNTEER, "AuthorizationDeniedException");
         assertThat(statusOf(lotId)).isEqualTo("RESERVED");
         assertThat(countDeliveries(lotId)).isEqualTo(deliveriesBefore);
     }
 
     private void restoreTestAuthentication() {
         SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getName().equals("donor1")) {
+            var donor = DeliveryPrincipal.donor();
+            SecurityContextHolder.getContext()
+                    .setAuthentication(
+                            org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+                                    .authenticated(donor, null, donor.getAuthorities()));
+        }
     }
 
     private DeliveryTestFixtures fixtures() {
@@ -228,8 +244,12 @@ class DeliveryAuditIntegrationTest {
     }
 
     private DestinationPointRequest pointRequest(String name) {
-        return new DestinationPointRequest(UUID.randomUUID(), name, "Київ, вул. Доставки, 2",
-                "09:00-18:00", Set.of(FoodCategory.BAKERY));
+        return new DestinationPointRequest(
+                DeliveryOrganizationTestConfiguration.FUND,
+                name,
+                "Київ, вул. Доставки, 2",
+                "09:00-18:00",
+                Set.of(FoodCategory.BAKERY));
     }
 
     private long countPoints() {
@@ -238,22 +258,30 @@ class DeliveryAuditIntegrationTest {
 
     private long countDeliveries(UUID lotId) {
         return jdbc.sql("select count(*) from deliveries where lot_id = :lotId")
-                .param("lotId", lotId).query(Long.class).single();
+                .param("lotId", lotId)
+                .query(Long.class)
+                .single();
     }
 
     private int failedAttempts(UUID lotId) {
         return jdbc.sql("select failed_confirmation_attempts from deliveries where lot_id = :lotId")
-                .param("lotId", lotId).query(Integer.class).single();
+                .param("lotId", lotId)
+                .query(Integer.class)
+                .single();
     }
 
     private UUID destinationOf(UUID lotId) {
         return jdbc.sql("select destination_point_id from deliveries where lot_id = :lotId")
-                .param("lotId", lotId).query(UUID.class).single();
+                .param("lotId", lotId)
+                .query(UUID.class)
+                .single();
     }
 
     private String statusOf(UUID lotId) {
         return jdbc.sql("select status from food_lots where id = :lotId")
-                .param("lotId", lotId).query(String.class).single();
+                .param("lotId", lotId)
+                .query(String.class)
+                .single();
     }
 
     private List<Map<String, Object>> auditRows(String action) {
