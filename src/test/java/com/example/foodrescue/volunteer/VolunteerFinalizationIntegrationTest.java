@@ -141,9 +141,9 @@ class VolunteerFinalizationIntegrationTest {
     @Test
     void coordinatorNotificationLinksToDeliveryAtOwnFund() throws Exception {
         AppUser fundCoordinator = users.findByUsername("coordinator1").orElseThrow();
-        UUID point = jdbc.sql("select id from destination_points where organization_id = ?")
-                .param(fundCoordinator.getProfileId()).query(UUID.class).single();
-        UUID lotId = readyLot().getId();
+        FoodLot lot = readyLot();
+        UUID lotId = lot.getId();
+        UUID point = lot.getDestinationPointId();
 
         mvc.perform(post("/api/v1/lots/{id}/reservation", lotId).with(user(volunteer)))
                 .andExpect(status().isCreated());

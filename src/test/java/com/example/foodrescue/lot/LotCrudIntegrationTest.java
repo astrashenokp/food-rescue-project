@@ -317,13 +317,13 @@ class LotCrudIntegrationTest {
     }
 
     @Test
-    void cancellation_ReservedLot_ShouldReturnConflictAndKeepStatus() throws Exception {
+    void cancellation_ReservedLotWithoutReason_ShouldBeRejectedAndKeepStatus() throws Exception {
         UUID id = createLot(uniqueTitle());
         jdbc.sql("update food_lots set status = 'RESERVED' where id = ?").param(id).update();
 
         mockMvc.perform(post(LOTS + "/" + id + "/cancellation"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.status").value(409));
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.status").value(422));
 
         assertThat(statusOf(id)).isEqualTo("RESERVED");
     }
