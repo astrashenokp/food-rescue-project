@@ -5,6 +5,7 @@ import com.example.foodrescue.security.jwt.JwtLoginFilter;
 import com.example.foodrescue.security.jwt.JwtService;
 import com.example.foodrescue.security.jwt.JwtValidatorService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,7 +33,15 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private static final String LOGIN_PATH = "/api/v1/auth/login";
+    private final String loginPath;
+
+    public SecurityConfig(@Value("${security.jwt.login-path}") String loginPath) {
+        // Only allow a concrete API endpoint, not a wildcard authorization pattern.
+        if (!loginPath.matches("/api/[a-zA-Z0-9_/-]+") || loginPath.contains("//") || loginPath.endsWith("/")) {
+            throw new IllegalArgumentException("security.jwt.login-path must be a concrete path under /api/");
+        }
+        this.loginPath = loginPath;
+    }
 
     @Bean
     public AuthenticationManager authenticationManager(
@@ -74,13 +83,13 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll()
+                        .requestMatchers(HttpMethod.POST, loginPath).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .addFilterBefore(
-                        new JwtLoginFilter(LOGIN_PATH, authenticationManager, jwtService, objectMapper, authenticationEntryPoint),
+                        new JwtLoginFilter(loginPath, authenticationManager, jwtService, objectMapper, authenticationEntryPoint),
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(
                         new JwtAuthenticationFilter(jwtValidatorService, userDetailsService, authenticationEntryPoint),
