@@ -1,5 +1,7 @@
 package com.example.foodrescue.analysis;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Set;
 
+@Tag(name = "Аналіз фото", description = "Історія AI-аналізу фото продуктів")
 @RestController
 @RequestMapping("/api/v1/analyses")
 public class AnalysisUploadController {
@@ -24,6 +27,7 @@ public class AnalysisUploadController {
         this.analysisService = analysisService;
     }
 
+    @Operation(summary = "Завантажити фото і запустити AI-аналіз")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public AnalysisResponse upload(@RequestParam("file") MultipartFile file) {

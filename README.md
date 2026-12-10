@@ -283,6 +283,8 @@ private Set<DestinationPoint> preferredPoints = new HashSet<>();
 
 ## 11. OpenAPI і Postman
 
+Усі REST-контролери задокументовані анотаціями: `@Tag` на класі групує ендпоінти за бізнес-областями (лоти, доставка, волонтери, організації, звіти, сповіщення, скарги, статистика, аналіз фото), `@Operation(summary = ...)` описує кожну операцію, а бін `OperationCustomizer` у `OpenApiConfig` додає до кожної операції стандартні відповіді `400`, `401`, `403` і `500`, щоб не повторювати їх на кожному методі. `OpenApiDocumentationIntegrationTest` перевіряє, що в `/v3/api-docs` немає операції без тегу чи опису.
+
 Swagger UI доступний за адресою `http://localhost:8080/swagger-ui/index.html`, специфікація — `http://localhost:8080/v3/api-docs`; у `DestinationPointRequest.name` додано приклад `Їдальня "Тепла хата"`.
 Колекція `postman/food-rescue-collection.json` та оточення `postman/food-rescue-environment.json` виконують один сценарій із дев'яти кроків: вхід донором → пункт → волонтер → лот → публікація → резервування → pickup → delivery → confirm.
 Після запуску застосунку (`./mvnw spring-boot:run`, Java 25) виконайте команду нижче за наявності Node.js/npm: колекція перевіряє точні HTTP-статуси (створення та резервування — 201, інші кроки — 200), `X-Trace-Id` та кінцевий `lotStatus: "CONFIRMED"`.
