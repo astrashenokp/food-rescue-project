@@ -3,6 +3,7 @@ package com.example.foodrescue.delivery.web;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -216,7 +217,7 @@ class DeliveryWebControllerSecurityTest {
                         post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf()).param("actualWeightKg", "0"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/details"));
-        verify(deliveryService, org.mockito.Mockito.never()).pickup(any(), any());
+        verify(deliveryService, never()).pickup(any(), any());
     }
 
     @Test
@@ -241,7 +242,7 @@ class DeliveryWebControllerSecurityTest {
                                 .param("destinationPointId", ""))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/details"));
-        verify(deliveryService, org.mockito.Mockito.never()).deliver(any(), any());
+        verify(deliveryService, never()).deliver(any(), any());
     }
 
     @Test
@@ -270,7 +271,7 @@ class DeliveryWebControllerSecurityTest {
                                 .param("receivedWeightKg", "8.00"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/details"));
-        verify(deliveryService, org.mockito.Mockito.never()).confirm(any(), any());
+        verify(deliveryService, never()).confirm(any(), any());
     }
 
     @Test

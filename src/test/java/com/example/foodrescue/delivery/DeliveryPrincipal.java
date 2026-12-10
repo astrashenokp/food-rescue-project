@@ -7,24 +7,29 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 public record DeliveryPrincipal(UUID profileId, String role, String username)
-    implements UserDetails, ProfileOwner {
+        implements UserDetails, ProfileOwner {
+  @Override
   public UUID getProfileId() {
     return profileId;
   }
 
+  @Override
   public UUID getUserId() {
     return UUID.nameUUIDFromBytes(
-        (role + ":" + profileId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            (role + ":" + profileId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
   }
 
+  @Override
   public String getUsername() {
     return username;
   }
 
+  @Override
   public String getPassword() {
     return "unused-test-password";
   }
 
+  @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {
     return List.of(new SimpleGrantedAuthority("ROLE_" + role));
   }
@@ -35,6 +40,6 @@ public record DeliveryPrincipal(UUID profileId, String role, String username)
 
   public static DeliveryPrincipal coordinator() {
     return new DeliveryPrincipal(
-        DeliveryOrganizationTestConfiguration.FUND, "COORDINATOR", "coordinator1");
+            DeliveryOrganizationTestConfiguration.FUND, "COORDINATOR", "coordinator1");
   }
 }
