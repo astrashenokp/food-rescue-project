@@ -3,17 +3,7 @@ package com.example.foodrescue.volunteer.internal;
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.volunteer.TransportType;
 import com.example.foodrescue.volunteer.VolunteerTier;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.HashSet;

@@ -1,14 +1,19 @@
 package com.example.foodrescue.delivery.api;
 
-import com.example.foodrescue.delivery.*;
+import com.example.foodrescue.delivery.DeliveryReportService;
+import com.example.foodrescue.delivery.GenerateReportRequest;
+import com.example.foodrescue.delivery.MonthlyReportResponse;
+import com.example.foodrescue.delivery.ReportGenerationResponse;
+import com.example.foodrescue.delivery.http.ReportCsvResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
-import java.util.UUID;
-import org.springframework.http.*;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
 
 @Tag(name = "Звіти", description = "Звіти про доставки")
 @RestController
@@ -36,7 +41,7 @@ public class ReportController {
     @Operation(summary = "Завантажити звіт у форматі CSV")
     @GetMapping("/{id}/csv")
     public ResponseEntity<byte[]> csv(@PathVariable UUID id) {
-        return csvResponse(id, service.exportCsv(id));
+        return ReportCsvResponse.of(id, service.exportCsv(id));
     }
 
     @Operation(summary = "Сформувати звіт")
@@ -44,15 +49,5 @@ public class ReportController {
     @PreAuthorize("hasRole('ADMIN')")
     public ReportGenerationResponse generate(@Valid @RequestBody GenerateReportRequest request) {
         return service.generate(request.period());
-    }
-
-    public static ResponseEntity<byte[]> csvResponse(UUID id, byte[] bytes) {
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
-                .cacheControl(CacheControl.noStore())
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"food-rescue-report-" + id + ".csv\"")
-                .body(bytes);
     }
 }

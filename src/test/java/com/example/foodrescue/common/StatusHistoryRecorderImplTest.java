@@ -15,10 +15,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -86,11 +83,16 @@ class StatusHistoryRecorderImplTest {
         List<LotStatusHistory> stored = List.of(
                 new LotStatusHistory(lotId, LotStatus.DRAFT, LotStatus.PUBLISHED, FIXED_INSTANT, "Публікація"),
                 new LotStatusHistory(lotId, LotStatus.PUBLISHED, LotStatus.RESERVED, FIXED_INSTANT, "Резерв"));
+        UUID author = UUID.randomUUID();
+        stored.getFirst().setChangedByUserId(author);
         given(historyRepository.findByLotIdOrderByIdAsc(lotId)).willReturn(stored);
 
-        List<LotStatusHistory> result = recorder.findByLot(lotId);
+        List<LotStatusHistoryEntry> result = recorder.findByLot(lotId);
 
-        assertSame(stored, result);
+        assertEquals(List.of(
+                        new LotStatusHistoryEntry(null, LotStatus.DRAFT, LotStatus.PUBLISHED, FIXED_INSTANT, author, "Публікація"),
+                        new LotStatusHistoryEntry(null, LotStatus.PUBLISHED, LotStatus.RESERVED, FIXED_INSTANT, null, "Резерв")),
+                result);
         verify(historyRepository).findByLotIdOrderByIdAsc(lotId);
         verifyNoMoreInteractions(historyRepository);
     }
@@ -100,7 +102,7 @@ class StatusHistoryRecorderImplTest {
         UUID lotId = UUID.randomUUID();
         given(historyRepository.findByLotIdOrderByIdAsc(lotId)).willReturn(List.of());
 
-        List<LotStatusHistory> result = recorder.findByLot(lotId);
+        List<LotStatusHistoryEntry> result = recorder.findByLot(lotId);
 
         assertTrue(result.isEmpty());
         verify(historyRepository).findByLotIdOrderByIdAsc(lotId);

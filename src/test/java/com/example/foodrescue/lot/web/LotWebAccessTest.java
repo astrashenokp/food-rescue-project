@@ -30,17 +30,12 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({LotModerationWebController.class, LotStatisticsWebController.class, OrganizationWebController.class})
 @Import({
@@ -147,6 +142,20 @@ class LotWebAccessTest {
                 .andExpect(flash().attributeExists("errorMessage"));
 
         verifyNoInteractions(lotService);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void moderation_InvalidDecisions_ShouldRedirectWithoutCallingService() throws Exception {
+        UUID id = UUID.randomUUID();
+        mvc.perform(post("/lots/" + id + "/approval").with(csrf()))
+                .andExpect(redirectedUrl("/lots/moderation"))
+                .andExpect(flash().attributeExists("errorMessage"));
+        mvc.perform(post("/lots/complaints/" + id + "/review").with(csrf())
+                        .param("confirmed", "true").param("comment", "x".repeat(301)))
+                .andExpect(redirectedUrl("/lots/moderation"))
+                .andExpect(flash().attributeExists("errorMessage"));
+        verifyNoInteractions(lotService, complaintService);
     }
 
     @Test

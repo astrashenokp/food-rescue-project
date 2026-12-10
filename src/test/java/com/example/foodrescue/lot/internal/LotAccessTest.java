@@ -4,9 +4,9 @@ import com.example.foodrescue.common.CurrentUser;
 import com.example.foodrescue.common.FoodLot;
 import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.lot.internal.projection.ReceivedDeliveryRepository;
 import com.example.foodrescue.security.user.AppRole;
 import com.example.foodrescue.security.user.AppUser;
-import com.example.foodrescue.lot.internal.projection.ReceivedDeliveryRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -15,9 +15,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
 class LotAccessTest {
 

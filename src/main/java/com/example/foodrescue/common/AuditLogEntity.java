@@ -1,11 +1,6 @@
 package com.example.foodrescue.common;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -50,7 +45,8 @@ public class AuditLogEntity {
     protected AuditLogEntity() {
     }
 
-    public record Outcome(String result, boolean success, String errorMessage, long durationMs) {}
+    public record Outcome(String result, boolean success, String errorMessage, long durationMs) {
+    }
 
     public AuditLogEntity(String username, String action, String methodName, String arguments,
                           Outcome outcome, Instant createdAt) {

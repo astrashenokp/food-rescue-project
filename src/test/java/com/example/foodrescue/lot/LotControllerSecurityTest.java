@@ -1,12 +1,12 @@
 package com.example.foodrescue.lot;
 
 import com.example.foodrescue.infrastructure.config.JacksonConfig;
-import com.example.foodrescue.security.jwt.JwtService;
-import com.example.foodrescue.security.jwt.JwtValidatorService;
+import com.example.foodrescue.lot.api.LotController;
+import com.example.foodrescue.security.config.SecurityConfig;
 import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
-import com.example.foodrescue.security.config.SecurityConfig;
-import com.example.foodrescue.lot.api.LotController;
+import com.example.foodrescue.security.jwt.JwtService;
+import com.example.foodrescue.security.jwt.JwtValidatorService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,16 +25,11 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
 
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(LotController.class)
 @Import({

@@ -1,11 +1,8 @@
 package com.example.foodrescue.delivery.web;
 
 import com.example.foodrescue.common.FoodCategory;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import com.example.foodrescue.delivery.DestinationPointRequest;
+import jakarta.validation.constraints.*;
 
 import java.util.Set;
 import java.util.UUID;
@@ -23,7 +20,7 @@ public record CreateDestinationPointForm(
         String address,
 
         @NotBlank(message = "Години роботи є обов’язковими")
-        @Pattern(regexp = "^\\d{2}:\\d{2}-\\d{2}:\\d{2}$", message = "Вкажіть години роботи у форматі HH:mm-HH:mm")
+        @Pattern(regexp = DestinationPointRequest.WORKING_HOURS_PATTERN, message = "Вкажіть дійсний час у форматі HH:mm-HH:mm")
         String workingHours,
 
         @NotEmpty(message = "Оберіть хоча б одну категорію")

@@ -1,10 +1,6 @@
 package com.example.foodrescue.delivery;
 
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.StorageCondition;
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.internal.Delivery;
 import com.example.foodrescue.delivery.internal.DeliveryRepository;
 import jakarta.persistence.EntityManagerFactory;
@@ -27,11 +23,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class DeliveryRepositoryTest {
 
-    @Autowired private DeliveryRepository deliveryRepository;
-    @Autowired private DestinationPointRepository destinationPointRepository;
-    @Autowired private LotRepository lotRepository;
-    @Autowired private TestEntityManager entityManager;
-    @Autowired private EntityManagerFactory entityManagerFactory;
+    @Autowired
+    private DeliveryRepository deliveryRepository;
+    @Autowired
+    private DestinationPointRepository destinationPointRepository;
+    @Autowired
+    private LotRepository lotRepository;
+    @Autowired
+    private TestEntityManager entityManager;
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     private FoodLot lot() {
         FoodLot lot = new FoodLot(UUID.randomUUID());

@@ -1,6 +1,7 @@
 package com.example.foodrescue.lot.web;
 
 import com.example.foodrescue.common.ItemUnit;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -10,6 +11,7 @@ public class LotItemForm {
     private String name;
     private BigDecimal quantity;
     private ItemUnit unit;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate bestBefore;
 
     public boolean isBlank() {

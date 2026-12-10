@@ -4,7 +4,9 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 
-/** Semantic page object: Playwright selectors follow labels, roles and visible text. */
+/**
+ * Semantic page object: Playwright selectors follow labels, roles and visible text.
+ */
 final class DestinationPointPages {
 
     private final Page page;

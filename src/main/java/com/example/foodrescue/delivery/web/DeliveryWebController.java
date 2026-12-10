@@ -1,26 +1,19 @@
 package com.example.foodrescue.delivery.web;
 
-import com.example.foodrescue.common.BusinessException;
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.ForbiddenActionException;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.ConfirmationRequest;
 import com.example.foodrescue.delivery.DeliveryRequest;
 import com.example.foodrescue.delivery.DeliveryService;
 import com.example.foodrescue.delivery.PickupRequest;
 import jakarta.validation.Valid;
-import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.UUID;
 
 import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
 
@@ -70,13 +63,13 @@ public class DeliveryWebController {
     @PreAuthorize("hasRole('DONOR')")
     public String pickup(
             @PathVariable UUID lotId,
-            @Valid @ModelAttribute("pickupForm") PickupForm form,
+            @Valid @ModelAttribute("pickupForm") PickupRequest form,
             BindingResult errors,
             Model model,
             RedirectAttributes redirectAttributes) {
         if (!errors.hasErrors()) {
             try {
-                deliveryService.pickup(lotId, new PickupRequest(form.actualWeightKg()));
+                deliveryService.pickup(lotId, form);
             } catch (ForbiddenActionException ex) {
                 throw ex;
             } catch (BusinessException ex) {
@@ -95,13 +88,13 @@ public class DeliveryWebController {
     @PreAuthorize("hasRole('VOLUNTEER')")
     public String deliver(
             @PathVariable UUID lotId,
-            @Valid @ModelAttribute("deliverForm") DeliverForm form,
+            @Valid @ModelAttribute("deliverForm") DeliveryRequest form,
             BindingResult errors,
             Model model,
             RedirectAttributes redirectAttributes) {
         if (!errors.hasErrors()) {
             try {
-                deliveryService.deliver(lotId, new DeliveryRequest(form.destinationPointId()));
+                deliveryService.deliver(lotId, form);
             } catch (ForbiddenActionException ex) {
                 throw ex;
             } catch (BusinessException ex) {
@@ -121,14 +114,13 @@ public class DeliveryWebController {
     @PreAuthorize("hasRole('COORDINATOR')")
     public String confirm(
             @PathVariable UUID lotId,
-            @Valid @ModelAttribute("confirmationForm") ConfirmationForm form,
+            @Valid @ModelAttribute("confirmationForm") ConfirmationRequest form,
             BindingResult errors,
             Model model,
             RedirectAttributes redirectAttributes) {
         if (!errors.hasErrors()) {
             try {
-                deliveryService.confirm(
-                        lotId, new ConfirmationRequest(form.confirmationCode(), form.receivedWeightKg()));
+                deliveryService.confirm(lotId, form);
             } catch (ForbiddenActionException ex) {
                 throw ex;
             } catch (BusinessException ex) {
@@ -158,13 +150,13 @@ public class DeliveryWebController {
             model.addAttribute("delivery", deliveryService.getDelivery(lotId));
         }
         if (!model.containsAttribute("pickupForm")) {
-            model.addAttribute("pickupForm", new PickupForm(null));
+            model.addAttribute("pickupForm", new PickupRequest(null));
         }
         if (!model.containsAttribute("deliverForm")) {
-            model.addAttribute("deliverForm", new DeliverForm(null));
+            model.addAttribute("deliverForm", new DeliveryRequest(null));
         }
         if (!model.containsAttribute("confirmationForm")) {
-            model.addAttribute("confirmationForm", new ConfirmationForm("", null));
+            model.addAttribute("confirmationForm", new ConfirmationRequest("", null));
         }
     }
 }

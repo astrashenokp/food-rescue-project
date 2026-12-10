@@ -2,11 +2,7 @@ package com.example.foodrescue.delivery;
 
 import com.example.foodrescue.common.FoodCategory;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 
 import java.util.Set;
 import java.util.UUID;
@@ -25,9 +21,11 @@ public record DestinationPointRequest(
         String address,
 
         @NotBlank(message = "Години роботи обов'язкові")
-        @Pattern(regexp = "^\\d{2}:\\d{2}-\\d{2}:\\d{2}$", message = "Формат часу HH:mm-HH:mm")
+        @Pattern(regexp = DestinationPointRequest.WORKING_HOURS_PATTERN, message = "Вкажіть дійсний час у форматі HH:mm-HH:mm")
         String workingHours,
 
         @NotEmpty(message = "Потрібна хоча б одна категорія")
         Set<FoodCategory> acceptedCategories) {
+
+    public static final String WORKING_HOURS_PATTERN = "^(?:[01][0-9]|2[0-3]):[0-5][0-9]-(?:[01][0-9]|2[0-3]):[0-5][0-9]$";
 }

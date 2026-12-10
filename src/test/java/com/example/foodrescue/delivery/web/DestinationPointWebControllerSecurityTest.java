@@ -1,17 +1,5 @@
 package com.example.foodrescue.delivery.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.delivery.DeliveryService;
 import com.example.foodrescue.delivery.DestinationPointRequest;
@@ -23,8 +11,6 @@ import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
 import com.example.foodrescue.security.jwt.JwtService;
 import com.example.foodrescue.security.jwt.JwtValidatorService;
-import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -39,6 +25,17 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 @WebMvcTest(DestinationPointWebController.class)
 @Import({
         SecurityConfig.class,
@@ -51,17 +48,23 @@ class DestinationPointWebControllerSecurityTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     com.example.foodrescue.common.CurrentUser currentUser;
 
-    @Autowired private WebApplicationContext context;
+    @Autowired
+    private WebApplicationContext context;
 
-    @MockitoBean private DeliveryService deliveryService;
+    @MockitoBean
+    private DeliveryService deliveryService;
 
-    @MockitoBean private JwtService jwtService;
+    @MockitoBean
+    private JwtService jwtService;
 
-    @MockitoBean private JwtValidatorService jwtValidatorService;
+    @MockitoBean
+    private JwtValidatorService jwtValidatorService;
 
-    @MockitoBean private UserDetailsService userDetailsService;
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
-    @MockitoBean private PasswordEncoder passwordEncoder;
+    @MockitoBean
+    private PasswordEncoder passwordEncoder;
 
     private MockMvc mvc;
 
@@ -129,6 +132,21 @@ class DestinationPointWebControllerSecurityTest {
                                 .param("workingHours", "неправильний час"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/create-form"));
+        verifyNoInteractions(deliveryService);
+    }
+
+    @Test
+    @WithMockUser(roles = "COORDINATOR")
+    void impossibleWorkingHours_ShouldShowFieldError() throws Exception {
+        mvc.perform(post("/destination-points").with(csrf())
+                        .param("organizationId", UUID.randomUUID().toString())
+                        .param("name", "Їдальня")
+                        .param("address", "Київ")
+                        .param("workingHours", "99:99-88:88")
+                        .param("acceptedCategories", "BAKERY"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("delivery/create-form"))
+                .andExpect(model().attributeHasFieldErrors("form", "workingHours"));
         verifyNoInteractions(deliveryService);
     }
 

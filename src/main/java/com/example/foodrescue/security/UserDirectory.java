@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public interface UserDirectory {
 
-    enum Role { DONOR, VOLUNTEER, COORDINATOR }
+    enum Role {DONOR, VOLUNTEER, COORDINATOR}
 
     List<UUID> findEnabledUserIds(UUID profileId, Role role);
 }

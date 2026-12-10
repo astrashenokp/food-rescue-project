@@ -1,6 +1,7 @@
 package com.example.foodrescue.delivery;
 
 import com.example.foodrescue.common.LotStatus;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -16,4 +17,5 @@ public record ReportDeliveryLine(
         Instant confirmedAt,
         BigDecimal receivedWeightKg,
         Long transitSeconds,
-        Long acceptanceSeconds) {}
+        Long acceptanceSeconds) {
+}

@@ -1,20 +1,15 @@
 package com.example.foodrescue.lot.web;
 
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.infrastructure.config.JacksonConfig;
-import com.example.foodrescue.security.jwt.JwtService;
-import com.example.foodrescue.security.jwt.JwtValidatorService;
-import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
-import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
-import com.example.foodrescue.security.config.SecurityConfig;
 import com.example.foodrescue.infrastructure.config.WebConfig;
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.StatusHistoryRecorder;
 import com.example.foodrescue.lot.LotService;
 import com.example.foodrescue.lot.QualityComplaintService;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.StorageCondition;
+import com.example.foodrescue.security.config.SecurityConfig;
+import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
+import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
+import com.example.foodrescue.security.jwt.JwtService;
+import com.example.foodrescue.security.jwt.JwtValidatorService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,15 +29,13 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(LotWebController.class)
 @Import({

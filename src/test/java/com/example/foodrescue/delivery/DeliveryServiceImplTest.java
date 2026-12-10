@@ -1,23 +1,6 @@
 package com.example.foodrescue.delivery;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.ForbiddenActionException;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChanger;
-import com.example.foodrescue.common.StatusHistoryRecorder;
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.internal.Delivery;
 import com.example.foodrescue.delivery.internal.DeliveryRepository;
 import com.example.foodrescue.delivery.internal.DeliveryServiceImpl;
@@ -29,15 +12,6 @@ import com.example.foodrescue.delivery.internal.strategy.BakeryTolerance;
 import com.example.foodrescue.delivery.internal.strategy.GroceryTolerance;
 import com.example.foodrescue.delivery.internal.strategy.PreparedMealTolerance;
 import com.example.foodrescue.delivery.internal.strategy.VegetablesTolerance;
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +25,22 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.*;
+
 @ExtendWith(MockitoExtension.class)
 class DeliveryServiceImplTest {
 
@@ -60,20 +50,28 @@ class DeliveryServiceImplTest {
     private static final UUID VOLUNTEER_ID = UUID.fromString("00000000-0000-0000-0000-0000000000b1");
     private static final UUID POINT_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
 
-    @Mock private LotRepository lotRepository;
-    @Mock private LotStatusChanger statusChanger;
-    @Mock private StatusHistoryRecorder historyRecorder;
-    @Mock private DestinationPointRepository destinationPointRepository;
-    @Mock private DeliveryRepository deliveryRepository;
-    @Mock private ApplicationEventPublisher eventPublisher;
-    @Spy private CurrentUser currentUser = new CurrentUser();
+    @Mock
+    private LotRepository lotRepository;
+    @Mock
+    private LotStatusChanger statusChanger;
+    @Mock
+    private StatusHistoryRecorder historyRecorder;
+    @Mock
+    private DestinationPointRepository destinationPointRepository;
+    @Mock
+    private DeliveryRepository deliveryRepository;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+    @Spy
+    private CurrentUser currentUser = new CurrentUser();
 
     @Mock
     private org.springframework.beans.factory.ObjectProvider<
             com.example.foodrescue.common.OrganizationAccess>
             organizations;
 
-    @Mock private com.example.foodrescue.common.OrganizationAccess organizationAccess;
+    @Mock
+    private com.example.foodrescue.common.OrganizationAccess organizationAccess;
     private static final UUID FUND_ID = UUID.fromString("00000000-0000-0000-0000-00000000f001");
 
     private DeliveryServiceImpl service;

@@ -7,5 +7,5 @@ public interface StatusHistoryRecorder {
 
     void recordTransition(UUID lotId, LotStatus from, LotStatus to, String comment);
 
-    List<LotStatusHistory> findByLot(UUID lotId);
+    List<LotStatusHistoryEntry> findByLot(UUID lotId);
 }

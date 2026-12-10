@@ -1,17 +1,9 @@
 package com.example.foodrescue.lot.internal;
 
-import com.example.foodrescue.common.AuditAction;
-import com.example.foodrescue.common.CoordinatesCheck;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.InvalidLotStateException;
-import com.example.foodrescue.common.LotNotFoundException;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChanger;
-import com.example.foodrescue.common.OrganizationAccess;
-import com.example.foodrescue.lot.*;
+import com.example.foodrescue.common.*;
+import com.example.foodrescue.lot.ApprovalRequest;
+import com.example.foodrescue.lot.LotRequest;
+import com.example.foodrescue.lot.LotService;
 import com.example.foodrescue.lot.internal.exception.DonorNotVerifiedException;
 import com.example.foodrescue.lot.internal.exception.InvalidPickupWindowException;
 import com.example.foodrescue.lot.internal.exception.LotNotDraftException;
@@ -26,11 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class LotServiceImpl implements LotService {

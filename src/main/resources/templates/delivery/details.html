@@ -31,7 +31,7 @@
         <form th:action="@{/deliveries/{id}/pickup(id=${lot.id})}" method="post" th:object="${pickupForm}" novalidate>
             <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
             <label for="actualWeightKg">Фактична вага, кг</label>
-            <input id="actualWeightKg" type="number" min="0.1" step="0.01" th:field="*{actualWeightKg}"/>
+            <input id="actualWeightKg" type="number" min="0.1" max="99999999.99" step="0.01" th:field="*{actualWeightKg}"/>
             <div class="error" th:if="${#fields.hasErrors('actualWeightKg')}" th:errors="*{actualWeightKg}">Помилка</div>
             <button type="submit" class="btn btn-success">Підтвердити передачу</button>
         </form>
@@ -61,7 +61,7 @@
             <input id="confirmationCode" type="text" th:field="*{confirmationCode}" maxlength="6"/>
             <div class="error" th:if="${#fields.hasErrors('confirmationCode')}" th:errors="*{confirmationCode}">Помилка</div>
             <label for="receivedWeightKg">Отримана вага, кг</label>
-            <input id="receivedWeightKg" type="number" min="0" step="0.01" th:field="*{receivedWeightKg}"/>
+            <input id="receivedWeightKg" type="number" min="0" max="99999999.99" step="0.01" th:field="*{receivedWeightKg}"/>
             <div class="error" th:if="${#fields.hasErrors('receivedWeightKg')}" th:errors="*{receivedWeightKg}">Помилка</div>
             <button type="submit" class="btn btn-success">Підтвердити отримання</button>
         </form>

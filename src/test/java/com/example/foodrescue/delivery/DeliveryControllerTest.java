@@ -2,8 +2,8 @@ package com.example.foodrescue.delivery;
 
 import com.example.foodrescue.common.BusinessRuleException;
 import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.security.jwt.JwtValidatorService;
 import com.example.foodrescue.delivery.api.DeliveryController;
+import com.example.foodrescue.security.jwt.JwtValidatorService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,24 +23,25 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(DeliveryController.class)
 @AutoConfigureMockMvc(addFilters = false)
 class DeliveryControllerTest {
 
-    @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
-    @MockitoBean private DeliveryService deliveryService;
-    @MockitoBean private JwtValidatorService jwtValidatorService;
-    @MockitoBean private UserDetailsService userDetailsService;
-    @MockitoBean private AuthenticationEntryPoint authenticationEntryPoint;
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @MockitoBean
+    private DeliveryService deliveryService;
+    @MockitoBean
+    private JwtValidatorService jwtValidatorService;
+    @MockitoBean
+    private UserDetailsService userDetailsService;
+    @MockitoBean
+    private AuthenticationEntryPoint authenticationEntryPoint;
 
     private DestinationPointRequest validRequest() {
         return new DestinationPointRequest(

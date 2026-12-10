@@ -1,18 +1,10 @@
 package com.example.foodrescue.delivery;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import com.example.foodrescue.AuditTestSupport;
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.delivery.internal.exception.InvalidConfirmationCodeException;
 import jakarta.validation.ConstraintViolationException;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -24,6 +16,15 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 @DeliveryIntegrationTest
 class DeliveryAuditIntegrationTest {
 
@@ -34,10 +35,14 @@ class DeliveryAuditIntegrationTest {
     private static final String VOLUNTEER = "volunteer1";
     private static final String COORDINATOR = "coordinator1";
 
-    @Autowired DeliveryService deliveryService;
-    @Autowired MockMvc mvc;
-    @Autowired JdbcClient jdbc;
-    @Autowired UserDetailsService users;
+    @Autowired
+    DeliveryService deliveryService;
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcClient jdbc;
+    @Autowired
+    UserDetailsService users;
 
     @Test
     @WithDeliveryCoordinator

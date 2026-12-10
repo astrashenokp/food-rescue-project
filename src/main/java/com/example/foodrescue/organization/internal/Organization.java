@@ -1,14 +1,7 @@
 package com.example.foodrescue.organization.internal;
 
 import com.example.foodrescue.organization.OrganizationType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 
 import java.util.Objects;
 import java.util.UUID;

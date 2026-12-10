@@ -69,7 +69,7 @@ public class DonorStatisticsCalculator {
 
     private boolean wasReserved(FoodLot lot) {
         return historyRecorder.findByLot(lot.getId()).stream()
-                .anyMatch(entry -> entry.getFromStatus() == LotStatus.RESERVED);
+                .anyMatch(entry -> entry.fromStatus() == LotStatus.RESERVED);
     }
 
     private BigDecimal averageDeviation(UUID donorOrgId) {

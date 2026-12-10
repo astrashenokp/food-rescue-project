@@ -1,11 +1,10 @@
 package com.example.foodrescue.delivery.web;
 
 import com.example.foodrescue.common.BusinessException;
-import com.example.foodrescue.delivery.*;
-import com.example.foodrescue.delivery.api.ReportController;
+import com.example.foodrescue.delivery.DeliveryReportService;
+import com.example.foodrescue.delivery.GenerateReportRequest;
+import com.example.foodrescue.delivery.http.ReportCsvResponse;
 import jakarta.validation.Valid;
-import java.time.*;
-import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -13,6 +12,11 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.Clock;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
 
@@ -51,7 +55,7 @@ public class ReportWebController {
     @GetMapping("/reports/{id}/csv")
     @PreAuthorize("hasAnyRole('DONOR','COORDINATOR','ADMIN')")
     public ResponseEntity<byte[]> csv(@PathVariable UUID id) {
-        return ReportController.csvResponse(id, service.exportCsv(id));
+        return ReportCsvResponse.of(id, service.exportCsv(id));
     }
 
     @PostMapping("/reports/generate")

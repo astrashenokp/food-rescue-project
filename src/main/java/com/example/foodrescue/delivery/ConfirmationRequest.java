@@ -1,9 +1,7 @@
 package com.example.foodrescue.delivery;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.*;
+
 import java.math.BigDecimal;
 
 public record ConfirmationRequest(
@@ -12,9 +10,10 @@ public record ConfirmationRequest(
         String confirmationCode,
         @NotNull(message = "Отримана вага обов'язкова")
         @DecimalMin(value = "0.0", message = "Вага не може бути від'ємною")
+        @Digits(integer = 8, fraction = 2, message = "Вага: до 8 цифр до коми та до 2 після коми")
         BigDecimal receivedWeightKg) {
-        @Override
-        public String toString() {
-                return "Confirmation[code=[REDACTED]]";
-        }
+    @Override
+    public String toString() {
+        return "Confirmation[code=[REDACTED]]";
+    }
 }

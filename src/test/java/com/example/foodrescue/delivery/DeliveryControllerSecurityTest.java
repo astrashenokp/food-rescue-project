@@ -1,20 +1,5 @@
 package com.example.foodrescue.delivery;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.LotStatus;
@@ -26,12 +11,10 @@ import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
 import com.example.foodrescue.security.jwt.JwtService;
 import com.example.foodrescue.security.jwt.JwtValidatorService;
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -47,6 +30,20 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(DeliveryController.class)
 @Import({
@@ -67,14 +64,21 @@ class DeliveryControllerSecurityTest {
         }
     }
 
-    @Autowired private WebApplicationContext context;
-    @Autowired private ObjectMapper objectMapper;
-    @Autowired private DeliveryService deliveryService;
+    @Autowired
+    private WebApplicationContext context;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private DeliveryService deliveryService;
 
-    @MockitoBean private JwtService jwtService;
-    @MockitoBean private JwtValidatorService jwtValidatorService;
-    @MockitoBean private UserDetailsService userDetailsService;
-    @MockitoBean private PasswordEncoder passwordEncoder;
+    @MockitoBean
+    private JwtService jwtService;
+    @MockitoBean
+    private JwtValidatorService jwtValidatorService;
+    @MockitoBean
+    private UserDetailsService userDetailsService;
+    @MockitoBean
+    private PasswordEncoder passwordEncoder;
 
     private MockMvc mockMvc;
     private DeliveryService deliveryServiceMock;
@@ -190,6 +194,30 @@ class DeliveryControllerSecurityTest {
                 .andExpect(status().isOk());
 
         verify(deliveryServiceMock).pickup(eq(lotId), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.001", "100000000.00"})
+    @WithMockUser(roles = "DONOR")
+    void invalidPickupWeight_returnsValidationError(String weight) throws Exception {
+        mockMvc.perform(post("/api/v1/lots/{id}/pickup", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new PickupRequest(new BigDecimal(weight)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.actualWeightKg").exists());
+        verifyNoInteractions(deliveryServiceMock);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.001", "100000000.00"})
+    @WithMockUser(roles = "COORDINATOR")
+    void invalidConfirmationWeight_returnsValidationError(String weight) throws Exception {
+        mockMvc.perform(post("/api/v1/lots/{id}/confirmation", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ConfirmationRequest("123456", new BigDecimal(weight)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.receivedWeightKg").exists());
+        verifyNoInteractions(deliveryServiceMock);
     }
 
     @Test

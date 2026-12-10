@@ -1,10 +1,6 @@
 package com.example.foodrescue.lot;
 
-import com.example.foodrescue.AsDonorA;
-import com.example.foodrescue.IntegrationTest;
-import com.example.foodrescue.TestOrganizations;
-import com.example.foodrescue.TestPrincipals;
-import com.example.foodrescue.TestProfiles;
+import com.example.foodrescue.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -20,10 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -153,9 +146,9 @@ class LotOwnershipIntegrationTest {
         mockMvc.perform(post(LOTS + "/" + id + "/cancellation")).andExpect(status().isOk());
 
         List<Map<String, Object>> rows = jdbc.sql("""
-                        select from_status, to_status, changed_by_user_id from lot_status_history
-                        where lot_id = ? order by id
-                        """).param(id).query().listOfRows();
+                select from_status, to_status, changed_by_user_id from lot_status_history
+                where lot_id = ? order by id
+                """).param(id).query().listOfRows();
         assertThat(rows).extracting(row -> row.get("to_status")).containsExactly("DRAFT", "PUBLISHED", "CANCELLED");
         assertThat(rows.getFirst().get("from_status")).isNull();
         assertThat(rows).extracting(row -> row.get("changed_by_user_id"))

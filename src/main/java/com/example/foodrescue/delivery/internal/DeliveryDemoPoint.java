@@ -4,10 +4,11 @@ import com.example.foodrescue.common.DemoData;
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.delivery.DestinationPointRepository;
-import java.util.Set;
-import java.util.UUID;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+
+import java.util.Set;
+import java.util.UUID;
 
 @Component
 public class DeliveryDemoPoint implements CommandLineRunner {

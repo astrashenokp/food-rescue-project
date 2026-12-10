@@ -1,23 +1,18 @@
 package com.example.foodrescue.delivery.internal;
 
-import com.example.foodrescue.common.AuditAction;
-import com.example.foodrescue.common.BusinessRuleException;
-import com.example.foodrescue.common.ConflictException;
-import com.example.foodrescue.common.DeliveryMetricsEvent;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.ForbiddenActionException;
-import com.example.foodrescue.common.LotNotFoundException;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChanger;
-import com.example.foodrescue.common.LotStatusHistory;
-import com.example.foodrescue.common.OrganizationAccess;
-import com.example.foodrescue.common.StatusHistoryRecorder;
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.*;
 import com.example.foodrescue.delivery.internal.exception.*;
 import com.example.foodrescue.delivery.internal.strategy.WeightToleranceStrategy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -27,14 +22,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 
 @Service
 @Validated
@@ -412,13 +399,13 @@ public class DeliveryServiceImpl implements DeliveryService {
         return historyRecorder.findByLot(lotId).stream().map(this::toHistoryResponse).toList();
     }
 
-    private StatusHistoryResponse toHistoryResponse(LotStatusHistory history) {
+    private StatusHistoryResponse toHistoryResponse(LotStatusHistoryEntry history) {
         return new StatusHistoryResponse(
-                history.getFromStatus(),
-                history.getToStatus(),
-                history.getChangedAt(),
-                history.getComment(),
-                history.getChangedByUserId());
+                history.fromStatus(),
+                history.toStatus(),
+                history.changedAt(),
+                history.comment(),
+                history.changedByUserId());
     }
 
     private boolean hasWeightDifference(

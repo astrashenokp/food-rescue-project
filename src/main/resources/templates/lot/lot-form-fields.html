@@ -19,7 +19,7 @@
     <fieldset th:each="row, st : *{items}">
         <legend th:text="'Позиція ' + ${st.count}">Позиція</legend>
         <label for="itemName0" th:for="${'itemName' + st.index}">Продукт</label>
-        <input type="text" id="itemName0" th:id="${'itemName' + st.index}" th:field="*{items[__${st.index}__].name}"/>
+        <input type="text" id="itemName0" th:id="${'itemName' + st.index}" th:field="*{items[__${st.index}__].name}" maxlength="100"/>
         <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].name')}" th:errors="*{items[__${st.index}__].name}">Помилка</div>
         <label for="itemQuantity0" th:for="${'itemQuantity' + st.index}">Кількість</label>
         <input type="text" id="itemQuantity0" th:id="${'itemQuantity' + st.index}" th:field="*{items[__${st.index}__].quantity}"/>
@@ -32,6 +32,7 @@
         <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].unit')}" th:errors="*{items[__${st.index}__].unit}">Помилка</div>
         <label for="itemBestBefore0" th:for="${'itemBestBefore' + st.index}">Вжити до</label>
         <input type="date" id="itemBestBefore0" th:id="${'itemBestBefore' + st.index}" th:field="*{items[__${st.index}__].bestBefore}"/>
+        <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].bestBefore')}" th:errors="*{items[__${st.index}__].bestBefore}">Помилка</div>
     </fieldset>
 
     <label for="totalWeightKg">Загальна вага, кг</label>

@@ -6,8 +6,9 @@ import org.springframework.context.annotation.Import;
 
 @TestConfiguration(proxyBeanMethods = false)
 @ConditionalOnProperty(
-    name = "foodrescue.delivery.tests.local",
-    havingValue = "false",
-    matchIfMissing = true)
+        name = "foodrescue.delivery.tests.local",
+        havingValue = "false",
+        matchIfMissing = true)
 @Import(com.example.foodrescue.TestcontainersConfiguration.class)
-public class DeliveryIntegrationDatabase {}
+public class DeliveryIntegrationDatabase {
+}

@@ -17,8 +17,8 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI foodRescueOpenApi() {
         return new OpenAPI().info(new Info()
-                .title("Food Rescue API")
-                .version("1.0.0"))
+                        .title("Food Rescue API")
+                        .version("1.0.0"))
                 .components(new Components().addSecuritySchemes("BearerAuth", new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
                         .scheme("bearer")

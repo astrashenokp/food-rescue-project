@@ -1,12 +1,6 @@
 package com.example.foodrescue.volunteer.internal;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -16,7 +10,7 @@ import java.util.UUID;
         columnNames = {"lot_id", "volunteer_id", "reserved_until", "type"}))
 class VolunteerIncident {
 
-    enum Type { TECHNICAL_NO_SHOW }
+    enum Type {TECHNICAL_NO_SHOW}
 
     @Id
     private UUID id;

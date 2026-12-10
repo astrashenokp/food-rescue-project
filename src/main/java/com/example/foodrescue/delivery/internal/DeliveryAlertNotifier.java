@@ -13,7 +13,9 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
 
-/** Best-effort outbound notification. Delivery completion is never rolled back by webhook errors. */
+/**
+ * Best-effort outbound notification. Delivery completion is never rolled back by webhook errors.
+ */
 @Component
 public class DeliveryAlertNotifier {
 

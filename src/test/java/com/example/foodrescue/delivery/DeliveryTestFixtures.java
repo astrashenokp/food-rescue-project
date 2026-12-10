@@ -1,23 +1,26 @@
 package com.example.foodrescue.delivery;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import com.example.foodrescue.TestPrincipals;
 import com.example.foodrescue.TestProfiles;
 import com.example.foodrescue.common.DemoData;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-/** Test data is created through HTTP, with an explicit volunteer profile for the demo login. */
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Test data is created through HTTP, with an explicit volunteer profile for the demo login.
+ */
 final class DeliveryTestFixtures {
 
     private static final String API = "/api/v1";
@@ -40,11 +43,11 @@ final class DeliveryTestFixtures {
                 == 0L) {
             jdbc.sql(
                             """
-                            insert into volunteers
-                            (id, version, full_name, email, phone, transport_type, activity_zone,
-                             completed_deliveries, late_pickups, no_shows)
-                            values (:id, 0, :name, :email, :phone, 'CAR', :zone, 0, 0, 0)
-                            """)
+                                    insert into volunteers
+                                    (id, version, full_name, email, phone, transport_type, activity_zone,
+                                     completed_deliveries, late_pickups, no_shows)
+                                    values (:id, 0, :name, :email, :phone, 'CAR', :zone, 0, 0, 0)
+                                    """)
                     .param("id", DemoData.DEMO_VOLUNTEER)
                     .param("name", "Тестовий волонтер")
                     .param("email", "delivery-" + UUID.randomUUID() + "@example.test")
@@ -58,11 +61,11 @@ final class DeliveryTestFixtures {
         Instant now = Instant.now();
         String body =
                 """
-                {"donorOrgId":"%s","title":"Доставка %s","category":"BAKERY",
-                 "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
-                 "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
-                 "pickupFrom":"%s","pickupTo":"%s"}
-                """
+                        {"donorOrgId":"%s","title":"Доставка %s","category":"BAKERY",
+                         "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
+                         "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
+                         "pickupFrom":"%s","pickupTo":"%s"}
+                        """
                         .formatted(
                                 TestProfiles.DONOR_A,
                                 UUID.randomUUID(),
@@ -107,9 +110,9 @@ final class DeliveryTestFixtures {
 
     String pointBody(String name, String category) {
         return """
-    {"organizationId":"%s","name":"%s","address":"Київ, Доставка 2",
-     "workingHours":"09:00-18:00","acceptedCategories":["%s"]}
-    """
+                {"organizationId":"%s","name":"%s","address":"Київ, Доставка 2",
+                 "workingHours":"09:00-18:00","acceptedCategories":["%s"]}
+                """
                 .formatted(DeliveryOrganizationTestConfiguration.FUND, name, category);
     }
 

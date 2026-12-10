@@ -1,25 +1,12 @@
 package com.example.foodrescue.volunteer.api;
 
 import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.volunteer.AvailableLotResponse;
-import com.example.foodrescue.volunteer.PreferredPointResponse;
-import com.example.foodrescue.volunteer.VolunteerRequest;
-import com.example.foodrescue.volunteer.VolunteerResponse;
-import com.example.foodrescue.volunteer.VolunteerService;
-import com.example.foodrescue.volunteer.VolunteerSettings;
+import com.example.foodrescue.volunteer.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.List;

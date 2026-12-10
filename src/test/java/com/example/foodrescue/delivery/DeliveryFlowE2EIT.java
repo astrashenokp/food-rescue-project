@@ -1,27 +1,30 @@
 package com.example.foodrescue.delivery;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.example.foodrescue.ApiE2ESupport;
 import com.example.foodrescue.E2ETest;
 import com.example.foodrescue.common.DemoData;
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
 @E2ETest
 @org.springframework.context.annotation.Import(DeliveryOrganizationTestConfiguration.class)
 class DeliveryFlowE2EIT extends ApiE2ESupport {
 
-    @Autowired JdbcClient jdbc;
-    @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+    @Autowired
+    JdbcClient jdbc;
+    @Autowired
+    org.springframework.security.crypto.password.PasswordEncoder encoder;
 
     @Value("${foodrescue.demo.passwords.donor1}")
     String donorPassword;
@@ -71,9 +74,9 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(
                                 """
-                                {"organizationId":"%s","name":"%s","address":"Київ, Центр 1",
-                                 "workingHours":"09:00-18:00","acceptedCategories":["BAKERY"]}
-                                """
+                                        {"organizationId":"%s","name":"%s","address":"Київ, Центр 1",
+                                         "workingHours":"09:00-18:00","acceptedCategories":["BAKERY"]}
+                                        """
                                         .formatted(point, pointName))
                         .exchange()
                         .expectStatus()
@@ -99,11 +102,11 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(
                                 """
-                                {"donorOrgId":"%s","title":"%s","category":"BAKERY",
-                                 "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
-                                 "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
-                                 "pickupFrom":"%s","pickupTo":"%s"}
-                                """
+                                        {"donorOrgId":"%s","title":"%s","category":"BAKERY",
+                                         "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
+                                         "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
+                                         "pickupFrom":"%s","pickupTo":"%s"}
+                                        """
                                         .formatted(
                                                 DemoData.DONOR,
                                                 title,
@@ -247,9 +250,9 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(
                         """
-                        {"organizationId":"%s","name":"%s","address":"Київ",
-                         "workingHours":"09:00-18:00","acceptedCategories":["BAKERY"]}
-                        """
+                                {"organizationId":"%s","name":"%s","address":"Київ",
+                                 "workingHours":"09:00-18:00","acceptedCategories":["BAKERY"]}
+                                """
                                 .formatted(UUID.randomUUID(), name))
                 .exchange()
                 .expectStatus()

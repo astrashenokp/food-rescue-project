@@ -1,27 +1,10 @@
 package com.example.foodrescue.volunteer.internal;
 
-import com.example.foodrescue.common.AuditAction;
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.ForbiddenActionException;
-import com.example.foodrescue.common.InvalidLotStateException;
-import com.example.foodrescue.common.LotNotFoundException;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChanger;
-import com.example.foodrescue.common.NotFoundException;
-import com.example.foodrescue.common.SensitiveDataMasker;
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.DeliveryOutcome;
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.delivery.DestinationPointRepository;
-import com.example.foodrescue.volunteer.AvailableLotResponse;
-import com.example.foodrescue.volunteer.PreferredPointResponse;
-import com.example.foodrescue.volunteer.VolunteerRequest;
-import com.example.foodrescue.volunteer.VolunteerResponse;
-import com.example.foodrescue.volunteer.VolunteerService;
-import com.example.foodrescue.volunteer.VolunteerSettings;
-import com.example.foodrescue.volunteer.VolunteerTier;
+import com.example.foodrescue.volunteer.*;
 import com.example.foodrescue.volunteer.internal.exception.DuplicateVolunteerException;
 import com.example.foodrescue.volunteer.internal.exception.ReservationDeniedException;
 import com.example.foodrescue.volunteer.internal.exception.VolunteerHasActiveLotsException;
@@ -36,12 +19,7 @@ import org.springframework.validation.annotation.Validated;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @Validated

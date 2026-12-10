@@ -42,7 +42,7 @@ class ReservationUiE2EIT extends BrowserTestSupport {
         assertThat(reservations.alert()).containsText("Лот зарезервовано.");
         assertThat(reservations.rowWithTitle(title)).isVisible();
         Assertions.assertThat(jdbc.sql("select reserved_by_volunteer_id from food_lots where id = ?")
-                .param(lotId).query(UUID.class).single())
+                        .param(lotId).query(UUID.class).single())
                 .isEqualTo(DemoData.DEMO_VOLUNTEER);
     }
 }

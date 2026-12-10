@@ -1,32 +1,7 @@
 package com.example.foodrescue.delivery.web;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.ForbiddenActionException;
-import com.example.foodrescue.common.LotNotFoundException;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.StorageCondition;
-import com.example.foodrescue.delivery.ConfirmationRequest;
-import com.example.foodrescue.delivery.DeliveryRequest;
-import com.example.foodrescue.delivery.DeliveryResponse;
-import com.example.foodrescue.delivery.DeliveryService;
-import com.example.foodrescue.delivery.PickupRequest;
+import com.example.foodrescue.common.*;
+import com.example.foodrescue.delivery.*;
 import com.example.foodrescue.infrastructure.config.JacksonConfig;
 import com.example.foodrescue.infrastructure.config.WebConfig;
 import com.example.foodrescue.infrastructure.error.GlobalExceptionHandler;
@@ -36,12 +11,10 @@ import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
 import com.example.foodrescue.security.jwt.JwtService;
 import com.example.foodrescue.security.jwt.JwtValidatorService;
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -53,6 +26,20 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(DeliveryWebController.class)
 @Import({
@@ -69,12 +56,18 @@ class DeliveryWebControllerSecurityTest {
 
     private static final UUID LOT_ID = UUID.fromString("00000000-0000-0000-0000-0000000000a4");
 
-    @Autowired WebApplicationContext context;
-    @MockitoBean DeliveryService deliveryService;
-    @MockitoBean JwtService jwtService;
-    @MockitoBean JwtValidatorService jwtValidatorService;
-    @MockitoBean UserDetailsService userDetailsService;
-    @MockitoBean PasswordEncoder passwordEncoder;
+    @Autowired
+    WebApplicationContext context;
+    @MockitoBean
+    DeliveryService deliveryService;
+    @MockitoBean
+    JwtService jwtService;
+    @MockitoBean
+    JwtValidatorService jwtValidatorService;
+    @MockitoBean
+    UserDetailsService userDetailsService;
+    @MockitoBean
+    PasswordEncoder passwordEncoder;
 
     private MockMvc mvc;
 
@@ -222,6 +215,18 @@ class DeliveryWebControllerSecurityTest {
         verify(deliveryService, never()).pickup(any(), any());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"1.001", "100000000.00"})
+    @WithMockUser(roles = "DONOR")
+    void pickupWithInvalidPrecisionShowsFieldError(String weight) throws Exception {
+        lotInStatus(LotStatus.RESERVED);
+        mvc.perform(post("/deliveries/{lotId}/pickup", LOT_ID).with(csrf()).param("actualWeightKg", weight))
+                .andExpect(status().isOk())
+                .andExpect(view().name("delivery/details"))
+                .andExpect(model().attributeHasFieldErrors("pickupForm", "actualWeightKg"));
+        verify(deliveryService, never()).pickup(any(), any());
+    }
+
     @Test
     @WithMockUser(roles = "DONOR")
     void validPickupUsesServiceAndRedirects() throws Exception {
@@ -273,6 +278,19 @@ class DeliveryWebControllerSecurityTest {
                                 .param("receivedWeightKg", "8.00"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("delivery/details"));
+        verify(deliveryService, never()).confirm(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.001", "100000000.00"})
+    @WithMockUser(roles = "COORDINATOR")
+    void confirmationWithInvalidPrecisionShowsFieldError(String weight) throws Exception {
+        lotInStatus(LotStatus.DELIVERED);
+        mvc.perform(post("/deliveries/{lotId}/confirm", LOT_ID).with(csrf())
+                        .param("confirmationCode", "123456").param("receivedWeightKg", weight))
+                .andExpect(status().isOk())
+                .andExpect(view().name("delivery/details"))
+                .andExpect(model().attributeHasFieldErrors("confirmationForm", "receivedWeightKg"));
         verify(deliveryService, never()).confirm(any(), any());
     }
 

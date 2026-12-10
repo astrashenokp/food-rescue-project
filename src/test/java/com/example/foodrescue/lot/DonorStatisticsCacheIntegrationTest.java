@@ -2,15 +2,10 @@ package com.example.foodrescue.lot;
 
 import com.example.foodrescue.IntegrationTest;
 import com.example.foodrescue.TestOrganizations;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.ItemUnit;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.StorageCondition;
+import com.example.foodrescue.common.*;
+import com.example.foodrescue.lot.internal.statistics.DonorStatisticsCache;
 import com.example.foodrescue.security.user.AppRole;
 import com.example.foodrescue.security.user.AppUser;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChangedEvent;
-import com.example.foodrescue.lot.internal.statistics.DonorStatisticsCache;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,9 +13,9 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import java.math.BigDecimal;
 import java.time.Clock;

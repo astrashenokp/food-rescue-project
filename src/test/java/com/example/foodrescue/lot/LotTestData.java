@@ -1,11 +1,6 @@
 package com.example.foodrescue.lot;
 
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodItem;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.ItemUnit;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.StorageCondition;
+import com.example.foodrescue.common.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;

@@ -1,14 +1,6 @@
 package com.example.foodrescue.delivery;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.example.foodrescue.common.SchedulingTestSupport;
-import java.sql.Timestamp;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.SimpleLock;
@@ -18,16 +10,30 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
 @DeliveryIntegrationTest
 class FailStaleDeliveriesJobIntegrationTest extends SchedulingTestSupport {
 
     private static final String LOCK_NAME = "failStaleDeliveries";
 
-    @Autowired FailStaleDeliveriesJob job;
-    @Autowired LockProvider lockProvider;
-    @Autowired MockMvc mvc;
-    @Autowired JdbcClient jdbc;
-    @Autowired UserDetailsService users;
+    @Autowired
+    FailStaleDeliveriesJob job;
+    @Autowired
+    LockProvider lockProvider;
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcClient jdbc;
+    @Autowired
+    UserDetailsService users;
 
     @Test
     void run_ShouldFailOnlyStalePickedUpDeliveries() throws Exception {

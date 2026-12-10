@@ -1,19 +1,6 @@
 package com.example.foodrescue.lot;
 
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodItem;
-import com.example.foodrescue.common.BusinessRuleException;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.ForbiddenActionException;
-import com.example.foodrescue.common.InvalidLotStateException;
-import com.example.foodrescue.common.ItemUnit;
-import com.example.foodrescue.common.LotNotFoundException;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChanger;
-import com.example.foodrescue.common.OrganizationAccess;
-import com.example.foodrescue.common.StorageCondition;
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.lot.internal.LotAccess;
 import com.example.foodrescue.lot.internal.LotServiceImpl;
 import com.example.foodrescue.lot.internal.ModerationPolicy;
@@ -41,19 +28,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class LotServiceImplTest {

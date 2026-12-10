@@ -1,10 +1,6 @@
 package com.example.foodrescue.lot;
 
-import com.example.foodrescue.common.FoodItem;
-import com.example.foodrescue.common.FoodItemRepository;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.common.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;

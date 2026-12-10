@@ -9,4 +9,5 @@ public record MonthlyReportResponse(
         UUID organizationId,
         ReportType reportType,
         Instant generatedAt,
-        MonthlyReportData data) {}
+        MonthlyReportData data) {
+}

@@ -4,5 +4,5 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record NotificationResponse(UUID id, Type type, String payload, boolean read, Instant createdAt) {
-    public enum Type { LOT_STATUS_CHANGED, DELIVERY_STATUS_CHANGED }
+    public enum Type {LOT_STATUS_CHANGED, DELIVERY_STATUS_CHANGED}
 }

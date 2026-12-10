@@ -1,11 +1,6 @@
 package com.example.foodrescue.lot;
 
-import com.example.foodrescue.common.FoodItem;
-import com.example.foodrescue.common.FoodItemRepository;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.ItemUnit;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.common.*;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -22,9 +17,7 @@ import java.util.UUID;
 
 import static com.example.foodrescue.lot.LotTestData.BASE_TIME;
 import static com.example.foodrescue.lot.LotTestData.lot;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class LotRepositoryTest {

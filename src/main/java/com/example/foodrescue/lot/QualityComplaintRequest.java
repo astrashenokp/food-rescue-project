@@ -8,5 +8,10 @@ import java.util.UUID;
 
 public record QualityComplaintRequest(
         @NotNull UUID lotId,
-        @NotBlank @Size(min = 5, max = 1000) String description) {
+        @NotBlank(message = "Опис скарги є обов’язковим")
+        @Size(min = 5, max = 1000, message = "Опис скарги має містити від 5 до 1000 символів") String description) {
+
+    public QualityComplaintRequest {
+        description = description == null ? null : description.trim();
+    }
 }

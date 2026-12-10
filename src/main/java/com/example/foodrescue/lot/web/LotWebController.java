@@ -1,30 +1,15 @@
 package com.example.foodrescue.lot.web;
 
-import com.example.foodrescue.common.BusinessException;
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodItemResponse;
-import com.example.foodrescue.common.ItemUnit;
-import com.example.foodrescue.common.LotResponse;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.StatusHistoryRecorder;
-import com.example.foodrescue.common.StorageCondition;
-import com.example.foodrescue.lot.FoodItemRequest;
-import com.example.foodrescue.lot.LotRequest;
-import com.example.foodrescue.lot.LotService;
-import com.example.foodrescue.lot.QualityComplaintRequest;
-import com.example.foodrescue.lot.QualityComplaintService;
+import com.example.foodrescue.common.*;
+import com.example.foodrescue.lot.*;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
+import jakarta.validation.Validator;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.ZoneOffset;
@@ -40,8 +25,6 @@ import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
 @RequestMapping("/lots")
 public class LotWebController {
     private static final String LOT_REDIRECT = "redirect:/lots/";
-
-
     private static final String FORM_VIEW = "lot/create-form";
     private static final String EDIT_VIEW = "lot/edit-form";
     private static final Set<LotStatus> RECEIVED = Set.of(LotStatus.DELIVERED, LotStatus.CONFIRMED, LotStatus.DISPUTED);
@@ -52,15 +35,17 @@ public class LotWebController {
     private final QualityComplaintService complaintService;
     private final StatusHistoryRecorder historyRecorder;
     private final CurrentUser currentUser;
+    private final Validator validator;
 
     public LotWebController(LotService lotService,
                             QualityComplaintService complaintService,
                             StatusHistoryRecorder historyRecorder,
-                            CurrentUser currentUser) {
+                            CurrentUser currentUser, Validator validator) {
         this.lotService = lotService;
         this.complaintService = complaintService;
         this.historyRecorder = historyRecorder;
         this.currentUser = currentUser;
+        this.validator = validator;
     }
 
     @GetMapping
@@ -184,14 +169,16 @@ public class LotWebController {
 
     @PostMapping("/{id}/complaints")
     @PreAuthorize("hasRole('COORDINATOR')")
-    public String complain(@PathVariable UUID id, @RequestParam String description,
+    public String complain(@PathVariable UUID id, @RequestParam(required = false) String description,
                            RedirectAttributes redirectAttributes) {
-        if (description == null || description.trim().length() < 5 || description.length() > 1000) {
-            redirectAttributes.addFlashAttribute(ERROR, "Опис скарги має містити від 5 до 1000 символів.");
+        QualityComplaintRequest request = new QualityComplaintRequest(id, description);
+        Set<ConstraintViolation<QualityComplaintRequest>> violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            redirectAttributes.addFlashAttribute(ERROR, violations.iterator().next().getMessage());
             return LOT_REDIRECT + id;
         }
         return act(id, redirectAttributes, () -> {
-            complaintService.submit(new QualityComplaintRequest(id, description.trim()));
+            complaintService.submit(request);
             return "Скаргу подано.";
         });
     }
@@ -210,37 +197,25 @@ public class LotWebController {
         List<FoodItemRequest> items = new ArrayList<>();
         for (int i = 0; i < form.getItems().size(); i++) {
             LotItemForm row = form.getItems().get(i);
-            if (row.isBlank()) {
+            String prefix = "items[" + i + "].";
+            if (row == null || row.isBlank()) {
                 continue;
             }
-            boolean valid = validateRow(row, i, bindingResult);
-            if (valid) {
-                items.add(new FoodItemRequest(row.getName().trim(), row.getQuantity(), row.getUnit(),
-                        row.getBestBefore()));
+            FoodItemRequest item = new FoodItemRequest(row.getName(), row.getQuantity(), row.getUnit(),
+                    row.getBestBefore());
+            for (ConstraintViolation<FoodItemRequest> violation : validator.validate(item)) {
+                String field = prefix + violation.getPropertyPath();
+                if (!bindingResult.hasFieldErrors(field)) {
+                    bindingResult.rejectValue(field, "item.invalid", violation.getMessage());
+                }
             }
+            items.add(item);
         }
-        if (items.isEmpty() && !bindingResult.hasFieldErrors("items[0].name")) {
+        if (items.isEmpty() && !bindingResult.hasFieldErrors("items*")) {
+            form.padItemRows();
             bindingResult.rejectValue("items[0].name", "items.required", "Додайте щонайменше одну позицію");
         }
         return items;
-    }
-
-    private boolean validateRow(LotItemForm row, int index, BindingResult bindingResult) {
-        boolean valid = true;
-        String prefix = "items[" + index + "].";
-        if (row.getName() == null || row.getName().isBlank()) {
-            bindingResult.rejectValue(prefix + "name", "item.name", "Назва продукту є обов’язковою");
-            valid = false;
-        }
-        if (row.getQuantity() == null || row.getQuantity().doubleValue() < 0.1) {
-            bindingResult.rejectValue(prefix + "quantity", "item.quantity", "Кількість має бути не менше 0.1");
-            valid = false;
-        }
-        if (row.getUnit() == null) {
-            bindingResult.rejectValue(prefix + "unit", "item.unit", "Оберіть одиницю виміру");
-            valid = false;
-        }
-        return valid;
     }
 
     private LotRequest toRequest(LotForm form, List<FoodItemRequest> items) {
@@ -286,8 +261,8 @@ public class LotWebController {
     private List<HistoryRow> historyRows(UUID lotId) {
         UUID me = currentUser.userId();
         return historyRecorder.findByLot(lotId).stream()
-                .map(entry -> new HistoryRow(entry.getFromStatus(), entry.getToStatus(), entry.getChangedAt(),
-                        author(entry.getChangedByUserId(), me), entry.getComment()))
+                .map(entry -> new HistoryRow(entry.fromStatus(), entry.toStatus(), entry.changedAt(),
+                        author(entry.changedByUserId(), me), entry.comment()))
                 .toList();
     }
 

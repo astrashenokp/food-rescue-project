@@ -2,11 +2,7 @@ package com.example.foodrescue.lot.web;
 
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.StorageCondition;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
@@ -29,6 +25,7 @@ public class LotForm {
 
     @NotNull(message = "Вкажіть вагу")
     @DecimalMin(value = "0.1", message = "Вага має бути не менше 0.1")
+    @Digits(integer = 8, fraction = 2, message = "Вага: до 8 цифр цілої частини та 2 після коми")
     private BigDecimal totalWeightKg;
 
     @NotNull(message = "Оберіть умови зберігання")

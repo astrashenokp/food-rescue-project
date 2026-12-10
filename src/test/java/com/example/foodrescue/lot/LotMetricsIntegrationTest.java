@@ -1,10 +1,6 @@
 package com.example.foodrescue.lot;
 
-import com.example.foodrescue.AsDonorA;
-import com.example.foodrescue.IntegrationTest;
-import com.example.foodrescue.TestOrganizations;
-import com.example.foodrescue.TestProfiles;
-import com.example.foodrescue.AuditTestSupport;
+import com.example.foodrescue.*;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

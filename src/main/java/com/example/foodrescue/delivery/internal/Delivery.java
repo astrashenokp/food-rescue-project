@@ -2,15 +2,8 @@ package com.example.foodrescue.delivery.internal;
 
 import com.example.foodrescue.common.FoodLot;
 import com.example.foodrescue.delivery.DestinationPoint;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
@@ -20,9 +13,11 @@ import java.util.UUID;
 @Table(name = "deliveries")
 public class Delivery {
 
-    @Id private UUID id;
+    @Id
+    private UUID id;
 
-    @Version private Long version;
+    @Version
+    private Long version;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "lot_id", nullable = false, unique = true)
@@ -59,7 +54,8 @@ public class Delivery {
     @Column(precision = 10, scale = 2)
     private BigDecimal receivedWeightKg;
 
-    protected Delivery() {}
+    protected Delivery() {
+    }
 
     public Delivery(
             UUID id,

@@ -2,13 +2,7 @@ package com.example.foodrescue.volunteer;
 
 import com.example.foodrescue.StubChatModelConfiguration;
 import com.example.foodrescue.TestPrincipals;
-import com.example.foodrescue.common.DeliveryMetricsEvent;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChangedEvent;
-import com.example.foodrescue.common.StorageCondition;
+import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.DeliveryFinishedEvent;
 import com.example.foodrescue.delivery.DeliveryOutcome;
 import com.example.foodrescue.security.user.AppRole;
@@ -33,12 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
+import java.time.*;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -50,14 +39,8 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
         "foodrescue.scheduling.enabled=false",
@@ -73,16 +56,27 @@ class VolunteerFinalizationIntegrationTest {
     private static final Instant UTC_MONTH_END = Instant.parse("2030-08-31T23:59:00Z");
     private static final String PASSWORD = "fixture-volunteer-password";
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcClient jdbc;
-    @Autowired UserRepository users;
-    @Autowired PasswordEncoder encoder;
-    @Autowired LotRepository lots;
-    @Autowired ReleaseOverdueReservationsJob expirationJob;
-    @Autowired ApplicationEventPublisher events;
-    @Autowired TransactionTemplate transactions;
-    @Autowired MutableClock clock;
-    @Autowired @Qualifier("applicationTaskExecutor") AsyncTaskExecutor eventExecutor;
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcClient jdbc;
+    @Autowired
+    UserRepository users;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    LotRepository lots;
+    @Autowired
+    ReleaseOverdueReservationsJob expirationJob;
+    @Autowired
+    ApplicationEventPublisher events;
+    @Autowired
+    TransactionTemplate transactions;
+    @Autowired
+    MutableClock clock;
+    @Autowired
+    @Qualifier("applicationTaskExecutor")
+    AsyncTaskExecutor eventExecutor;
 
     private AppUser volunteer;
     private AppUser otherVolunteer;
@@ -279,8 +273,8 @@ class VolunteerFinalizationIntegrationTest {
 
         assertThat(suspendedUntil()).isEqualTo(clock.instant().plus(Duration.ofDays(7)));
         await().untilAsserted(() -> assertThat(jdbc.sql("""
-                        select occurred_at from delivery_reservation_incidents where lot_id = ?
-                        """).param(third.getId()).query(OffsetDateTime.class).single().toInstant())
+                select occurred_at from delivery_reservation_incidents where lot_id = ?
+                """).param(third.getId()).query(OffsetDateTime.class).single().toInstant())
                 .isEqualTo(deadline));
     }
 
@@ -449,7 +443,8 @@ class VolunteerFinalizationIntegrationTest {
 
     private void awaitEventDelivery() throws Exception {
         // The single worker finishes the previously queued listeners before running this task.
-        eventExecutor.submit(() -> {}).get(10, TimeUnit.SECONDS);
+        eventExecutor.submit(() -> {
+        }).get(10, TimeUnit.SECONDS);
     }
 
     private long incidentCount(String table) {

@@ -10,20 +10,20 @@ import org.springframework.context.annotation.FilterType;
 
 @SpringBootApplication
 @ComponentScan(excludeFilters = {
-		@ComponentScan.Filter(
-				type = FilterType.CUSTOM,
-				classes = TypeExcludeFilter.class),
-		@ComponentScan.Filter(
-				type = FilterType.CUSTOM,
-				classes = AutoConfigurationExcludeFilter.class),
-		@ComponentScan.Filter(
-				type = FilterType.ANNOTATION,
-				classes = AutoConfiguration.class)
+        @ComponentScan.Filter(
+                type = FilterType.CUSTOM,
+                classes = TypeExcludeFilter.class),
+        @ComponentScan.Filter(
+                type = FilterType.CUSTOM,
+                classes = AutoConfigurationExcludeFilter.class),
+        @ComponentScan.Filter(
+                type = FilterType.ANNOTATION,
+                classes = AutoConfiguration.class)
 })
 public class FoodRescueApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(FoodRescueApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(FoodRescueApplication.class, args);
+    }
 
 }

@@ -1,10 +1,6 @@
 package com.example.foodrescue.lot;
 
-import com.example.foodrescue.AsDonorA;
-import com.example.foodrescue.IntegrationTest;
-import com.example.foodrescue.TestOrganizations;
-import com.example.foodrescue.TestPrincipals;
-import com.example.foodrescue.TestProfiles;
+import com.example.foodrescue.*;
 import com.example.foodrescue.common.DeliveryMetricsEvent;
 import com.example.foodrescue.common.LotRepository;
 import com.example.foodrescue.common.LotStatus;
@@ -17,6 +13,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -27,12 +24,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @IntegrationTest
 class LotWebFlowIntegrationTest {
@@ -86,6 +78,49 @@ class LotWebFlowIntegrationTest {
                 .andExpect(model().attributeHasFieldErrors("form", "items[1].quantity", "items[1].unit"));
 
         assertThat(countByTitle(title)).isZero();
+    }
+
+    @Test
+    @AsDonorA
+    void create_InvalidItemFields_ShouldShowErrorsOnOriginalRow() throws Exception {
+        String title = uniqueTitle();
+        mockMvc.perform(form("/lots", title).with(csrf())
+                        .param("items[2].name", "x".repeat(101))
+                        .param("items[2].quantity", "1.001")
+                        .param("items[2].unit", "KG")
+                        .param("items[2].bestBefore", LocalDate.now().minusDays(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("lot/create-form"))
+                .andExpect(model().attributeHasFieldErrors("form", "items[2].name",
+                        "items[2].quantity", "items[2].bestBefore"))
+                .andExpect(content().string(containsString("Термін придатності не може бути в минулому")));
+        assertThat(countByTitle(title)).isZero();
+    }
+
+    @Test
+    @AsDonorA
+    void edit_ExpiredItem_ShouldKeepExistingLot() throws Exception {
+        UUID id = createDraft();
+        String title = uniqueTitle();
+        mockMvc.perform(form("/lots/" + id + "/edit", title).with(csrf())
+                        .param("items[0].bestBefore", LocalDate.now().minusDays(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("lot/edit-form"))
+                .andExpect(model().attributeHasFieldErrors("form", "items[0].bestBefore"));
+        assertThat(countByTitle(title)).isZero();
+    }
+
+    @Test
+    @AsDonorA
+    void create_SmallPositiveQuantity_ShouldAcceptTwoDecimalPlaces() throws Exception {
+        String title = uniqueTitle();
+        mockMvc.perform(form("/lots", title).with(csrf())
+                        .param("items[2].name", "Спеції")
+                        .param("items[2].quantity", "0.01")
+                        .param("items[2].unit", "KG"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(jdbc.sql("select quantity from food_items where name = ? and lot_id in (select id from food_lots where title = ?)")
+                .param("Спеції").param(title).query(BigDecimal.class).single()).isEqualByComparingTo("0.01");
     }
 
     @Test

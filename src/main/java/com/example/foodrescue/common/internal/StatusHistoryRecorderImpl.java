@@ -1,9 +1,6 @@
 package com.example.foodrescue.common.internal;
 
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusHistory;
-import com.example.foodrescue.common.StatusHistoryRecorder;
+import com.example.foodrescue.common.*;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -32,7 +29,10 @@ public class StatusHistoryRecorderImpl implements StatusHistoryRecorder {
     }
 
     @Override
-    public List<LotStatusHistory> findByLot(UUID lotId) {
-        return historyRepository.findByLotIdOrderByIdAsc(lotId);
+    public List<LotStatusHistoryEntry> findByLot(UUID lotId) {
+        return historyRepository.findByLotIdOrderByIdAsc(lotId).stream()
+                .map(entry -> new LotStatusHistoryEntry(entry.getId(), entry.getFromStatus(), entry.getToStatus(),
+                        entry.getChangedAt(), entry.getChangedByUserId(), entry.getComment()))
+                .toList();
     }
 }

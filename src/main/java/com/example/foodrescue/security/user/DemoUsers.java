@@ -1,8 +1,8 @@
 package com.example.foodrescue.security.user;
 
+import com.example.foodrescue.common.DemoData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.example.foodrescue.common.DemoData;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

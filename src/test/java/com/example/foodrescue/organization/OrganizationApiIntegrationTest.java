@@ -1,12 +1,6 @@
 package com.example.foodrescue.organization;
 
-import com.example.foodrescue.AsAdmin;
-import com.example.foodrescue.AsCoordinatorA;
-import com.example.foodrescue.AsDonorA;
-import com.example.foodrescue.AsDonorB;
-import com.example.foodrescue.IntegrationTest;
-import com.example.foodrescue.TestOrganizations;
-import com.example.foodrescue.TestProfiles;
+import com.example.foodrescue.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -18,12 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @IntegrationTest
 class OrganizationApiIntegrationTest {

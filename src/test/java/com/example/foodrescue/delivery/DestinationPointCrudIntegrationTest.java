@@ -1,16 +1,5 @@
 package com.example.foodrescue.delivery;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -18,15 +7,25 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 @DeliveryIntegrationTest
 @WithDeliveryCoordinator
 class DestinationPointCrudIntegrationTest {
 
     private static final String POINTS = "/api/v1/destination-points";
 
-    @Autowired MockMvc mvc;
-    @Autowired JdbcClient jdbc;
-    @Autowired UserDetailsService users;
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcClient jdbc;
+    @Autowired
+    UserDetailsService users;
 
     private DeliveryTestFixtures fixtures() {
         return new DeliveryTestFixtures(mvc, jdbc, users);
@@ -38,9 +37,9 @@ class DestinationPointCrudIntegrationTest {
         UUID organizationId = DeliveryOrganizationTestConfiguration.FUND;
         String json =
                 """
-                {"organizationId":"%s","name":"%s","address":"Київ, Центр 15",
-                 "workingHours":"08:00-20:00","acceptedCategories":["BAKERY","GROCERY"]}
-                """
+                        {"organizationId":"%s","name":"%s","address":"Київ, Центр 15",
+                         "workingHours":"08:00-20:00","acceptedCategories":["BAKERY","GROCERY"]}
+                        """
                         .formatted(organizationId, name);
 
         String location =
@@ -123,6 +122,17 @@ class DestinationPointCrudIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.workingHours").exists());
+        assertThat(countPoints()).isEqualTo(before);
+    }
+
+    @Test
+    void create_ImpossibleWorkingHours_ShouldReturnBadRequest() throws Exception {
+        long before = countPoints();
+        String invalid = fixtures().pointBody("Пункт " + UUID.randomUUID(), "BAKERY")
+                .replace("09:00-18:00", "99:99-88:88");
+        mvc.perform(post(POINTS).contentType(MediaType.APPLICATION_JSON).content(invalid))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.workingHours").exists());
         assertThat(countPoints()).isEqualTo(before);
     }

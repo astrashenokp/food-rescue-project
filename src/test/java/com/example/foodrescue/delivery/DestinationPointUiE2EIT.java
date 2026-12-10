@@ -1,12 +1,13 @@
 package com.example.foodrescue.delivery;
 
-import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
-
 import com.example.foodrescue.BrowserTestSupport;
 import com.example.foodrescue.E2ETest;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
+
+import java.util.UUID;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 @E2ETest
 @org.springframework.context.annotation.Import(DeliveryOrganizationTestConfiguration.class)

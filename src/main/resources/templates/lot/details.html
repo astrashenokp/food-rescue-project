@@ -44,7 +44,7 @@
     <form th:if="${canComplain}" th:action="@{/lots/{id}/complaints(id=${lot.id})}" method="post">
         <h2>Скарга на якість</h2>
         <label for="description">Опис проблеми</label>
-        <input type="text" id="description" name="description" maxlength="1000"/>
+        <input type="text" id="description" name="description" minlength="5" maxlength="1000" required/>
         <button type="submit" class="btn btn-secondary">Подати скаргу</button>
     </form>
 
