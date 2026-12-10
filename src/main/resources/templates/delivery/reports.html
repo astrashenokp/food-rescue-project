@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="uk">
+<head th:replace="~{fragments/layout :: head('Місячні звіти')}"></head>
+<body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="card"><h1>Місячні звіти</h1>
+    <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <form method="get" th:action="@{/deliveries/reports}"><label for="period">Місяць (UTC)</label><input id="period" name="period" type="month" th:value="${period}" required/><button class="btn btn-primary">Переглянути</button></form>
+    <form sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/deliveries/reports/generate}" th:object="${generationForm}">
+        <label for="generationPeriod">Згенерувати за завершений місяць</label><input id="generationPeriod" type="month" th:field="*{period}" required/>
+        <p class="error" th:if="${#fields.hasErrors('period')}" th:errors="*{period}"></p><p class="error" th:each="err:${#fields.globalErrors()}" th:text="${err}"></p><button class="btn btn-success">Запустити Batch</button></form>
+    <table><thead><tr><th>Період</th><th>Тип</th><th>Організація</th><th>Підтверджено</th><th>Отримано, кг</th><th>Дії</th></tr></thead><tbody>
+    <tr th:each="r:${reports}"><td th:text="${r.period}"></td><td th:text="${r.reportType}"></td><td th:text="${r.organizationId}"></td><td th:text="${r.data.confirmedCount}"></td><td th:text="${r.data.receivedWeightKg}"></td><td><a th:href="@{/deliveries/reports/{id}(id=${r.id})}">Деталі</a> · <a th:href="@{/deliveries/reports/{id}/csv(id=${r.id})}">CSV</a></td></tr></tbody></table>
+    <p th:if="${#lists.isEmpty(reports)}">Звіт ще не сформовано. Адміністратор може запустити генерацію.</p>
+
+    <p><a th:href="@{/deliveries}">Доставки</a></p></main></body></html>

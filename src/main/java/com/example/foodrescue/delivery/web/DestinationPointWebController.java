@@ -5,6 +5,7 @@ import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.delivery.DeliveryService;
 import com.example.foodrescue.delivery.DestinationPointRequest;
 import jakarta.validation.Valid;
+import java.util.Set;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,8 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Set;
-
 @Controller
 @RequestMapping("/destination-points")
 @PreAuthorize("hasRole('COORDINATOR')")
@@ -28,9 +27,12 @@ public class DestinationPointWebController {
     private static final String REDIRECT_LIST = "redirect:/destination-points";
 
     private final DeliveryService deliveryService;
+    private final com.example.foodrescue.common.CurrentUser currentUser;
 
-    public DestinationPointWebController(DeliveryService deliveryService) {
+    public DestinationPointWebController(
+            DeliveryService deliveryService, com.example.foodrescue.common.CurrentUser currentUser) {
         this.deliveryService = deliveryService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
@@ -41,7 +43,8 @@ public class DestinationPointWebController {
 
     @GetMapping("/new")
     public String showCreateForm(Model model) {
-        model.addAttribute("form", new CreateDestinationPointForm(null, "", "", "", Set.of()));
+        model.addAttribute(
+                "form", new CreateDestinationPointForm(currentUser.profileId(), "", "", "", Set.of()));
         addOptions(model);
         model.addAttribute(EDITING, false);
         return FORM_VIEW;
@@ -60,12 +63,15 @@ public class DestinationPointWebController {
         }
 
         try {
-            deliveryService.createDestinationPoint(new DestinationPointRequest(
-                    form.organizationId(),
-                    form.name(),
-                    form.address(),
-                    form.workingHours(),
-                    form.acceptedCategories()));
+            deliveryService.createDestinationPoint(
+                    new DestinationPointRequest(
+                            form.organizationId(),
+                            form.name(),
+                            form.address(),
+                            form.workingHours(),
+                            form.acceptedCategories()));
+        } catch (com.example.foodrescue.common.ForbiddenActionException ex) {
+            throw ex;
         } catch (BusinessException ex) {
             bindingResult.reject("business", ex.getMessage());
             addOptions(model);
@@ -80,9 +86,14 @@ public class DestinationPointWebController {
     @GetMapping("/{id}/edit")
     public String showEditForm(@PathVariable java.util.UUID id, Model model) {
         var point = deliveryService.getDestinationPoint(id);
-        model.addAttribute("form", new CreateDestinationPointForm(
-                point.organizationId(), point.name(), point.address(),
-                point.workingHours(), point.acceptedCategories()));
+        model.addAttribute(
+                "form",
+                new CreateDestinationPointForm(
+                        point.organizationId(),
+                        point.name(),
+                        point.address(),
+                        point.workingHours(),
+                        point.acceptedCategories()));
         addOptions(model);
         model.addAttribute(EDITING, true);
         model.addAttribute("pointId", id);
@@ -98,9 +109,16 @@ public class DestinationPointWebController {
             RedirectAttributes redirectAttributes) {
         if (!bindingResult.hasErrors()) {
             try {
-                deliveryService.updateDestinationPoint(id, new DestinationPointRequest(
-                        form.organizationId(), form.name(), form.address(),
-                        form.workingHours(), form.acceptedCategories()));
+                deliveryService.updateDestinationPoint(
+                        id,
+                        new DestinationPointRequest(
+                                form.organizationId(),
+                                form.name(),
+                                form.address(),
+                                form.workingHours(),
+                                form.acceptedCategories()));
+            } catch (com.example.foodrescue.common.ForbiddenActionException ex) {
+                throw ex;
             } catch (BusinessException ex) {
                 bindingResult.reject("business", ex.getMessage());
             }
@@ -120,6 +138,8 @@ public class DestinationPointWebController {
         try {
             deliveryService.deleteDestinationPoint(id);
             redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Пункт призначення видалено.");
+        } catch (com.example.foodrescue.common.ForbiddenActionException ex) {
+            throw ex;
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

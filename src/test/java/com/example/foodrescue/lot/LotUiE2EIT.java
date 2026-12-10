@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -37,7 +38,10 @@ class LotUiE2EIT extends BrowserTestSupport {
     @Test
     void volunteer_ShouldNotSeeCreateButton() {
         loginAs("volunteer1", volunteerPassword);
+        assertThat(page).hasURL(Pattern.compile("/reservations$"));
+
         LotPages lots = new LotPages(page);
+        lots.openList();
 
         assertThat(lots.heading()).isVisible();
         assertThat(lots.createButton()).hasCount(0);

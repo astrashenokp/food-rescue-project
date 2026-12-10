@@ -2,6 +2,7 @@ package com.example.foodrescue.volunteer;
 
 import com.example.foodrescue.ActuatorTestSupport;
 import com.example.foodrescue.IntegrationTest;
+import com.example.foodrescue.TestPrincipals;
 import com.example.foodrescue.common.DemoData;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +14,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -70,7 +70,7 @@ class VolunteerLogLevelIntegrationTest extends ActuatorTestSupport {
 
     private void callVolunteerApi() throws Exception {
         mvc.perform(get("/api/v1/volunteers/{id}", DemoData.DEMO_VOLUNTEER)
-                        .with(user("volunteer1").roles("VOLUNTEER")))
+                        .with(TestPrincipals.volunteer(DemoData.DEMO_VOLUNTEER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(DemoData.DEMO_VOLUNTEER.toString()));
     }

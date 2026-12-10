@@ -45,7 +45,7 @@ class ReleaseOverdueReservationsJobIntegrationTest extends SchedulingTestSupport
 
     @Test
     void run_ShouldReleaseOnlyOverdueReservationsAndIncrementNoShows() {
-        Instant past = Instant.now().minus(Duration.ofHours(1));
+        Instant past = Instant.now().minus(Duration.ofMinutes(1));
         UUID overdue = lot(RESERVED, past);
         UUID secondOverdue = lot(RESERVED, past);
         UUID current = lot(RESERVED, Instant.now().plus(Duration.ofHours(1)));
@@ -70,7 +70,7 @@ class ReleaseOverdueReservationsJobIntegrationTest extends SchedulingTestSupport
 
     @Test
     void run_CalledTwice_ShouldNotIncrementNoShowsOrHistoryAgain() {
-        UUID overdue = lot(RESERVED, Instant.now().minus(Duration.ofHours(1)));
+        UUID overdue = lot(RESERVED, Instant.now().minus(Duration.ofMinutes(1)));
 
         job.run();
         assertReleased(overdue);
@@ -86,7 +86,7 @@ class ReleaseOverdueReservationsJobIntegrationTest extends SchedulingTestSupport
 
     @Test
     void run_WhenAnotherNodeHoldsTheLock_ShouldSkipUntilItIsReleased() {
-        UUID overdue = lot(RESERVED, Instant.now().minus(Duration.ofHours(1)));
+        UUID overdue = lot(RESERVED, Instant.now().minus(Duration.ofMinutes(1)));
         Map<String, Object> before = lotRow(overdue);
         Optional<SimpleLock> lock = lockProvider.lock(
                 new LockConfiguration(Instant.now(), LOCK_NAME, Duration.ofMinutes(1), Duration.ZERO));

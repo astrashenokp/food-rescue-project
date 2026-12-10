@@ -1,9 +1,12 @@
 package com.example.foodrescue.volunteer.api;
 
+import com.example.foodrescue.common.FoodCategory;
+import com.example.foodrescue.volunteer.AvailableLotResponse;
 import com.example.foodrescue.volunteer.PreferredPointResponse;
 import com.example.foodrescue.volunteer.VolunteerRequest;
 import com.example.foodrescue.volunteer.VolunteerResponse;
 import com.example.foodrescue.volunteer.VolunteerService;
+import com.example.foodrescue.volunteer.VolunteerSettings;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -51,6 +55,11 @@ public class VolunteerController {
         return volunteerService.update(id, request);
     }
 
+    @PutMapping("/volunteers/{id}/settings")
+    public VolunteerResponse updateSettings(@PathVariable UUID id, @Valid @RequestBody VolunteerSettings settings) {
+        return volunteerService.updateSettings(id, settings);
+    }
+
     @DeleteMapping("/volunteers/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         volunteerService.delete(id);
@@ -68,6 +77,15 @@ public class VolunteerController {
     public ResponseEntity<Void> cancelReservation(@PathVariable UUID id) {
         volunteerService.cancelReservation(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping(value = "/lots", params = "view=available")
+    public List<AvailableLotResponse> availableLots(@RequestParam(required = false) FoodCategory category,
+                                                    @RequestParam(required = false) UUID donorOrgId) {
+        return volunteerService.searchAvailableLots().stream()
+                .filter(result -> category == null || result.lot().category() == category)
+                .filter(result -> donorOrgId == null || donorOrgId.equals(result.lot().donorOrgId()))
+                .toList();
     }
 
     @GetMapping("/volunteers/{id}/preferred-points")

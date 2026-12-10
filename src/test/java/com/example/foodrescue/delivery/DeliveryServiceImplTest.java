@@ -1,46 +1,5 @@
 package com.example.foodrescue.delivery;
 
-import com.example.foodrescue.common.CurrentUser;
-import com.example.foodrescue.common.ForbiddenActionException;
-import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.common.LotRepository;
-import com.example.foodrescue.common.LotStatus;
-import com.example.foodrescue.common.LotStatusChanger;
-import com.example.foodrescue.common.StatusHistoryRecorder;
-import com.example.foodrescue.delivery.internal.Delivery;
-import com.example.foodrescue.delivery.internal.DeliveryRepository;
-import com.example.foodrescue.delivery.internal.DeliveryServiceImpl;
-import com.example.foodrescue.delivery.internal.exception.DestinationPointInUseException;
-import com.example.foodrescue.delivery.internal.exception.DuplicateDestinationPointException;
-import com.example.foodrescue.delivery.internal.exception.ConfirmationAttemptsExceededException;
-import com.example.foodrescue.delivery.internal.exception.InvalidConfirmationCodeException;
-import com.example.foodrescue.delivery.internal.strategy.BakeryTolerance;
-import com.example.foodrescue.delivery.internal.strategy.GroceryTolerance;
-import com.example.foodrescue.delivery.internal.strategy.PreparedMealTolerance;
-import com.example.foodrescue.delivery.internal.strategy.VegetablesTolerance;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,6 +9,46 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+
+import com.example.foodrescue.common.CurrentUser;
+import com.example.foodrescue.common.FoodCategory;
+import com.example.foodrescue.common.FoodLot;
+import com.example.foodrescue.common.ForbiddenActionException;
+import com.example.foodrescue.common.LotRepository;
+import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.common.LotStatusChanger;
+import com.example.foodrescue.common.StatusHistoryRecorder;
+import com.example.foodrescue.delivery.internal.Delivery;
+import com.example.foodrescue.delivery.internal.DeliveryRepository;
+import com.example.foodrescue.delivery.internal.DeliveryServiceImpl;
+import com.example.foodrescue.delivery.internal.exception.ConfirmationAttemptsExceededException;
+import com.example.foodrescue.delivery.internal.exception.DestinationPointInUseException;
+import com.example.foodrescue.delivery.internal.exception.DuplicateDestinationPointException;
+import com.example.foodrescue.delivery.internal.exception.InvalidConfirmationCodeException;
+import com.example.foodrescue.delivery.internal.strategy.BakeryTolerance;
+import com.example.foodrescue.delivery.internal.strategy.GroceryTolerance;
+import com.example.foodrescue.delivery.internal.strategy.PreparedMealTolerance;
+import com.example.foodrescue.delivery.internal.strategy.VegetablesTolerance;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @ExtendWith(MockitoExtension.class)
 class DeliveryServiceImplTest {
@@ -68,21 +67,39 @@ class DeliveryServiceImplTest {
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private CurrentUser currentUser;
 
+    @Mock
+    private org.springframework.beans.factory.ObjectProvider<
+            com.example.foodrescue.common.OrganizationAccess>
+            organizations;
+
+    @Mock private com.example.foodrescue.common.OrganizationAccess organizationAccess;
+    private static final UUID FUND_ID = UUID.fromString("00000000-0000-0000-0000-00000000f001");
+
     private DeliveryServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new DeliveryServiceImpl(
-                lotRepository,
-                statusChanger,
-                historyRecorder,
-                destinationPointRepository,
-                deliveryRepository,
-                List.of(new PreparedMealTolerance(), new BakeryTolerance(), new VegetablesTolerance(), new GroceryTolerance()),
-                eventPublisher,
-                Clock.fixed(NOW, ZoneOffset.UTC),
-                currentUser,
-                Duration.ofHours(6));
+        service =
+                new DeliveryServiceImpl(
+                        lotRepository,
+                        statusChanger,
+                        historyRecorder,
+                        destinationPointRepository,
+                        deliveryRepository,
+                        List.of(
+                                new PreparedMealTolerance(),
+                                new BakeryTolerance(),
+                                new VegetablesTolerance(),
+                                new GroceryTolerance()),
+                        eventPublisher,
+                        Clock.fixed(NOW, ZoneOffset.UTC),
+                        new com.example.foodrescue.delivery.internal.DeliveryAccess(currentUser),
+                        Duration.ofHours(6),
+                        organizations);
+        org.mockito.Mockito.lenient()
+                .when(organizations.getIfAvailable())
+                .thenReturn(organizationAccess);
+        org.mockito.Mockito.lenient().when(organizationAccess.isVerifiedFund(FUND_ID)).thenReturn(true);
     }
 
     @AfterEach
@@ -91,13 +108,27 @@ class DeliveryServiceImplTest {
     }
 
     private void asCoordinator() {
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated("coordinator1", null,
-                        List.of(new SimpleGrantedAuthority("ROLE_COORDINATOR"))));
+        given(currentUser.profileId()).willReturn(FUND_ID);
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated(
+                                "coordinator1", null, List.of(new SimpleGrantedAuthority("ROLE_COORDINATOR"))));
     }
 
     private void asVolunteer(UUID profileId) {
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated(
+                                "volunteer1", null, List.of(new SimpleGrantedAuthority("ROLE_VOLUNTEER"))));
+        org.mockito.Mockito.lenient().when(currentUser.profileId()).thenReturn(profileId);
+    }
+
+    private void asDonor(UUID profileId) {
         given(currentUser.profileId()).willReturn(profileId);
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated(
+                                "donor1", null, List.of(new SimpleGrantedAuthority("ROLE_DONOR"))));
     }
 
     private FoodLot lot(LotStatus status, FoodCategory category) {
@@ -105,22 +136,22 @@ class DeliveryServiceImplTest {
         lot.setDonorOrgId(DONOR_ID);
         lot.setReservedByVolunteerId(VOLUNTEER_ID);
         lot.setCategory(category);
+        lot.setTotalWeightKg(new BigDecimal("10"));
+        lot.setPickupFrom(NOW.minusSeconds(60));
+        lot.setPickupTo(NOW.plusSeconds(3600));
+        lot.setReservedUntil(NOW.plusSeconds(1800));
         lot.setStatus(status);
         return lot;
     }
 
     private DestinationPoint point(Set<FoodCategory> categories) {
         return new DestinationPoint(
-                POINT_ID,
-                UUID.randomUUID(),
-                "Благодійний центр",
-                "вул. Центральна, 10",
-                "09:00-18:00",
-                categories);
+                POINT_ID, FUND_ID, "Благодійний центр", "вул. Центральна, 10", "09:00-18:00", categories);
     }
 
     private Delivery delivery(FoodLot lot) {
-        Delivery delivery = new Delivery(UUID.randomUUID(), lot, VOLUNTEER_ID, NOW, new BigDecimal("10.00"), false);
+        Delivery delivery =
+                new Delivery(UUID.randomUUID(), lot, VOLUNTEER_ID, NOW, new BigDecimal("10.00"), false);
         delivery.setDestinationPoint(point(Set.of(FoodCategory.BAKERY)));
         delivery.setDeliveredAt(NOW);
         delivery.setConfirmationCode("123456");
@@ -129,10 +160,17 @@ class DeliveryServiceImplTest {
 
     @Test
     void createDestinationPoint_uniqueName_savesAndReturnsDto() {
-        DestinationPointRequest request = new DestinationPointRequest(
-                UUID.randomUUID(), "Благодійний центр", "вул. Центральна, 10", "09:00-18:00", Set.of(FoodCategory.BAKERY));
+        asCoordinator();
+        DestinationPointRequest request =
+                new DestinationPointRequest(
+                        FUND_ID,
+                        "Благодійний центр",
+                        "вул. Центральна, 10",
+                        "09:00-18:00",
+                        Set.of(FoodCategory.BAKERY));
         given(destinationPointRepository.existsByName(request.name())).willReturn(false);
-        given(destinationPointRepository.save(any(DestinationPoint.class))).willAnswer(invocation -> invocation.getArgument(0));
+        given(destinationPointRepository.save(any(DestinationPoint.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
 
         DestinationPointResponse result = service.createDestinationPoint(request);
 
@@ -144,13 +182,18 @@ class DeliveryServiceImplTest {
 
     @Test
     void updateDestinationPoint_duplicateName_throwsAndDoesNotSave() {
+        asCoordinator();
         DestinationPoint existing = point(Set.of(FoodCategory.BAKERY));
-        DestinationPointRequest request = new DestinationPointRequest(
-                UUID.randomUUID(), "Інший центр", "вул. Нова, 1", "10:00-19:00", Set.of(FoodCategory.GROCERY));
-        given(destinationPointRepository.findByIdWithCategories(POINT_ID)).willReturn(Optional.of(existing));
-        given(destinationPointRepository.existsByNameAndIdNot(request.name(), POINT_ID)).willReturn(true);
+        DestinationPointRequest request =
+                new DestinationPointRequest(
+                        FUND_ID, "Інший центр", "вул. Нова, 1", "10:00-19:00", Set.of(FoodCategory.GROCERY));
+        given(destinationPointRepository.findByIdWithCategories(POINT_ID))
+                .willReturn(Optional.of(existing));
+        given(destinationPointRepository.existsByNameAndIdNot(request.name(), POINT_ID))
+                .willReturn(true);
 
-        assertThrows(DuplicateDestinationPointException.class,
+        assertThrows(
+                DuplicateDestinationPointException.class,
                 () -> service.updateDestinationPoint(POINT_ID, request));
 
         verify(destinationPointRepository, never()).save(any());
@@ -158,25 +201,29 @@ class DeliveryServiceImplTest {
 
     @Test
     void deleteDestinationPoint_usedByDelivery_throwsAndDoesNotDelete() {
+        asCoordinator();
         DestinationPoint existing = point(Set.of(FoodCategory.BAKERY));
         given(destinationPointRepository.findById(POINT_ID)).willReturn(Optional.of(existing));
         given(deliveryRepository.existsByDestinationPointId(POINT_ID)).willReturn(true);
 
-        assertThrows(DestinationPointInUseException.class,
-                () -> service.deleteDestinationPoint(POINT_ID));
+        assertThrows(
+                DestinationPointInUseException.class, () -> service.deleteDestinationPoint(POINT_ID));
 
         verify(destinationPointRepository, never()).delete(any());
     }
 
     @Test
     void pickup_reservedLot_createsJpaDelivery() {
-        asVolunteer(VOLUNTEER_ID);
+        asDonor(DONOR_ID);
         FoodLot lot = lot(LotStatus.RESERVED, FoodCategory.BAKERY);
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        doAnswer(invocation -> {
-            lot.setStatus(LotStatus.PICKED_UP);
-            return null;
-        }).when(statusChanger).transition(lot, LotStatus.PICKED_UP, "Лот передано волонтеру");
+        doAnswer(
+                invocation -> {
+                    lot.setStatus(LotStatus.PICKED_UP);
+                    return null;
+                })
+                .when(statusChanger)
+                .transition(lot, LotStatus.PICKED_UP, "Лот передано волонтеру");
         ArgumentCaptor<Delivery> captor = ArgumentCaptor.forClass(Delivery.class);
 
         DeliveryResponse response = service.pickup(LOT_ID, new PickupRequest(new BigDecimal("12.50")));
@@ -195,11 +242,15 @@ class DeliveryServiceImplTest {
         Delivery delivery = delivery(lot);
         DestinationPoint point = point(Set.of(FoodCategory.BAKERY));
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
-        given(destinationPointRepository.findByIdWithCategories(POINT_ID)).willReturn(Optional.of(point));
-        doAnswer(invocation -> {
-            lot.setStatus(LotStatus.DELIVERED);
-            return null;
-        }).when(statusChanger).transition(lot, LotStatus.DELIVERED, "Доставлено до пункту призначення");
+        given(destinationPointRepository.findByIdWithCategories(POINT_ID))
+                .willReturn(Optional.of(point));
+        doAnswer(
+                invocation -> {
+                    lot.setStatus(LotStatus.DELIVERED);
+                    return null;
+                })
+                .when(statusChanger)
+                .transition(lot, LotStatus.DELIVERED, "Доставлено до пункту призначення");
 
         DeliveryResponse response = service.deliver(LOT_ID, new DeliveryRequest(POINT_ID));
 
@@ -211,16 +262,20 @@ class DeliveryServiceImplTest {
 
     @Test
     void confirm_validCode_publishesEventLast() {
-        asVolunteer(VOLUNTEER_ID);
+        asCoordinator();
         FoodLot lot = lot(LotStatus.DELIVERED, FoodCategory.BAKERY);
         Delivery delivery = delivery(lot);
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
-        doAnswer(invocation -> {
-            lot.setStatus(LotStatus.CONFIRMED);
-            return null;
-        }).when(statusChanger).transition(lot, LotStatus.CONFIRMED, "Отримання підтверджено");
+        doAnswer(
+                invocation -> {
+                    lot.setStatus(LotStatus.CONFIRMED);
+                    return null;
+                })
+                .when(statusChanger)
+                .transition(lot, LotStatus.CONFIRMED, "Отримання підтверджено");
 
-        DeliveryResponse response = service.confirm(LOT_ID, new ConfirmationRequest("123456", new BigDecimal("10.00")));
+        DeliveryResponse response =
+                service.confirm(LOT_ID, new ConfirmationRequest("123456", new BigDecimal("10.00")));
 
         assertEquals(LotStatus.CONFIRMED, response.lotStatus());
         assertEquals(new BigDecimal("10.00"), response.receivedWeightKg());
@@ -233,15 +288,14 @@ class DeliveryServiceImplTest {
     void getDeliveries_usesJoinFetchRepositoryMethod() {
         asCoordinator();
         FoodLot lot = lot(LotStatus.DELIVERED, FoodCategory.BAKERY);
-        given(deliveryRepository.findAllWithLotAndPoint()).willReturn(List.of(delivery(lot)));
+        given(deliveryRepository.findAllByFund(FUND_ID)).willReturn(List.of(delivery(lot)));
 
         List<DeliveryResponse> result = service.getDeliveries();
 
         assertEquals(1, result.size());
-        verify(deliveryRepository).findAllWithLotAndPoint();
+        verify(deliveryRepository).findAllByFund(FUND_ID);
         verifyNoMoreInteractions(deliveryRepository);
     }
-
 
     @Test
     void pickup_anotherVolunteer_isForbiddenBeforeStatusChange() {
@@ -250,7 +304,8 @@ class DeliveryServiceImplTest {
         FoodLot lot = lot(LotStatus.RESERVED, FoodCategory.BAKERY);
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
 
-        assertThrows(ForbiddenActionException.class,
+        assertThrows(
+                ForbiddenActionException.class,
                 () -> service.pickup(LOT_ID, new PickupRequest(new BigDecimal("10.00"))));
 
         verifyNoMoreInteractions(deliveryRepository, statusChanger);
@@ -263,7 +318,8 @@ class DeliveryServiceImplTest {
         FoodLot lot = lot(LotStatus.PICKED_UP, FoodCategory.BAKERY);
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery(lot)));
 
-        assertThrows(ForbiddenActionException.class,
+        assertThrows(
+                ForbiddenActionException.class,
                 () -> service.deliver(LOT_ID, new DeliveryRequest(POINT_ID)));
 
         verifyNoMoreInteractions(destinationPointRepository, statusChanger);
@@ -276,7 +332,8 @@ class DeliveryServiceImplTest {
         Delivery delivery = delivery(lot);
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
 
-        assertThrows(ForbiddenActionException.class,
+        assertThrows(
+                ForbiddenActionException.class,
                 () -> service.confirm(LOT_ID, new ConfirmationRequest("123456", new BigDecimal("10.00"))));
 
         assertEquals(0, delivery.getFailedConfirmationAttempts());
@@ -307,7 +364,7 @@ class DeliveryServiceImplTest {
     }
 
     @Test
-    void getDelivery_coordinatorCanSeeAnyDelivery() {
+    void getDelivery_coordinatorCanSeeOwnFundDelivery() {
         asCoordinator();
         given(deliveryRepository.findByLotIdWithLot(LOT_ID))
                 .willReturn(Optional.of(delivery(lot(LotStatus.DELIVERED, FoodCategory.BAKERY))));
@@ -317,7 +374,7 @@ class DeliveryServiceImplTest {
 
     @Test
     void confirm_fiveWrongCodes_lockTheDeliveryAndPersistEachAttempt() {
-        asVolunteer(VOLUNTEER_ID);
+        asCoordinator();
         Delivery delivery = delivery(lot(LotStatus.DELIVERED, FoodCategory.BAKERY));
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
         ConfirmationRequest invalid = new ConfirmationRequest("000000", new BigDecimal("10.00"));
@@ -326,9 +383,11 @@ class DeliveryServiceImplTest {
         for (int i = 0; i < 4; i++) {
             assertThrows(InvalidConfirmationCodeException.class, () -> service.confirm(LOT_ID, invalid));
         }
-        assertThrows(ConfirmationAttemptsExceededException.class, () -> service.confirm(LOT_ID, invalid));
+        assertThrows(
+                ConfirmationAttemptsExceededException.class, () -> service.confirm(LOT_ID, invalid));
         assertEquals(5, delivery.getFailedConfirmationAttempts());
-        assertThrows(ConfirmationAttemptsExceededException.class, () -> service.confirm(LOT_ID, correct));
+        assertThrows(
+                ConfirmationAttemptsExceededException.class, () -> service.confirm(LOT_ID, correct));
 
         verify(deliveryRepository, times(5)).save(delivery);
         verify(eventPublisher, never()).publishEvent(any());
@@ -342,13 +401,100 @@ class DeliveryServiceImplTest {
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
         given(destinationPointRepository.findByIdWithCategories(POINT_ID))
                 .willReturn(Optional.of(point(Set.of(FoodCategory.BAKERY))));
-        doAnswer(invocation -> {
-            lot.setStatus(LotStatus.DELIVERED);
-            return null;
-        }).when(statusChanger).transition(lot, LotStatus.DELIVERED, "Доставлено до пункту призначення");
+        doAnswer(
+                invocation -> {
+                    lot.setStatus(LotStatus.DELIVERED);
+                    return null;
+                })
+                .when(statusChanger)
+                .transition(lot, LotStatus.DELIVERED, "Доставлено до пункту призначення");
 
         service.deliver(LOT_ID, new DeliveryRequest(POINT_ID));
 
         org.junit.jupiter.api.Assertions.assertTrue(delivery.getConfirmationCode().matches("\\d{6}"));
+    }
+
+    @Test
+    void pickup_otherDonorCannotConfirmHandover() {
+        asDonor(UUID.randomUUID());
+        given(lotRepository.findById(LOT_ID))
+                .willReturn(Optional.of(lot(LotStatus.RESERVED, FoodCategory.BAKERY)));
+        assertThrows(
+                ForbiddenActionException.class,
+                () -> service.pickup(LOT_ID, new PickupRequest(BigDecimal.TEN)));
+        verifyNoMoreInteractions(deliveryRepository, statusChanger);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {-1, 0, 1800, 3600})
+    void pickup_rechecksWindowAndReservation(int seconds) {
+        asDonor(DONOR_ID);
+        FoodLot lot = lot(LotStatus.RESERVED, FoodCategory.BAKERY);
+        if (seconds == -1) lot.setPickupFrom(NOW.plusSeconds(1));
+        else lot.setReservedUntil(NOW.minusSeconds(seconds));
+        given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        assertThrows(
+                com.example.foodrescue.common.ConflictException.class,
+                () -> service.pickup(LOT_ID, new PickupRequest(BigDecimal.TEN)));
+        verifyNoMoreInteractions(deliveryRepository, statusChanger);
+    }
+
+    @Test
+    void confirm_repeatedDoesNotConsumeAnotherAttempt() {
+        asCoordinator();
+        Delivery d = delivery(lot(LotStatus.CONFIRMED, FoodCategory.BAKERY));
+        given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(d));
+        assertThrows(
+                com.example.foodrescue.common.ConflictException.class,
+                () -> service.confirm(LOT_ID, new ConfirmationRequest("123456", BigDecimal.TEN)));
+        assertEquals(0, d.getFailedConfirmationAttempts());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void coordinatorCannotSeeAnotherFundsCode() {
+        asCoordinator();
+        given(currentUser.profileId()).willReturn(UUID.randomUUID());
+        given(deliveryRepository.findByLotIdWithLot(LOT_ID))
+                .willReturn(Optional.of(delivery(lot(LotStatus.DELIVERED, FoodCategory.BAKERY))));
+        assertThrows(ForbiddenActionException.class, () -> service.getConfirmationCode(LOT_ID));
+    }
+
+    @Test
+    void missingOrganizationPortFailsClosed() {
+        asCoordinator();
+        given(organizations.getIfAvailable()).willReturn(null);
+        assertThrows(
+                com.example.foodrescue.common.BusinessRuleException.class,
+                () ->
+                        service.createDestinationPoint(
+                                new DestinationPointRequest(
+                                        FUND_ID, "Пункт", "Київ", "09:00-18:00", Set.of(FoodCategory.BAKERY))));
+        verifyNoMoreInteractions(destinationPointRepository);
+    }
+
+    @Test
+    void nullProfileDoesNotSeeDeliveries() {
+        asVolunteer(null);
+        assertEquals(List.of(), service.getDeliveries());
+        verifyNoMoreInteractions(deliveryRepository);
+    }
+
+    @Test
+    void expiredDeliveryPublishesFailedMetricOnlyOnActualTransition() {
+        Delivery d = delivery(lot(LotStatus.PICKED_UP, FoodCategory.BAKERY));
+        given(deliveryRepository.findStaleByLotStatus(any(), any())).willReturn(List.of(d), List.of());
+        doAnswer(
+                inv -> {
+                    d.getLot().setStatus(LotStatus.FAILED);
+                    return null;
+                })
+                .when(statusChanger)
+                .transition(d.getLot(), LotStatus.FAILED, "Термін доставки минув");
+        assertEquals(1, service.failStaleDeliveries());
+        assertEquals(0, service.failStaleDeliveries());
+        verify(eventPublisher, times(1))
+                .publishEvent(any(com.example.foodrescue.common.DeliveryMetricsEvent.class));
+        assertEquals(NOW, d.getFailedAt());
     }
 }

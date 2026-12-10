@@ -3,7 +3,6 @@ package com.example.foodrescue.delivery;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
-
 import java.util.UUID;
 
 /** Semantic page object: Playwright selectors follow labels, roles and visible text. */
@@ -20,7 +19,6 @@ final class DestinationPointPages {
     }
 
     void fillForm(UUID organizationId, String name) {
-        page.getByLabel("ID організації (UUID)").fill(organizationId.toString());
         page.getByLabel("Назва").fill(name);
         page.getByLabel("Адреса").fill("Київ, Шкільна 1");
         page.getByLabel("Години роботи (HH:mm-HH:mm)").fill("09:00-18:00");

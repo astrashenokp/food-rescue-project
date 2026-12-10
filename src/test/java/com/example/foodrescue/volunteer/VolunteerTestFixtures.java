@@ -39,12 +39,12 @@ final class VolunteerTestFixtures {
         jdbc.sql("""
                         insert into food_lots
                         (id, version, donor_org_id, title, category, total_weight_kg, storage_condition,
-                         pickup_address, pickup_from, pickup_to, created_at, published_at,
+                         pickup_address, pickup_latitude, pickup_longitude, pickup_from, pickup_to, created_at, published_at,
                          reserved_by_volunteer_id, reserved_until, status)
-                        values (?, 0, ?, ?, 'BAKERY', 5, 'ROOM', 'Київ, вул. Тестова, 1', ?, ?, ?, ?, ?, ?, ?)
+                        values (?, 0, ?, ?, 'BAKERY', 5, 'ROOM', 'Київ, вул. Тестова, 1', 50.45, 30.52, ?, ?, ?, ?, ?, ?, ?)
                         """)
                 .params(id, UUID.randomUUID(), title,
-                        Timestamp.from(now.plus(2, ChronoUnit.HOURS)), Timestamp.from(now.plus(4, ChronoUnit.HOURS)),
+                        Timestamp.from(now.minus(5, ChronoUnit.MINUTES)), Timestamp.from(now.plus(2, ChronoUnit.HOURS)),
                         Timestamp.from(now.minus(2, ChronoUnit.HOURS)), Timestamp.from(now.minus(1, ChronoUnit.HOURS)),
                         reservedBy, reservedUntil, status)
                 .update();

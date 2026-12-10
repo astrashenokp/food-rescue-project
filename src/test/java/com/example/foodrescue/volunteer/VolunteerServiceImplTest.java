@@ -14,6 +14,7 @@ import com.example.foodrescue.common.NotFoundException;
 import com.example.foodrescue.delivery.DeliveryOutcome;
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.delivery.DestinationPointRepository;
+import com.example.foodrescue.volunteer.internal.VolunteerIncidents;
 import com.example.foodrescue.volunteer.internal.VolunteerProfile;
 import com.example.foodrescue.volunteer.internal.VolunteerRepository;
 import com.example.foodrescue.volunteer.internal.VolunteerServiceImpl;
@@ -49,7 +50,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -78,6 +78,9 @@ class VolunteerServiceImplTest {
     @Mock
     private CurrentUser currentUser;
 
+    @Mock
+    private VolunteerIncidents incidents;
+
     private VolunteerServiceImpl service;
 
     @BeforeEach
@@ -89,7 +92,8 @@ class VolunteerServiceImplTest {
                 destinationPointRepository,
                 List.of(new TrustedAccess(), new StandardAccess(), new RestrictedAccess()),
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                currentUser);
+                currentUser,
+                incidents);
     }
 
     private void asVolunteer(UUID profileId) {
@@ -128,6 +132,8 @@ class VolunteerServiceImplTest {
         lot.setStatus(LotStatus.PUBLISHED);
         lot.setPublishedAt(publishedAt);
         lot.setDonorOrgId(UUID.randomUUID());
+        lot.setPickupFrom(NOW);
+        lot.setPickupTo(NOW.plus(2, ChronoUnit.HOURS));
         return lot;
     }
 
@@ -175,6 +181,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void getById_existingVolunteer_returnsResponse() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.of(v));
 
@@ -189,6 +196,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void getById_unknownVolunteer_throwsNotFoundException() {
+        asVolunteer(VOLUNTEER_ID);
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.empty());
 
         assertThrows(VolunteerNotFoundException.class, () -> service.getById(VOLUNTEER_ID));
@@ -213,6 +221,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void update_validRequest_updatesAndReturnsResponse() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.of(v));
         given(volunteerRepository.existsByEmailAndIdNot("updated@example.com", VOLUNTEER_ID)).willReturn(false);
@@ -231,6 +240,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void update_duplicateEmail_throwsDuplicateVolunteerException() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.of(v));
         given(volunteerRepository.existsByEmailAndIdNot("taken@example.com", VOLUNTEER_ID)).willReturn(true);
@@ -245,6 +255,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void update_unknownVolunteer_throwsNotFoundException() {
+        asVolunteer(VOLUNTEER_ID);
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.empty());
 
         VolunteerRequest request = new VolunteerRequest(
@@ -256,7 +267,7 @@ class VolunteerServiceImplTest {
     @Test
     void delete_noActiveLots_deletesVolunteer() {
         VolunteerProfile v = trustedVolunteer();
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
         given(lotRepository.existsByReservedByVolunteerIdAndStatusIn(
                 eq(VOLUNTEER_ID), any())).willReturn(false);
 
@@ -268,7 +279,7 @@ class VolunteerServiceImplTest {
     @Test
     void delete_hasActiveLots_throwsConflict() {
         VolunteerProfile v = trustedVolunteer();
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
         given(lotRepository.existsByReservedByVolunteerIdAndStatusIn(
                 VOLUNTEER_ID, EnumSet.of(LotStatus.RESERVED, LotStatus.PICKED_UP))).willReturn(true);
 
@@ -279,7 +290,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void delete_unknownVolunteer_throwsNotFoundException() {
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.empty());
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.empty());
 
         assertThrows(VolunteerNotFoundException.class, () -> service.delete(VOLUNTEER_ID));
     }
@@ -290,8 +301,8 @@ class VolunteerServiceImplTest {
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(5), NOW.minus(1, ChronoUnit.HOURS));
         VolunteerProfile v = trustedVolunteer();
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
-        given(lotRepository.save(lot)).willReturn(lot);
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(lotRepository.saveAndFlush(lot)).willReturn(lot);
 
         service.reserve(LOT_ID);
 
@@ -299,8 +310,8 @@ class VolunteerServiceImplTest {
         assertEquals(NOW.plus(30, ChronoUnit.MINUTES), lot.getReservedUntil());
         verify(statusChanger).transition(lot, LotStatus.RESERVED, "Зарезервовано");
         verify(lotRepository).findById(LOT_ID);
-        verify(lotRepository).save(lot);
-        verify(volunteerRepository).findById(VOLUNTEER_ID);
+        verify(lotRepository).saveAndFlush(lot);
+        verify(volunteerRepository).findForUpdate(VOLUNTEER_ID);
         verifyNoMoreInteractions(lotRepository, volunteerRepository, statusChanger);
     }
 
@@ -310,8 +321,8 @@ class VolunteerServiceImplTest {
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(5), NOW.minus(1, ChronoUnit.HOURS));
         VolunteerProfile v = restrictedVolunteer();
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
-        given(lotRepository.save(lot)).willReturn(lot);
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(lotRepository.saveAndFlush(lot)).willReturn(lot);
 
         service.reserve(LOT_ID);
 
@@ -325,12 +336,12 @@ class VolunteerServiceImplTest {
         FoodLot lot = publishedLot(FoodCategory.PREPARED_MEAL, BigDecimal.valueOf(5), NOW.minus(1, ChronoUnit.HOURS));
         VolunteerProfile v = restrictedVolunteer();
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
 
         assertThrows(ReservationDeniedException.class,
                 () -> service.reserve(LOT_ID));
 
-        verify(lotRepository, never()).save(any());
+        verify(lotRepository, never()).saveAndFlush(any());
         verifyNoInteractions(statusChanger);
     }
 
@@ -340,12 +351,12 @@ class VolunteerServiceImplTest {
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(25), NOW.minus(5, ChronoUnit.MINUTES));
         VolunteerProfile v = standardVolunteer();
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
 
         assertThrows(ReservationDeniedException.class,
                 () -> service.reserve(LOT_ID));
 
-        verify(lotRepository, never()).save(any());
+        verify(lotRepository, never()).saveAndFlush(any());
         verifyNoInteractions(statusChanger);
     }
 
@@ -355,8 +366,8 @@ class VolunteerServiceImplTest {
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(25), NOW.minus(15, ChronoUnit.MINUTES));
         VolunteerProfile v = standardVolunteer();
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
-        given(lotRepository.save(lot)).willReturn(lot);
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(lotRepository.saveAndFlush(lot)).willReturn(lot);
 
         service.reserve(LOT_ID);
 
@@ -370,8 +381,8 @@ class VolunteerServiceImplTest {
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(25), NOW.minus(5, ChronoUnit.MINUTES));
         VolunteerProfile v = trustedVolunteer();
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
-        given(lotRepository.save(lot)).willReturn(lot);
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
+        given(lotRepository.saveAndFlush(lot)).willReturn(lot);
 
         service.reserve(LOT_ID);
 
@@ -395,30 +406,27 @@ class VolunteerServiceImplTest {
         asVolunteer(VOLUNTEER_ID);
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(5), NOW.minus(1, ChronoUnit.HOURS));
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.empty());
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.empty());
 
         assertThrows(VolunteerNotFoundException.class,
                 () -> service.reserve(LOT_ID));
 
-        verify(lotRepository, never()).save(any());
+        verify(lotRepository, never()).saveAndFlush(any());
         verifyNoInteractions(statusChanger);
     }
 
     @Test
-    void reserve_invalidTransition_doesNotSaveOrSetFields() {
+    void reserve_draftLot_doesNotSaveOrSetFields() {
         asVolunteer(VOLUNTEER_ID);
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(5), NOW.minus(1, ChronoUnit.HOURS));
-        VolunteerProfile v = trustedVolunteer();
+        lot.setStatus(LotStatus.DRAFT);
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
-        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(v));
-        doThrow(new InvalidLotStateException("перехід заборонено"))
-                .when(statusChanger).transition(lot, LotStatus.RESERVED, "Зарезервовано");
 
-        assertThrows(InvalidLotStateException.class,
-                () -> service.reserve(LOT_ID));
+        assertThrows(InvalidLotStateException.class, () -> service.reserve(LOT_ID));
 
         assertNull(lot.getReservedByVolunteerId());
-        verify(lotRepository, never()).save(any());
+        verify(lotRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(statusChanger);
     }
 
     @Test
@@ -549,6 +557,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void addPreferredPoint_validData_addsPointAndReturnsResponse() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         DestinationPoint point = new DestinationPoint(
                 POINT_ID, UUID.randomUUID(), "Центр допомоги",
@@ -567,6 +576,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void addPreferredPoint_volunteerNotFound_throwsNotFound() {
+        asVolunteer(VOLUNTEER_ID);
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.empty());
 
         assertThrows(VolunteerNotFoundException.class,
@@ -577,6 +587,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void addPreferredPoint_pointNotFound_throwsNotFound() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.of(v));
         given(destinationPointRepository.findById(POINT_ID)).willReturn(Optional.empty());
@@ -589,6 +600,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void removePreferredPoint_existingPoint_removesIt() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         DestinationPoint point = new DestinationPoint(
                 POINT_ID, UUID.randomUUID(), "Центр допомоги",
@@ -605,6 +617,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void removePreferredPoint_pointNotInList_throwsNotFound() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         given(volunteerRepository.findByIdWithPoints(VOLUNTEER_ID)).willReturn(Optional.of(v));
 
@@ -616,6 +629,7 @@ class VolunteerServiceImplTest {
 
     @Test
     void getPreferredPoints_returnsPointsList() {
+        asVolunteer(VOLUNTEER_ID);
         VolunteerProfile v = trustedVolunteer();
         DestinationPoint point = new DestinationPoint(
                 POINT_ID, UUID.randomUUID(), "Центр допомоги",
@@ -631,6 +645,8 @@ class VolunteerServiceImplTest {
 
     @Test
     void getAvailableLots_returnsPublishedLots() {
+        asVolunteer(VOLUNTEER_ID);
+        given(volunteerRepository.findById(VOLUNTEER_ID)).willReturn(Optional.of(trustedVolunteer()));
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(5), NOW);
         given(lotRepository.findAllByStatusWithItems(LotStatus.PUBLISHED)).willReturn(List.of(lot));
 
@@ -643,9 +659,11 @@ class VolunteerServiceImplTest {
 
     @Test
     void getReservations_returnsReservedLots() {
+        asVolunteer(VOLUNTEER_ID);
         FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.valueOf(5), NOW);
         lot.setStatus(LotStatus.RESERVED);
         lot.setReservedByVolunteerId(VOLUNTEER_ID);
+        lot.setReservedUntil(NOW.plusSeconds(60));
         given(lotRepository.findAllByStatusWithItems(LotStatus.RESERVED)).willReturn(List.of(lot));
 
         List<LotResponse> result = service.getReservations();

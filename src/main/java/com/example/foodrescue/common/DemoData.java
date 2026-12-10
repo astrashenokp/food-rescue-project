@@ -108,7 +108,7 @@ public class DemoData implements CommandLineRunner {
         lot.setTotalWeightKg(BigDecimal.valueOf(8));
         lot.setStorageCondition(StorageCondition.ROOM);
         lot.setPickupAddress("вул. Ринкова, 4, Київ");
-        lot.setPickupFrom(now.plus(1, ChronoUnit.HOURS));
+        lot.setPickupFrom(now);
         lot.setPickupTo(now.plus(3, ChronoUnit.HOURS));
         lot.setCreatedAt(now.minus(2, ChronoUnit.HOURS));
         lot.setPublishedAt(now.minus(2, ChronoUnit.HOURS));

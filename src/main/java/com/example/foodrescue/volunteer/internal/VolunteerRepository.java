@@ -1,5 +1,7 @@
 package com.example.foodrescue.volunteer.internal;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -21,15 +23,19 @@ public interface VolunteerRepository extends JpaRepository<VolunteerProfile, UUI
     @Query("SELECT DISTINCT v FROM VolunteerProfile v LEFT JOIN FETCH v.preferredPoints WHERE v.id = :id")
     Optional<VolunteerProfile> findByIdWithPoints(@Param("id") UUID id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM VolunteerProfile v WHERE v.id = :id")
+    Optional<VolunteerProfile> findForUpdate(@Param("id") UUID id);
+
     @Modifying
-    @Query("UPDATE VolunteerProfile v SET v.completedDeliveries = v.completedDeliveries + 1 WHERE v.id = :id")
+    @Query("UPDATE VERSIONED VolunteerProfile v SET v.completedDeliveries = v.completedDeliveries + 1 WHERE v.id = :id")
     int incrementCompleted(@Param("id") UUID id);
 
     @Modifying
-    @Query("UPDATE VolunteerProfile v SET v.noShows = v.noShows + 1 WHERE v.id = :id")
+    @Query("UPDATE VERSIONED VolunteerProfile v SET v.noShows = v.noShows + 1 WHERE v.id = :id")
     int incrementNoShows(@Param("id") UUID id);
 
     @Modifying
-    @Query("UPDATE VolunteerProfile v SET v.latePickups = v.latePickups + 1 WHERE v.id = :id")
+    @Query("UPDATE VERSIONED VolunteerProfile v SET v.latePickups = v.latePickups + 1 WHERE v.id = :id")
     int incrementLatePickups(@Param("id") UUID id);
 }
