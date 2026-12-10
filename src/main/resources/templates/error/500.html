@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Внутрішня помилка')}"></head>
+<body>
+<main class="card">
+    <h1>500: внутрішня помилка</h1>
+    <p>Щось пішло не так на сервері. Спробуйте ще раз пізніше або повідомте адміністратора.</p>
+    <a th:href="@{/lots}" class="btn btn-primary">До списку лотів</a>
+</main>
+</body>
+</html>
