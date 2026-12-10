@@ -86,7 +86,7 @@ class ReservationApiE2EIT extends ApiE2ESupport {
                         "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, вул. Хлібна, 1",
                         "pickupFrom":"%s","pickupTo":"%s"}
                         """.formatted(DemoData.DONOR, VolunteerTestFixtures.uniqueTitle(),
-                        now.plus(2, ChronoUnit.HOURS), now.plus(4, ChronoUnit.HOURS)))
+                        now.plus(5, ChronoUnit.MINUTES), now.plus(125, ChronoUnit.MINUTES)))
                 .exchange()
                 .expectStatus().isCreated()
                 .returnResult(String.class)

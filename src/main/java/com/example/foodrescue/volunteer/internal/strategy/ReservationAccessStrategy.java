@@ -1,7 +1,7 @@
 package com.example.foodrescue.volunteer.internal.strategy;
 
 import com.example.foodrescue.common.FoodLot;
-import com.example.foodrescue.volunteer.internal.VolunteerTier;
+import com.example.foodrescue.volunteer.VolunteerTier;
 
 import java.time.Instant;
 

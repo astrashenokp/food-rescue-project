@@ -2,6 +2,7 @@ package com.example.foodrescue.volunteer.internal;
 
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.volunteer.TransportType;
+import com.example.foodrescue.volunteer.VolunteerTier;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,6 +15,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -53,6 +55,14 @@ public class VolunteerProfile {
 
     @Column(nullable = false)
     private int noShows;
+
+    private Double centerLatitude;
+    private Double centerLongitude;
+    private Double radiusKm;
+    private Instant suspendedUntil;
+    private Integer onTimeTransitCount;
+    private Integer lateTransitCount;
+    private Integer failedTransitCount;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -144,11 +154,70 @@ public class VolunteerProfile {
         return preferredPoints;
     }
 
+    public Double getCenterLatitude() {
+        return centerLatitude;
+    }
+
+    public Double getCenterLongitude() {
+        return centerLongitude;
+    }
+
+    public Double getRadiusKm() {
+        return radiusKm;
+    }
+
+    public void setSearchArea(Double latitude, Double longitude, Double radiusKm) {
+        this.centerLatitude = latitude;
+        this.centerLongitude = longitude;
+        this.radiusKm = radiusKm;
+    }
+
+    public Instant getSuspendedUntil() {
+        return suspendedUntil;
+    }
+
+    public boolean isSuspendedAt(Instant time) {
+        return suspendedUntil != null && time.isBefore(suspendedUntil);
+    }
+
+    public void suspendUntil(Instant until) {
+        if (suspendedUntil == null || suspendedUntil.isBefore(until)) {
+            suspendedUntil = until;
+        }
+    }
+
+    public int getOnTimeTransitCount() {
+        return onTimeTransitCount == null ? 0 : onTimeTransitCount;
+    }
+
+    public int getLateTransitCount() {
+        return lateTransitCount == null ? 0 : lateTransitCount;
+    }
+
+    public int getFailedTransitCount() {
+        return failedTransitCount == null ? 0 : failedTransitCount;
+    }
+
+    void recordDeliveredTransit(boolean late) {
+        if (late) {
+            lateTransitCount = getLateTransitCount() + 1;
+        } else {
+            onTimeTransitCount = getOnTimeTransitCount() + 1;
+        }
+    }
+
+    void recordFailedTransit() {
+        failedTransitCount = getFailedTransitCount() + 1;
+    }
+
     public int getResponsibilityScore() {
         int total = completedDeliveries + noShows;
         double successPercentage = (total == 0) ? 100.0 : (double) completedDeliveries / total * 100;
         double score = successPercentage - 2.0 * latePickups - 10.0 * noShows;
-        return (int) Math.round(Math.max(0, Math.min(100, score)));
+        double existingScore = Math.round(Math.clamp(score, 0, 100));
+        double transitAdjustment = getOnTimeTransitCount() - 5.0 * getLateTransitCount()
+                - 5.0 * getFailedTransitCount();
+        return (int) Math.clamp(existingScore + transitAdjustment, 0, 100);
     }
 
     public VolunteerTier getTier() {

@@ -1,12 +1,12 @@
 package com.example.foodrescue.volunteer;
 
+import com.example.foodrescue.AsCoordinatorA;
 import com.example.foodrescue.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.test.context.support.WithAnonymousUser;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
-@WithMockUser(roles = "VOLUNTEER")
+@AsCoordinatorA
 class VolunteerCrudIntegrationTest {
 
     private static final String VOLUNTEERS = "/api/v1/volunteers";
