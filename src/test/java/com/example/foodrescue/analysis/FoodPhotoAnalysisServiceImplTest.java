@@ -4,6 +4,8 @@ import com.example.foodrescue.StubChatModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
@@ -15,9 +17,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
@@ -47,27 +47,43 @@ class FoodPhotoAnalysisServiceImplTest {
                 {"category": "BAKERY", "condition": "GOOD", "summary": "Свіжий круасан"}
                 """);
 
-        AnalysisHistory saved = service.analyze(
-                "croissant.jpg", "image/jpeg", new ByteArrayResource(new byte[] {1, 2, 3}));
+        AnalysisResponse saved = service.analyze(
+                "croissant.jpg", "image/jpeg", new ByteArrayResource(new byte[]{1, 2, 3}));
 
-        assertEquals(new FoodPhotoAnalysis("BAKERY", "GOOD", "Свіжий круасан"), saved.getResult());
-        assertFalse(saved.isFallback());
-        assertEquals("croissant.jpg", saved.getFileName());
-        assertEquals("image/jpeg", saved.getContentType());
-        assertEquals(NOW, saved.getCreatedAt());
+        assertEquals(new FoodPhotoAnalysis("BAKERY", "GOOD", "Свіжий круасан"), saved.result());
+        assertFalse(saved.fallback());
+        assertEquals("croissant.jpg", saved.fileName());
+        assertEquals("image/jpeg", saved.contentType());
+        assertEquals(NOW, saved.createdAt());
         List<Media> media = chatModel.lastPrompt().getUserMessage().getMedia();
         assertEquals(1, media.size());
         assertEquals("image/jpeg", media.get(0).getMimeType().toString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"category\":\"FRUIT\",\"condition\":\"GOOD\",\"summary\":\"Банани\"}",
+            "{\"category\":\"GROCERY\",\"condition\":\"FRESH\",\"summary\":\"Банани\"}",
+            "{\"category\":\"GROCERY\",\"condition\":\"GOOD\",\"summary\":\" \"}",
+            "{\"category\":null,\"condition\":\"GOOD\",\"summary\":\"Банани\"}",
+            "{\"category\":\"GROCERY\",\"condition\":null,\"summary\":\"Банани\"}"
+    })
+    void analyze_WhenModelReturnsInvalidValues_ShouldSaveFallback(String json) {
+        chatModel.reply(json);
+        AnalysisResponse saved = service.analyze(
+                "photo.jpg", "image/jpeg", new ByteArrayResource(new byte[]{1, 2, 3}));
+        assertEquals(FoodPhotoAnalysisServiceImpl.FALLBACK, saved.result());
+        assertTrue(saved.fallback());
     }
 
     @Test
     void analyze_WhenModelThrows_ShouldSaveFallback() {
         chatModel.fail(new IllegalStateException("model is unavailable"));
 
-        AnalysisHistory saved = service.analyze(
-                "croissant.jpg", "image/jpeg", new ByteArrayResource(new byte[] {1, 2, 3}));
+        AnalysisResponse saved = service.analyze(
+                "croissant.jpg", "image/jpeg", new ByteArrayResource(new byte[]{1, 2, 3}));
 
-        assertEquals(FoodPhotoAnalysisServiceImpl.FALLBACK, saved.getResult());
-        assertTrue(saved.isFallback());
+        assertEquals(FoodPhotoAnalysisServiceImpl.FALLBACK, saved.result());
+        assertTrue(saved.fallback());
     }
 }

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Файл завеликий')}"><title>Файл завеликий</title></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <h1>413: файл завеликий</h1>
+    <p class="alert alert-danger" role="alert" th:text="${message}">Розмір завантаження перевищує дозволений ліміт.</p>
+    <a th:href="@{/analyses}" class="btn btn-primary">Повернутися до AI-аналізу</a>
+</main>
+</body>
+</html>

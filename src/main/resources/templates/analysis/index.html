@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('AI-аналіз фото')}"><title>AI-аналіз фото</title></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <h1>AI-аналіз фото продуктів</h1>
+    <p>Завантажте фото партії їжі. Модель визначить категорію, видимий стан та надасть короткий висновок.</p>
+    <p class="alert alert-info">Результат є допоміжною оцінкою видимого стану, а не підтвердженням безпечності їжі.</p>
+    <p class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></p>
+    <form th:action="@{/analyses}" method="post" enctype="multipart/form-data">
+        <label for="file">Фото продуктів (JPEG або PNG, ліміт: <span th:text="${maxFileSize}">5MB</span>)</label>
+        <input id="file" name="file" type="file" accept="image/jpeg,image/png" th:attr="data-max-bytes=${maxUploadBytes}" required/>
+        <button class="btn btn-primary" type="submit">Проаналізувати фото</button>
+        <p>Аналіз може тривати до кількох хвилин.</p>
+    </form>
+    <script th:src="@{/js/analysis-upload.js}" defer></script>
+    <section th:if="${analysisResult != null}" th:object="${analysisResult}">
+        <h2>Результат аналізу</h2>
+        <p class="alert alert-success" th:unless="*{fallback}">AI-аналіз виконано моделлю.</p>
+        <p class="alert alert-info" th:if="*{fallback}">Модель недоступна або не повернула коректний результат. Потрібна перевірка людиною.</p>
+        <p>Файл: <span th:text="*{fileName}"></span></p>
+        <dl class="stat-grid">
+            <div><dt>Категорія</dt><dd th:text="*{result.category}"></dd></div>
+            <div><dt>Видимий стан</dt><dd th:text="*{result.condition}"></dd></div>
+            <div><dt>Час обробки, с</dt><dd th:text="*{#numbers.formatDecimal(processingTimeMs / 1000.0, 1, 2)}"></dd></div>
+        </dl>
+        <p><strong>Висновок:</strong> <span th:text="*{result.summary}"></span></p>
+    </section>
+    <section>
+        <h2>Загальна історія аналізів</h2>
+        <p th:if="${history.empty}">На цій сторінці немає записів.</p>
+        <div class="table-scroll" th:unless="${history.empty}">
+            <table>
+                <thead><tr><th>Дата (UTC)</th><th>Файл</th><th>Категорія</th><th>Стан</th><th>Висновок</th><th>Джерело</th></tr></thead>
+                <tbody>
+                <tr th:each="entry : ${history.content}">
+                    <td th:text="${#temporals.format(entry.createdAt, 'dd.MM.yyyy HH:mm:ss', 'UTC')}"></td>
+                    <td th:text="${entry.fileName}"></td>
+                    <td th:text="${entry.result.category}"></td>
+                    <td th:text="${entry.result.condition}"></td>
+                    <td th:text="${entry.result.summary}"></td>
+                    <td th:text="${entry.fallback ? 'Резервний результат' : 'AI-модель'}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <a class="btn btn-secondary" th:if="${history.hasPrevious()}" th:href="@{/analyses(page=${history.number - 1})}">Попередня</a>
+        <a class="btn btn-secondary" th:if="${history.hasNext()}" th:href="@{/analyses(page=${history.number + 1})}">Наступна</a>
+    </section>
+</main>
+</body>
+</html>

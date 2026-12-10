@@ -1,5 +1,6 @@
 package com.example.foodrescue.analysis;
 
+import com.example.foodrescue.common.FoodCategory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -12,6 +13,8 @@ import org.springframework.util.MimeType;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Set;
 
 @Service
 public class FoodPhotoAnalysisServiceImpl implements FoodPhotoAnalysisService {
@@ -24,6 +27,8 @@ public class FoodPhotoAnalysisServiceImpl implements FoodPhotoAnalysisService {
             condition: GOOD, DOUBTFUL або UNFIT (за видимим станом).
             summary: власний короткий висновок до десяти слів.
             """;
+
+    private static final Set<String> CONDITIONS = Set.of("GOOD", "DOUBTFUL", "UNFIT");
 
     static final FoodPhotoAnalysis FALLBACK = new FoodPhotoAnalysis(
             "UNCLASSIFIED", "UNKNOWN", "Автоматичний аналіз недоступний, потрібна перевірка людиною");
@@ -39,7 +44,7 @@ public class FoodPhotoAnalysisServiceImpl implements FoodPhotoAnalysisService {
     }
 
     @Override
-    public AnalysisHistory analyze(String fileName, String contentType, Resource image) {
+    public AnalysisResponse analyze(String fileName, String contentType, Resource image) {
         Instant started = clock.instant();
         FoodPhotoAnalysis result;
         boolean fallback = false;
@@ -50,17 +55,33 @@ public class FoodPhotoAnalysisServiceImpl implements FoodPhotoAnalysisService {
                             .media(MimeType.valueOf(contentType), image))
                     .call()
                     .entity(FoodPhotoAnalysis.class);
+            if (!isValidResult(result)) {
+                log.warn("Модель повернула некоректний результат аналізу фото, збережено резервний результат");
+                result = FALLBACK;
+                fallback = true;
+            }
         } catch (Exception e) {
             log.warn("Аналіз фото моделлю не вдався, збережено резервний результат: {}", e.getMessage());
             result = FALLBACK;
             fallback = true;
         }
         long processingTimeMs = Duration.between(started, clock.instant()).toMillis();
-        return repository.save(new AnalysisHistory(fileName, contentType, result, fallback, processingTimeMs, clock.instant()));
+        AnalysisHistory saved = repository.save(new AnalysisHistory(
+                fileName, contentType, result, fallback, processingTimeMs, clock.instant()));
+        return AnalysisResponse.from(saved);
+    }
+
+    private boolean isValidResult(FoodPhotoAnalysis result) {
+        return result != null
+                && Arrays.stream(FoodCategory.values()).anyMatch(category -> category.name().equals(result.category()))
+                && result.condition() != null && CONDITIONS.contains(result.condition())
+                && result.summary() != null && !result.summary().isBlank();
     }
 
     @Override
-    public Page<AnalysisHistory> history(Boolean fallback, Pageable pageable) {
-        return fallback == null ? repository.findAll(pageable) : repository.findByFallback(fallback, pageable);
+    public Page<AnalysisResponse> history(Boolean fallback, Pageable pageable) {
+        Page<AnalysisHistory> entries = fallback == null
+                ? repository.findAll(pageable) : repository.findByFallback(fallback, pageable);
+        return entries.map(AnalysisResponse::from);
     }
 }

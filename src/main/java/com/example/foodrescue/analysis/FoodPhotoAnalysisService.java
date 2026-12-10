@@ -6,7 +6,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface FoodPhotoAnalysisService {
 
-    AnalysisHistory analyze(String fileName, String contentType, Resource image);
+    AnalysisResponse analyze(String fileName, String contentType, Resource image);
 
-    Page<AnalysisHistory> history(Boolean fallback, Pageable pageable);
+    Page<AnalysisResponse> history(Boolean fallback, Pageable pageable);
 }

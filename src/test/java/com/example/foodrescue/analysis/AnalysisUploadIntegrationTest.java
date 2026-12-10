@@ -10,9 +10,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @IntegrationTest
 @WithMockUser(roles = "DONOR")
@@ -38,6 +36,12 @@ class AnalysisUploadIntegrationTest extends AnalysisTestSupport {
 
         assertRejected(upload(fileName, MediaType.IMAGE_JPEG_VALUE, IMAGE), 422,
                 "Назва файлу відсутня або довша за 255 символів");
+    }
+
+    @Test
+    void upload_WhenFileTooLarge_ShouldReturn413WithoutSaving() throws Exception {
+        assertRejected(upload(FILE_NAME, MediaType.IMAGE_JPEG_VALUE, new byte[5 * 1024 * 1024 + 1]), 413,
+                "Розмір завантаження перевищує дозволений ліміт. Виберіть менший файл.");
     }
 
     @Test

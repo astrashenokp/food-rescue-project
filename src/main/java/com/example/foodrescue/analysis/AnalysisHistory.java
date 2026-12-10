@@ -1,11 +1,6 @@
 package com.example.foodrescue.analysis;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -40,7 +35,7 @@ public class AnalysisHistory {
     }
 
     public AnalysisHistory(String fileName, String contentType, FoodPhotoAnalysis result, boolean fallback,
-            long processingTimeMs, Instant createdAt) {
+                           long processingTimeMs, Instant createdAt) {
         this.fileName = fileName;
         this.contentType = contentType;
         this.result = result;

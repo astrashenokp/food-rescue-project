@@ -23,10 +23,10 @@ public class AnalysisHistoryController {
         this.analysisService = analysisService;
     }
 
-    @Operation(summary = "Історія аналізів фото поточного користувача")
+    @Operation(summary = "Загальна історія аналізів фото продуктів")
     @GetMapping
     public PagedModel<AnalysisResponse> history(@RequestParam(name = "fallback", required = false) Boolean fallback,
                                                 @ParameterObject @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return new PagedModel<>(analysisService.history(fallback, pageable).map(AnalysisResponse::from));
+        return new PagedModel<>(analysisService.history(fallback, pageable));
     }
 }
