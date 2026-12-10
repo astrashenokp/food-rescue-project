@@ -42,8 +42,9 @@ class AuditIntegrationTest {
         List<Map<String, Object>> rows = AuditTestSupport.auditRows(jdbc, CREATE_LOT);
         assertThat(rows).hasSize(1);
         Map<String, Object> row = rows.getFirst();
-        assertThat(row).containsEntry("username", "donor1");
-        assertThat(row).containsEntry("success", true);
+        assertThat(row)
+                .containsEntry("username", "donor1")
+                .containsEntry("success", true);
         assertThat((String) row.get("method_name")).contains("create");
         assertThat((String) row.get("arguments")).contains(TITLE);
         assertThat((String) row.get("result")).contains(TITLE);
@@ -62,8 +63,9 @@ class AuditIntegrationTest {
 
         List<Map<String, Object>> rows = AuditTestSupport.auditRows(jdbc, UPDATE_LOT);
         assertThat(rows).hasSize(1);
-        assertThat(rows.getFirst().get("success")).isEqualTo(false);
-        assertThat((String) rows.getFirst().get("error_message")).contains("LotNotDraftException");
+        Map<String, Object> row = rows.getFirst();
+        assertThat(row).containsEntry("success", false);
+        assertThat((String) row.get("error_message")).contains("LotNotDraftException");
         assertThat(jdbc.sql("select title from food_lots where id = ?").param(id).query(String.class).single())
                 .isEqualTo(TITLE);
     }
