@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -471,7 +471,7 @@ class LotWebFlowIntegrationTest {
     }
 
     private LocalDateTime from(int hours) {
-        return LocalDateTime.now(ZoneOffset.UTC).plus(hours, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES);
+        return LocalDateTime.now(ZoneId.of("Europe/Kyiv")).plus(hours, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES);
     }
 
     private String uniqueTitle() {
