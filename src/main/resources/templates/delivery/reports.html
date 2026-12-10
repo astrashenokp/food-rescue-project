@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="uk">
-<head th:replace="~{fragments/layout :: head('Місячні звіти')}"></head>
+<head th:replace="~{fragments/layout :: head('Місячні звіти')}"><title>Місячні звіти</title></head>
 <body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="card"><h1>Місячні звіти</h1>
     <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
     <form method="get" th:action="@{/deliveries/reports}"><label for="period">Місяць (UTC)</label><input id="period" name="period" type="month" th:value="${period}" required/><button class="btn btn-primary">Переглянути</button></form>

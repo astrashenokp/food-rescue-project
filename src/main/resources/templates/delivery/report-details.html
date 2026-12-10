@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="uk">
-<head th:replace="~{fragments/layout :: head('Деталі місячного звіту')}"></head>
+<head th:replace="~{fragments/layout :: head('Деталі місячного звіту')}"><title>Деталі місячного звіту</title></head>
 <body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="card"><h1>Деталі місячного звіту</h1>
     <p><span th:text="${report.period}"></span> · <span th:text="${report.reportType}"></span> · <span th:text="${report.organizationId}"></span></p>
     <dl><dt>Підтверджені доставки</dt><dd th:text="${report.data.confirmedCount}"></dd><dt>Підтверджена вага, кг</dt><dd th:text="${report.data.receivedWeightKg}"></dd><dt>Спірні доставки</dt><dd th:text="${report.data.disputedCount}"></dd><dt>Невдалі доставки</dt><dd th:text="${report.data.failedCount}"></dd>

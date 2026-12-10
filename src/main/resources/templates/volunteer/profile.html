@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
-<head th:replace="~{fragments/layout :: head('Мій профіль')}"></head>
+<head th:replace="~{fragments/layout :: head('Мій профіль')}"><title>Мій профіль</title></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
-    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+    <output th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></output>
     <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
     <h1>Мій профіль</h1>
     <p th:text="${profile.fullName}"></p>
-    <p th:if="${suspended}" class="alert alert-info" role="status">
+    <output th:if="${suspended}" class="alert alert-info">
         <strong>Резервування призупинено</strong> до
         <time th:datetime="${profile.suspendedUntil}"
               th:text="|${#temporals.format(profile.suspendedUntil, 'dd.MM.yyyy HH:mm', 'UTC')} UTC|"></time>.
-    </p>
+    </output>
 
     <section aria-labelledby="stats">
         <h2 id="stats">Статистика</h2>
