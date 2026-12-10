@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head><title>Food Rescue</title></head>
 <body>
 <div th:fragment="fields">
     <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
@@ -17,20 +18,20 @@
     <h2>Позиції</h2>
     <fieldset th:each="row, st : *{items}">
         <legend th:text="'Позиція ' + ${st.count}">Позиція</legend>
-        <label th:for="${'itemName' + st.index}">Продукт</label>
-        <input type="text" th:id="${'itemName' + st.index}" th:field="*{items[__${st.index}__].name}"/>
+        <label for="itemName0" th:for="${'itemName' + st.index}">Продукт</label>
+        <input type="text" id="itemName0" th:id="${'itemName' + st.index}" th:field="*{items[__${st.index}__].name}"/>
         <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].name')}" th:errors="*{items[__${st.index}__].name}">Помилка</div>
-        <label th:for="${'itemQuantity' + st.index}">Кількість</label>
-        <input type="text" th:id="${'itemQuantity' + st.index}" th:field="*{items[__${st.index}__].quantity}"/>
+        <label for="itemQuantity0" th:for="${'itemQuantity' + st.index}">Кількість</label>
+        <input type="text" id="itemQuantity0" th:id="${'itemQuantity' + st.index}" th:field="*{items[__${st.index}__].quantity}"/>
         <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].quantity')}" th:errors="*{items[__${st.index}__].quantity}">Помилка</div>
-        <label th:for="${'itemUnit' + st.index}">Одиниця</label>
-        <select th:id="${'itemUnit' + st.index}" th:field="*{items[__${st.index}__].unit}">
+        <label for="itemUnit0" th:for="${'itemUnit' + st.index}">Одиниця</label>
+        <select id="itemUnit0" th:id="${'itemUnit' + st.index}" th:field="*{items[__${st.index}__].unit}">
             <option value="">Оберіть</option>
             <option th:each="u : ${units}" th:value="${u}" th:text="${u}">KG</option>
         </select>
         <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].unit')}" th:errors="*{items[__${st.index}__].unit}">Помилка</div>
-        <label th:for="${'itemBestBefore' + st.index}">Вжити до</label>
-        <input type="date" th:id="${'itemBestBefore' + st.index}" th:field="*{items[__${st.index}__].bestBefore}"/>
+        <label for="itemBestBefore0" th:for="${'itemBestBefore' + st.index}">Вжити до</label>
+        <input type="date" id="itemBestBefore0" th:id="${'itemBestBefore' + st.index}" th:field="*{items[__${st.index}__].bestBefore}"/>
     </fieldset>
 
     <label for="totalWeightKg">Загальна вага, кг</label>
