@@ -37,7 +37,7 @@ public class LotItemServiceImpl implements LotItemService {
         lotAccess.requireOwner(lot);
         requireDraft(lot);
 
-        FoodItem item = new FoodItem(request.name(), request.quantity(), request.unit(), request.bestBefore());
+        FoodItem item = FoodItemMapper.toEntity(request);
         lot.addItem(item);
         return FoodItemResponse.from(item);
     }

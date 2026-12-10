@@ -1,6 +1,7 @@
 package com.example.foodrescue.delivery.web;
 
 import com.example.foodrescue.common.BusinessException;
+import com.example.foodrescue.common.CurrentUser;
 import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.LotResponse;
 import com.example.foodrescue.common.LotStatus;
@@ -32,9 +33,11 @@ public class DeliveryWebController {
     private static final String REDIRECT_DELIVERIES = "redirect:/deliveries/";
 
     private final DeliveryService deliveryService;
+    private final CurrentUser currentUser;
 
-    public DeliveryWebController(DeliveryService deliveryService) {
+    public DeliveryWebController(DeliveryService deliveryService, CurrentUser currentUser) {
         this.deliveryService = deliveryService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
@@ -144,13 +147,7 @@ public class DeliveryWebController {
         LotResponse lot = deliveryService.getLotOverview(lotId);
         model.addAttribute("lot", lot);
         model.addAttribute("history", deliveryService.getHistory(lotId));
-        var auth =
-                org.springframework.security.core.context.SecurityContextHolder.getContext()
-                        .getAuthentication();
-        boolean volunteer =
-                auth != null
-                        && auth.getAuthorities().stream()
-                        .anyMatch(a -> a.getAuthority().equals("ROLE_VOLUNTEER"));
+        boolean volunteer = currentUser.hasRole("VOLUNTEER");
         model.addAttribute(
                 "points", volunteer ? deliveryService.getDestinationPoints() : java.util.List.of());
         if (lot.status() == LotStatus.PICKED_UP

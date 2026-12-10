@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.example.foodrescue.common.CurrentUser;
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.LotNotFoundException;
@@ -56,6 +57,7 @@ import org.springframework.web.context.WebApplicationContext;
 @WebMvcTest(DeliveryWebController.class)
 @Import({
         SecurityConfig.class,
+        CurrentUser.class,
         WebConfig.class,
         JacksonConfig.class,
         GlobalExceptionHandler.class,
@@ -99,7 +101,7 @@ class DeliveryWebControllerSecurityTest {
                                 null,
                                 null,
                                 UUID.randomUUID(),
-                                null));
+                                null, null, null));
         if (status == LotStatus.PICKED_UP || status == LotStatus.DELIVERED) {
             when(deliveryService.getDelivery(LOT_ID))
                     .thenReturn(

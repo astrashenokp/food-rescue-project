@@ -43,11 +43,7 @@ public class QualityComplaint {
     @Column(nullable = false)
     private Instant createdAt;
 
-    private UUID createdByUserId;
-
     private Instant reviewedAt;
-
-    private UUID reviewedByUserId;
 
     @Column(length = 300)
     private String reviewComment;
@@ -56,7 +52,7 @@ public class QualityComplaint {
     }
 
     public QualityComplaint(UUID id, UUID lotId, UUID fundOrgId, UUID donorOrgId, String description,
-                            Instant createdAt, UUID createdByUserId) {
+                            Instant createdAt) {
         this.id = id;
         this.lotId = lotId;
         this.fundOrgId = fundOrgId;
@@ -64,14 +60,12 @@ public class QualityComplaint {
         this.description = description;
         this.status = ComplaintStatus.NEW;
         this.createdAt = createdAt;
-        this.createdByUserId = createdByUserId;
     }
 
-    public void review(boolean confirmed, String comment, Instant reviewedAt, UUID reviewedByUserId) {
+    public void review(boolean confirmed, String comment, Instant reviewedAt) {
         this.status = confirmed ? ComplaintStatus.CONFIRMED : ComplaintStatus.REJECTED;
         this.reviewComment = comment;
         this.reviewedAt = reviewedAt;
-        this.reviewedByUserId = reviewedByUserId;
     }
 
     public UUID getId() {
@@ -96,14 +90,6 @@ public class QualityComplaint {
 
     public ComplaintStatus getStatus() {
         return status;
-    }
-
-    public UUID getCreatedByUserId() {
-        return createdByUserId;
-    }
-
-    public UUID getReviewedByUserId() {
-        return reviewedByUserId;
     }
 
     public Instant getCreatedAt() {

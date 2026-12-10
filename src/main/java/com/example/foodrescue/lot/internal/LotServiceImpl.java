@@ -3,7 +3,6 @@ package com.example.foodrescue.lot.internal;
 import com.example.foodrescue.common.AuditAction;
 import com.example.foodrescue.common.CoordinatesCheck;
 import com.example.foodrescue.common.FoodCategory;
-import com.example.foodrescue.common.FoodItem;
 import com.example.foodrescue.common.FoodLot;
 import com.example.foodrescue.common.InvalidLotStateException;
 import com.example.foodrescue.common.LotNotFoundException;
@@ -62,7 +61,6 @@ public class LotServiceImpl implements LotService {
         this.clock = clock;
     }
 
-    @CacheEvict(cacheNames = DonorStatisticsCache.NAME, allEntries = true)
     @Override
     @AuditAction(action = "CREATE_LOT")
     @Transactional
@@ -245,15 +243,11 @@ public class LotServiceImpl implements LotService {
         lot.setPickupLongitude(request.pickupLongitude());
         lot.setTitle(request.title());
         lot.setCategory(request.category());
-        lot.replaceItems(request.items().stream().map(this::toFoodItem).toList());
+        lot.replaceItems(request.items().stream().map(FoodItemMapper::toEntity).toList());
         lot.setTotalWeightKg(request.totalWeightKg());
         lot.setStorageCondition(request.storageCondition());
         lot.setPickupAddress(request.pickupAddress());
         lot.setPickupFrom(request.pickupFrom());
         lot.setPickupTo(request.pickupTo());
-    }
-
-    private FoodItem toFoodItem(FoodItemRequest request) {
-        return new FoodItem(request.name(), request.quantity(), request.unit(), request.bestBefore());
     }
 }

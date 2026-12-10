@@ -61,7 +61,7 @@ class LotControllerTest {
                 StorageCondition.ROOM,
                 "вул. Хлібна, 1",
                 from,
-                to);
+                to, null, null);
     }
 
     private LotResponse lotResponse(UUID id, LotStatus status) {
@@ -81,7 +81,7 @@ class LotControllerTest {
                 Instant.now(),
                 null,
                 null,
-                null);
+                null, null, null);
     }
 
     @Test
@@ -99,7 +99,7 @@ class LotControllerTest {
     @Test
     void invalidBody_returnsBadRequestWithErrors() throws Exception {
         LotRequest invalid = new LotRequest(
-                null, "Хл", null, List.of(), null, null, "", null, null);
+                null, "Хл", null, List.of(), null, null, "", null, null, null, null);
 
         mockMvc.perform(post("/api/v1/lots")
                         .contentType(MediaType.APPLICATION_JSON)

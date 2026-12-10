@@ -26,7 +26,7 @@ public final class AuditTestSupport {
     public static LotRequest lotRequest(String title, Instant pickupFrom, Instant pickupTo) {
         return new LotRequest(TestProfiles.DONOR_A, title, FoodCategory.BAKERY,
                 List.of(new FoodItemRequest("Хліб", BigDecimal.valueOf(5), ItemUnit.KG, null)),
-                BigDecimal.valueOf(5), StorageCondition.ROOM, "Київ, вул. Хлібна, 1", pickupFrom, pickupTo);
+                BigDecimal.valueOf(5), StorageCondition.ROOM, "Київ, вул. Хлібна, 1", pickupFrom, pickupTo, null, null);
     }
 
     public static List<Map<String, Object>> auditRows(JdbcClient jdbc, String action) {

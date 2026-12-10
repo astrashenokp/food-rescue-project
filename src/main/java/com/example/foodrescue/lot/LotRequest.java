@@ -32,11 +32,4 @@ public record LotRequest(
         @NotNull @Future Instant pickupTo,
         @DecimalMin("-90.0") @DecimalMax("90.0") Double pickupLatitude,
         @DecimalMin("-180.0") @DecimalMax("180.0") Double pickupLongitude) {
-
-    public LotRequest(UUID donorOrgId, String title, FoodCategory category, List<FoodItemRequest> items,
-                      BigDecimal totalWeightKg, StorageCondition storageCondition, String pickupAddress,
-                      Instant pickupFrom, Instant pickupTo) {
-        this(donorOrgId, title, category, items, totalWeightKg, storageCondition, pickupAddress,
-                pickupFrom, pickupTo, null, null);
-    }
 }

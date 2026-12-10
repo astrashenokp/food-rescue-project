@@ -69,7 +69,7 @@ public class QualityComplaintServiceImpl implements QualityComplaintService {
             throw new DuplicateComplaintException(request.lotId());
         }
         QualityComplaint complaint = new QualityComplaint(UUID.randomUUID(), request.lotId(), fundId,
-                delivery.getDonorOrgId(), request.description(), Instant.now(clock), currentUser.userId());
+                delivery.getDonorOrgId(), request.description(), Instant.now(clock));
         try {
             return toResponse(complaintRepository.saveAndFlush(complaint));
         } catch (DataIntegrityViolationException _) {
@@ -105,7 +105,7 @@ public class QualityComplaintServiceImpl implements QualityComplaintService {
             throw new ConflictException("Скаргу " + id + " вже розглянуто");
         }
         complaint.review(Boolean.TRUE.equals(request.confirmed()), request.comment(),
-                Instant.now(clock), currentUser.userId());
+                Instant.now(clock));
         return toResponse(complaintRepository.save(complaint));
     }
 

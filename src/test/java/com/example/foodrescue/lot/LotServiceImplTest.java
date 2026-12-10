@@ -102,7 +102,7 @@ class LotServiceImplTest {
                 StorageCondition.ROOM,
                 "вул. Хлібна, 1",
                 from,
-                to);
+                to, null, null);
     }
 
     private LotRequest validRequest() {
