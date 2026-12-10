@@ -67,10 +67,6 @@ public class DestinationPoint {
         return organizationId;
     }
 
-    public void setOrganizationId(UUID organizationId) {
-        this.organizationId = organizationId;
-    }
-
     public String getName() {
         return name;
     }

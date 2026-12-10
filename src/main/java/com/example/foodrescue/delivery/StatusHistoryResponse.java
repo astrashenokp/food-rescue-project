@@ -10,8 +10,4 @@ public record StatusHistoryResponse(
         Instant changedAt,
         String comment,
         UUID changedByUserId) {
-    public StatusHistoryResponse(
-            LotStatus fromStatus, LotStatus toStatus, Instant changedAt, String comment) {
-        this(fromStatus, toStatus, changedAt, comment, null);
-    }
 }

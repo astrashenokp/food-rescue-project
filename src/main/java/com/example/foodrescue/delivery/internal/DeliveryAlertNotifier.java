@@ -23,7 +23,7 @@ public class DeliveryAlertNotifier {
     private final String url;
 
     public DeliveryAlertNotifier(@Value("${foodrescue.alerts.url}") String url,
-                                 @Value("${foodrescue.alerts.timeout:2s}") Duration timeout) {
+                                 @Value("${foodrescue.alerts.timeout}") Duration timeout) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build());
         factory.setReadTimeout(timeout);
