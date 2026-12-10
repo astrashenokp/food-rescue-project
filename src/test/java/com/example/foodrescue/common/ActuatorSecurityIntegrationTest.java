@@ -65,6 +65,7 @@ class ActuatorSecurityIntegrationTest extends ActuatorTestSupport {
         mvc.perform(get(INFO_PATH).with(httpBasic(ADMIN_USER, adminPassword)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.app.name").value("Food Rescue"))
+                .andExpect(jsonPath("$.app.description").value("Платформа порятунку їжі: донори, волонтери, фонди"))
                 .andExpect(jsonPath("$.app.version").isNotEmpty())
                 .andExpect(jsonPath("$.java.version").isNotEmpty());
     }
