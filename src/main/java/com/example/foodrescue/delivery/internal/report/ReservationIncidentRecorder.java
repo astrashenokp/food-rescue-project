@@ -13,7 +13,7 @@ public class ReservationIncidentRecorder {
   }
 
   @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
-  public void record(ReservationExpiredEvent event) {
+  public void recordIncident(ReservationExpiredEvent event) {
     java.util.Objects.requireNonNull(event.eventId());
     java.util.Objects.requireNonNull(event.lotId());
     java.util.Objects.requireNonNull(event.volunteerId());
@@ -24,7 +24,7 @@ public class ReservationIncidentRecorder {
 
   public boolean exists(ReservationExpiredEvent event) {
     return repository.existsById(event.eventId())
-        || repository.existsByLotIdAndVolunteerIdAndReservedUntil(
+            || repository.existsByLotIdAndVolunteerIdAndReservedUntil(
             event.lotId(), event.volunteerId(), event.reservedUntil());
   }
 }

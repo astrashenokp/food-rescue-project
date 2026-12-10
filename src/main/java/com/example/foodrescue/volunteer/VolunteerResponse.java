@@ -29,14 +29,6 @@ public record VolunteerResponse(
         int lateTransitCount,
         int failedTransitCount
 ) {
-    public VolunteerResponse(UUID id, String fullName, String email, String phone,
-                             TransportType transportType, String activityZone, int responsibilityScore,
-                             boolean restricted, int completedDeliveries, int latePickups, int noShows,
-                             List<PreferredPointResponse> preferredPoints) {
-        this(id, fullName, email, phone, transportType, activityZone, responsibilityScore, restricted,
-                completedDeliveries, latePickups, noShows, preferredPoints, null, null, null,
-                null, null, 0, 0, 0);
-    }
 
     public static VolunteerResponse from(VolunteerProfile profile) {
         List<PreferredPointResponse> points = profile.getPreferredPoints().stream()

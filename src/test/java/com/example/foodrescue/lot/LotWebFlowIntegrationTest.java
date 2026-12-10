@@ -338,7 +338,7 @@ class LotWebFlowIntegrationTest {
     @Test
     void organizations_AdminCreatesVerifiesAndEdits() throws Exception {
         var admin = TestPrincipals.admin();
-        String taxId = String.valueOf(10_000_000 + (int) (Math.random() * 89_999_999));
+        String taxId = String.valueOf(10_000_000 + java.util.concurrent.ThreadLocalRandom.current().nextInt(89_999_999));
 
         mockMvc.perform(get("/organizations").with(admin))
                 .andExpect(status().isOk())

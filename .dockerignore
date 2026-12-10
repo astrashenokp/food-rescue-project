@@ -1,3 +1,7 @@
 target
 deploy.env
 .git
+.env
+.idea
+logs
+data

@@ -105,7 +105,8 @@ class LotAuditIntegrationTest {
         UUID id = saveLot(LotStatus.PUBLISHED);
         String titleBefore = titleOf(id);
 
-        assertThatThrownBy(() -> lotService.update(id, AuditTestSupport.lotRequest("Нова назва")))
+        var testedRequest = AuditTestSupport.lotRequest("Нова назва");
+        assertThatThrownBy(() -> lotService.update(id, testedRequest))
                 .isInstanceOf(ConflictException.class);
 
         assertFailed(singleRow(UPDATE_LOT), DONOR, "LotNotDraftException");
@@ -142,7 +143,8 @@ class LotAuditIntegrationTest {
     void create_ByVolunteer_ShouldWriteDeniedRecordAndRethrow() {
         long before = countLots();
 
-        assertThatThrownBy(() -> lotService.create(AuditTestSupport.lotRequest(TITLE)))
+        var testedRequest = AuditTestSupport.lotRequest(TITLE);
+        assertThatThrownBy(() -> lotService.create(testedRequest))
                 .isInstanceOf(AuthorizationDeniedException.class);
 
         assertFailed(singleRow(CREATE_LOT), "volunteer1", "AuthorizationDeniedException");
@@ -160,15 +162,15 @@ class LotAuditIntegrationTest {
     }
 
     private void assertSucceeded(Map<String, Object> row, String username) {
-        assertThat(row.get("username")).isEqualTo(username);
-        assertThat(row.get("success")).isEqualTo(true);
+        assertThat(row).containsEntry("username", username);
+        assertThat(row).containsEntry("success", true);
         assertThat(row.get("error_message")).isNull();
         assertThat(row.get("created_at")).isNotNull();
     }
 
     private void assertFailed(Map<String, Object> row, String username, String exceptionName) {
-        assertThat(row.get("username")).isEqualTo(username);
-        assertThat(row.get("success")).isEqualTo(false);
+        assertThat(row).containsEntry("username", username);
+        assertThat(row).containsEntry("success", false);
         assertThat((String) row.get("error_message")).contains(exceptionName);
     }
 

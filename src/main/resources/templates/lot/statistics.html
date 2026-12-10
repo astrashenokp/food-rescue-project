@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
-<head th:replace="~{fragments/layout :: head('Статистика донора')}"></head>
+<head th:replace="~{fragments/layout :: head('Статистика донора')}"><title>Статистика донора</title></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
@@ -13,9 +13,9 @@
         <button type="submit" class="btn btn-primary">Показати</button>
     </form>
     <div th:if="${statistics != null}">
-        <div th:if="${statistics.premoderationRequired}" class="alert alert-info" role="status">
+        <output th:if="${statistics.premoderationRequired}" class="alert alert-info">
             Нові лоти цього донора проходять премодерацію.
-        </div>
+        </output>
         <table>
             <tbody>
             <tr><th>Усього лотів</th><td th:text="${statistics.totalLots}">0</td></tr>

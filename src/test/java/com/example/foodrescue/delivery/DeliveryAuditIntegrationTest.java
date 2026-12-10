@@ -153,7 +153,8 @@ class DeliveryAuditIntegrationTest {
         UUID nextPoint = fixtures().createPoint("BAKERY");
         restoreTestAuthentication();
 
-        assertThatThrownBy(() -> deliveryService.deliver(lotId, new DeliveryRequest(nextPoint)))
+        var testedRequest = new DeliveryRequest(nextPoint);
+        assertThatThrownBy(() -> deliveryService.deliver(lotId, testedRequest))
                 .isInstanceOf(com.example.foodrescue.common.ConflictException.class);
 
         List<Map<String, Object>> rows = auditRows(DELIVER_LOT);
@@ -173,10 +174,10 @@ class DeliveryAuditIntegrationTest {
         int attemptsBefore = failedAttempts(lotId);
         restoreTestAuthentication();
 
+        var testedRequest = new ConfirmationRequest(invalidCode, new BigDecimal("5"));
         assertThatThrownBy(
                 () ->
-                        deliveryService.confirm(
-                                lotId, new ConfirmationRequest(invalidCode, new BigDecimal("5"))))
+                        deliveryService.confirm(lotId, testedRequest))
                 .isInstanceOf(InvalidConfirmationCodeException.class);
 
         Map<String, Object> row = singleRow(CONFIRM_DELIVERY);
@@ -192,7 +193,8 @@ class DeliveryAuditIntegrationTest {
     void createDestinationPoint_InvalidRequest_ShouldAuditValidationFailureAndKeepTable() {
         long pointsBefore = countPoints();
 
-        assertThatThrownBy(() -> deliveryService.createDestinationPoint(pointRequest("x")))
+        var testedRequest = pointRequest("x");
+        assertThatThrownBy(() -> deliveryService.createDestinationPoint(testedRequest))
                 .isInstanceOf(ConstraintViolationException.class);
 
         assertFailed(singleRow(CREATE_DESTINATION_POINT), COORDINATOR, "ConstraintViolationException");
@@ -204,8 +206,9 @@ class DeliveryAuditIntegrationTest {
     void createDestinationPoint_DonorRole_ShouldAuditDenialAndKeepTable() {
         long pointsBefore = countPoints();
 
+        var testedRequest = pointRequest("Пункт для доставки");
         assertThatThrownBy(
-                () -> deliveryService.createDestinationPoint(pointRequest("Пункт для доставки")))
+                () -> deliveryService.createDestinationPoint(testedRequest))
                 .isInstanceOf(AuthorizationDeniedException.class);
 
         assertFailed(singleRow(CREATE_DESTINATION_POINT), "donor1", "AuthorizationDeniedException");
@@ -219,7 +222,8 @@ class DeliveryAuditIntegrationTest {
         long deliveriesBefore = countDeliveries(lotId);
         restoreTestAuthentication();
 
-        assertThatThrownBy(() -> deliveryService.pickup(lotId, new PickupRequest(new BigDecimal("5"))))
+        var testedRequest = new PickupRequest(new BigDecimal("5"));
+        assertThatThrownBy(() -> deliveryService.pickup(lotId, testedRequest))
                 .isInstanceOf(AuthorizationDeniedException.class);
 
         assertFailed(singleRow(PICKUP_LOT), VOLUNTEER, "AuthorizationDeniedException");
@@ -295,8 +299,8 @@ class DeliveryAuditIntegrationTest {
     }
 
     private void assertSucceeded(Map<String, Object> row, String username, String methodName) {
-        assertThat(row.get("username")).isEqualTo(username);
-        assertThat(row.get("success")).isEqualTo(true);
+        assertThat(row).containsEntry("username", username);
+        assertThat(row).containsEntry("success", true);
         assertThat(row.get("error_message")).isNull();
         assertThat((String) row.get("method_name")).contains("DeliveryService", methodName);
         assertThat(row.get("created_at")).isNotNull();
@@ -304,8 +308,8 @@ class DeliveryAuditIntegrationTest {
     }
 
     private void assertFailed(Map<String, Object> row, String username, String exceptionName) {
-        assertThat(row.get("username")).isEqualTo(username);
-        assertThat(row.get("success")).isEqualTo(false);
+        assertThat(row).containsEntry("username", username);
+        assertThat(row).containsEntry("success", false);
         assertThat((String) row.get("error_message")).contains(exceptionName);
         assertThat(row.get("created_at")).isNotNull();
     }

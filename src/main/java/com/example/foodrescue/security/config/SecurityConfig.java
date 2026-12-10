@@ -5,6 +5,7 @@ import com.example.foodrescue.security.jwt.JwtLoginFilter;
 import com.example.foodrescue.security.jwt.JwtService;
 import com.example.foodrescue.security.jwt.JwtValidatorService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +20,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -31,7 +33,15 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private static final String LOGIN_PATH = "/api/v1/auth/login";
+    private final String loginPath;
+
+    public SecurityConfig(@Value("${security.jwt.login-path}") String loginPath) {
+        // Only allow a concrete API endpoint, not a wildcard authorization pattern.
+        if (!loginPath.matches("/api/[a-zA-Z0-9_/-]+") || loginPath.contains("//") || loginPath.endsWith("/")) {
+            throw new IllegalArgumentException("security.jwt.login-path must be a concrete path under /api/");
+        }
+        this.loginPath = loginPath;
+    }
 
     @Bean
     public AuthenticationManager authenticationManager(
@@ -45,7 +55,7 @@ public class SecurityConfig {
     @Bean
     @Order(0)
     @SuppressWarnings("java:S4502")
-    public SecurityFilterChain actuatorFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain actuatorFilterChain(HttpSecurity http) {
         return http
                 .securityMatcher(EndpointRequest.toAnyEndpoint())
                 .authorizeHttpRequests(auth -> auth
@@ -67,19 +77,19 @@ public class SecurityConfig {
             UserDetailsService userDetailsService,
             AuthenticationEntryPoint authenticationEntryPoint,
             AccessDeniedHandler accessDeniedHandler,
-            ObjectMapper objectMapper) throws Exception {
+            ObjectMapper objectMapper) {
         http
                 .securityMatcher("/api/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll()
+                        .requestMatchers(HttpMethod.POST, loginPath).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .addFilterBefore(
-                        new JwtLoginFilter(LOGIN_PATH, authenticationManager, jwtService, objectMapper, authenticationEntryPoint),
+                        new JwtLoginFilter(loginPath, authenticationManager, jwtService, objectMapper, authenticationEntryPoint),
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(
                         new JwtAuthenticationFilter(jwtValidatorService, userDetailsService, authenticationEntryPoint),
@@ -89,7 +99,7 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain webFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain webFilterChain(HttpSecurity http) {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/css/**", "/error").permitAll()
@@ -97,7 +107,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").successHandler((request, response, authentication) -> {
                     String destination = authentication.getAuthorities().stream()
-                            .map(authority -> authority.getAuthority())
+                            .map(GrantedAuthority::getAuthority)
                             .filter(role -> role.equals("ROLE_VOLUNTEER") || role.equals("ROLE_COORDINATOR"))
                             .findFirst()
                             .map(role -> role.equals("ROLE_VOLUNTEER") ? "/reservations" : "/deliveries")

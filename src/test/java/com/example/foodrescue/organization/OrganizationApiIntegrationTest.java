@@ -206,7 +206,7 @@ class OrganizationApiIntegrationTest {
     }
 
     private String uniqueTaxId() {
-        return String.valueOf(10_000_000 + (int) (Math.random() * 80_000_000));
+        return String.valueOf(10_000_000 + java.util.concurrent.ThreadLocalRandom.current().nextInt(80_000_000));
     }
 
     private String json(String taxId) {

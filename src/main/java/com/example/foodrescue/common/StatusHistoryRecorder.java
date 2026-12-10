@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public interface StatusHistoryRecorder {
 
-    void record(UUID lotId, LotStatus from, LotStatus to, String comment);
+    void recordTransition(UUID lotId, LotStatus from, LotStatus to, String comment);
 
     List<LotStatusHistory> findByLot(UUID lotId);
 }

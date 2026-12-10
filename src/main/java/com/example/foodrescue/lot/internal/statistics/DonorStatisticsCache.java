@@ -13,5 +13,6 @@ public class DonorStatisticsCache {
     @TransactionalEventListener(fallbackExecution = true)
     @CacheEvict(cacheNames = NAME, key = "#event.donorOrgId()")
     void onLotStatusChanged(LotStatusChangedEvent event) {
+        // Cache eviction is performed by the @CacheEvict interceptor after the event.
     }
 }

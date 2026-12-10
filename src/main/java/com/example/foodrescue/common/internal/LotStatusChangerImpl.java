@@ -40,13 +40,13 @@ public class LotStatusChangerImpl implements LotStatusChanger {
                     "Лот " + lot.getId() + ": перехід " + current + " → " + next + " заборонено");
         }
         lot.setStatus(next);
-        statusHistoryRecorder.record(lot.getId(), current, next, comment);
+        statusHistoryRecorder.recordTransition(lot.getId(), current, next, comment);
         publish(lot, current, next);
     }
 
     @Override
     public void recordCreation(FoodLot lot, String comment) {
-        statusHistoryRecorder.record(lot.getId(), null, lot.getStatus(), comment);
+        statusHistoryRecorder.recordTransition(lot.getId(), null, lot.getStatus(), comment);
         publish(lot, null, lot.getStatus());
     }
 

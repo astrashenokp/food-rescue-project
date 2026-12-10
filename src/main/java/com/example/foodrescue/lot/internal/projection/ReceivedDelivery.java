@@ -45,10 +45,6 @@ public class ReceivedDelivery {
         return recipientOrgId;
     }
 
-    public Instant getReceivedAt() {
-        return receivedAt;
-    }
-
     public void completeRecipient(UUID recipientOrgId) {
         if (this.recipientOrgId == null) {
             this.recipientOrgId = recipientOrgId;

@@ -49,7 +49,7 @@ class VolunteerAuditIntegrationTest {
         assertSucceeded(row, VOLUNTEER);
         assertThat((String) row.get("method_name")).contains("reserve");
         assertThat((String) row.get("arguments")).contains(id.toString());
-        assertThat(row.get("result")).isEqualTo("null");
+        assertThat(row).containsEntry("result", "null");
         assertThat(lotRow(id)).containsEntry("status", "RESERVED")
                 .containsEntry("reserved_by_volunteer_id", DemoData.DEMO_VOLUNTEER);
     }
@@ -137,15 +137,15 @@ class VolunteerAuditIntegrationTest {
     }
 
     private void assertSucceeded(Map<String, Object> row, String username) {
-        assertThat(row.get("username")).isEqualTo(username);
-        assertThat(row.get("success")).isEqualTo(true);
+        assertThat(row).containsEntry("username", username);
+        assertThat(row).containsEntry("success", true);
         assertThat(row.get("error_message")).isNull();
         assertThat(row.get("created_at")).isNotNull();
     }
 
     private void assertFailed(Map<String, Object> row, String username, String exceptionName) {
-        assertThat(row.get("username")).isEqualTo(username);
-        assertThat(row.get("success")).isEqualTo(false);
+        assertThat(row).containsEntry("username", username);
+        assertThat(row).containsEntry("success", false);
         assertThat((String) row.get("error_message")).contains(exceptionName);
     }
 }

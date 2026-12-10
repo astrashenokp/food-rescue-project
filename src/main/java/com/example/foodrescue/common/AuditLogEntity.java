@@ -50,16 +50,18 @@ public class AuditLogEntity {
     protected AuditLogEntity() {
     }
 
-    public AuditLogEntity(String username, String action, String methodName, String arguments, String result,
-                          boolean success, String errorMessage, long durationMs, Instant createdAt) {
+    public record Outcome(String result, boolean success, String errorMessage, long durationMs) {}
+
+    public AuditLogEntity(String username, String action, String methodName, String arguments,
+                          Outcome outcome, Instant createdAt) {
         this.username = username;
         this.action = action;
         this.methodName = methodName;
         this.arguments = arguments;
-        this.result = result;
-        this.success = success;
-        this.errorMessage = errorMessage;
-        this.durationMs = durationMs;
+        this.result = outcome.result();
+        this.success = outcome.success();
+        this.errorMessage = outcome.errorMessage();
+        this.durationMs = outcome.durationMs();
         this.createdAt = createdAt;
     }
 
@@ -75,28 +77,8 @@ public class AuditLogEntity {
         return action;
     }
 
-    public String getMethodName() {
-        return methodName;
-    }
-
-    public String getArguments() {
-        return arguments;
-    }
-
     public String getResult() {
         return result;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public long getDurationMs() {
-        return durationMs;
     }
 
     public Instant getCreatedAt() {

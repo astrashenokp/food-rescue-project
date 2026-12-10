@@ -59,10 +59,6 @@ public class WeightAccuracy {
         return donorOrgId;
     }
 
-    public BigDecimal getDeclaredWeightKg() {
-        return declaredWeightKg;
-    }
-
     public BigDecimal getPickupWeightKg() {
         return pickupWeightKg;
     }
@@ -71,7 +67,4 @@ public class WeightAccuracy {
         return deviationPercent;
     }
 
-    public Instant getRecordedAt() {
-        return recordedAt;
-    }
 }

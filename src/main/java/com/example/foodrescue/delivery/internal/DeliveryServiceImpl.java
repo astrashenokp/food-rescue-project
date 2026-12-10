@@ -73,7 +73,7 @@ public class DeliveryServiceImpl implements DeliveryService {
             ApplicationEventPublisher eventPublisher,
             Clock clock,
             DeliveryAccess access,
-            @Value("${foodrescue.scheduling.transit-timeout:6h}") Duration transitTimeout,
+            @Value("${foodrescue.scheduling.transit-timeout}") Duration transitTimeout,
             ObjectProvider<OrganizationAccess> organizations) {
         this.lotRepository = lotRepository;
         this.statusChanger = statusChanger;

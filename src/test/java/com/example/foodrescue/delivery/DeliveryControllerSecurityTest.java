@@ -80,7 +80,7 @@ class DeliveryControllerSecurityTest {
     private DeliveryService deliveryServiceMock;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         deliveryServiceMock = AopTestUtils.getUltimateTargetObject(deliveryService);
         reset(deliveryServiceMock);
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();

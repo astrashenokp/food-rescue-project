@@ -2,6 +2,7 @@ package com.example.foodrescue.volunteer.internal;
 
 import com.example.foodrescue.common.DeliveryMetricsEvent;
 import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.common.TransitTiming;
 import com.example.foodrescue.delivery.DeliveryFinishedEvent;
 import com.example.foodrescue.volunteer.VolunteerService;
 import org.slf4j.Logger;
@@ -23,7 +24,7 @@ public class VolunteerStatsListener {
 
     public VolunteerStatsListener(VolunteerService volunteerService, VolunteerRepository volunteers,
                                   VolunteerDeliveryFactRepository facts,
-                                  @Value("${foodrescue.scheduling.transit-timeout:6h}") Duration transitTimeout) {
+                                  @Value("${foodrescue.scheduling.transit-timeout}") Duration transitTimeout) {
         this.volunteerService = volunteerService;
         this.volunteers = volunteers;
         this.facts = facts;
@@ -48,8 +49,8 @@ public class VolunteerStatsListener {
                 && event.deliveredAt() != null && !event.deliveredAt().isBefore(event.pickedUpAt())) {
             VolunteerProfile volunteer = register(event.lotId(), event.volunteerId(), VolunteerDeliveryFact.Kind.DELIVERED);
             if (volunteer != null) {
-                Duration transit = Duration.between(event.pickedUpAt(), event.deliveredAt());
-                volunteer.recordDeliveredTransit(transit.compareTo(transitTimeout) > 0);
+                volunteer.recordDeliveredTransit(
+                        TransitTiming.isLate(event.pickedUpAt(), event.deliveredAt(), transitTimeout));
             }
         }
     }

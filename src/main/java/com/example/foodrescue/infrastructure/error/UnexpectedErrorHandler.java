@@ -27,9 +27,12 @@ public class UnexpectedErrorHandler {
     private static final String TRACE_ID_KEY = "traceId";
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ProblemDetail> handle(Exception ex, HttpServletRequest request) throws Exception {
-        if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
-            throw ex;
+    public ResponseEntity<ProblemDetail> handle(Exception ex, HttpServletRequest request) {
+        if (ex instanceof AccessDeniedException denied) {
+            throw denied;
+        }
+        if (ex instanceof AuthenticationException authentication) {
+            throw authentication;
         }
         if (ex instanceof ErrorResponse errorResponse) {
             return ResponseEntity.status(errorResponse.getStatusCode()).body(withInstance(errorResponse.getBody(), request));

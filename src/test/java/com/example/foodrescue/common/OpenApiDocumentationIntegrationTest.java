@@ -33,8 +33,7 @@ class OpenApiDocumentationIntegrationTest {
     void everyOperationHasATagAndASummary() {
         List<Map<String, Object>> operations = JsonPath.read(document, "$.paths.*.*");
 
-        assertThat(operations).hasSizeGreaterThan(50);
-        assertThat(operations).allSatisfy(operation -> {
+        assertThat(operations).hasSizeGreaterThan(50).allSatisfy(operation -> {
             assertThat(operation.get("summary")).asString().isNotBlank();
             assertThat((List<?>) operation.get("tags")).isNotEmpty();
         });
@@ -44,7 +43,7 @@ class OpenApiDocumentationIntegrationTest {
     void everyOperationDocumentsTheStandardErrorResponses() {
         List<Map<String, Object>> responses = JsonPath.read(document, "$.paths.*.*.responses");
 
-        assertThat(responses).allSatisfy(response ->
+        assertThat(responses).isNotEmpty().allSatisfy(response ->
                 assertThat(response).containsKeys("400", "401", "403", "500"));
     }
 

@@ -50,7 +50,9 @@ class NotificationListener {
                 send(event.eventId(), event.recipientOrgId(), UserDirectory.Role.COORDINATOR,
                         DELIVERY_STATUS_CHANGED, payload);
             }
-            default -> { }
+            default -> {
+                // Other lot statuses do not require a recipient notification.
+            }
         }
     }
 

@@ -45,9 +45,6 @@ public class AppUser implements UserDetails, ProfileOwner {
     protected AppUser() {
     }
 
-    public AppUser(UUID id, String username, String password, AppRole role) {
-        this(id, username, password, role, null);
-    }
 
     public AppUser(UUID id, String username, String password, AppRole role, UUID profileId) {
         this.id = id;
@@ -64,16 +61,12 @@ public class AppUser implements UserDetails, ProfileOwner {
 
     @Override
     public UUID getUserId() {
-        return id;
+        return getId();
     }
 
     @Override
     public UUID getProfileId() {
         return profileId;
-    }
-
-    public AppRole getRole() {
-        return role;
     }
 
     @Override

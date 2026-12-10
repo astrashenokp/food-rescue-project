@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="uk">
-<head th:replace="~{fragments/layout :: head('Статистика приймання')}"></head>
+<head th:replace="~{fragments/layout :: head('Статистика приймання')}"><title>Статистика приймання</title></head>
 <body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="card"><h1>Статистика приймання</h1>
     <p>Лише приймання свого фонду. Час обчислюється від доставки до підтвердження.</p><dl><dt>Кількість приймань</dt><dd th:text="${statistics.acceptedCount}"></dd><dt>Середній час, с</dt><dd th:text="${statistics.averageAcceptanceSeconds == null ? 'Немає даних' : statistics.averageAcceptanceSeconds}"></dd></dl>
     <p><a th:href="@{/deliveries}">Доставки</a></p></main></body></html>

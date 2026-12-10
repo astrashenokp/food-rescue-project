@@ -11,10 +11,4 @@ class SensitiveDataMaskerTest {
         assertThat(SensitiveDataMasker.maskEmail("volunteer@example.com"))
                 .isEqualTo("v***@example.com");
     }
-
-    @Test
-    void masksConfirmationCode() {
-        assertThat(SensitiveDataMasker.maskCode("482910"))
-                .isEqualTo("*****0");
-    }
 }

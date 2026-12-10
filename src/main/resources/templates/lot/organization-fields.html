@@ -1,38 +1,39 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head><title>Food Rescue</title></head>
 <body>
-    <div th:fragment="fields">
-        <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
-        <label for="name">Назва</label>
-        <input type="text" id="name" th:field="*{name}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка</div>
-        <label for="type">Тип</label>
-        <select id="type" th:field="*{type}">
-            <option value="DONOR">DONOR</option>
-            <option value="FUND">FUND</option>
-        </select>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Помилка</div>
-        <label for="taxId">Податковий код</label>
-        <input type="text" id="taxId" th:field="*{taxId}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('taxId')}" th:errors="*{taxId}">Помилка</div>
-        <label for="contactPhone">Телефон</label>
-        <input type="text" id="contactPhone" th:field="*{contactPhone}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('contactPhone')}" th:errors="*{contactPhone}">Помилка</div>
-        <label for="city">Місто</label>
-        <input type="text" id="city" th:field="*{city}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">Помилка</div>
-        <label for="street">Вулиця</label>
-        <input type="text" id="street" th:field="*{street}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('street')}" th:errors="*{street}">Помилка</div>
-        <label for="building">Будинок</label>
-        <input type="text" id="building" th:field="*{building}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('building')}" th:errors="*{building}">Помилка</div>
-        <label for="latitude">Широта</label>
-        <input type="text" id="latitude" th:field="*{latitude}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}">Помилка</div>
-        <label for="longitude">Довгота</label>
-        <input type="text" id="longitude" th:field="*{longitude}"/>
-        <div class="error" role="alert" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}">Помилка</div>
-    </div>
+<div th:fragment="fields">
+    <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
+    <label for="name">Назва</label>
+    <input type="text" id="name" th:field="*{name}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка</div>
+    <label for="type">Тип</label>
+    <select id="type" th:field="*{type}">
+        <option value="DONOR">DONOR</option>
+        <option value="FUND">FUND</option>
+    </select>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Помилка</div>
+    <label for="taxId">Податковий код</label>
+    <input type="text" id="taxId" th:field="*{taxId}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('taxId')}" th:errors="*{taxId}">Помилка</div>
+    <label for="contactPhone">Телефон</label>
+    <input type="text" id="contactPhone" th:field="*{contactPhone}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('contactPhone')}" th:errors="*{contactPhone}">Помилка</div>
+    <label for="city">Місто</label>
+    <input type="text" id="city" th:field="*{city}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">Помилка</div>
+    <label for="street">Вулиця</label>
+    <input type="text" id="street" th:field="*{street}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('street')}" th:errors="*{street}">Помилка</div>
+    <label for="building">Будинок</label>
+    <input type="text" id="building" th:field="*{building}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('building')}" th:errors="*{building}">Помилка</div>
+    <label for="latitude">Широта</label>
+    <input type="text" id="latitude" th:field="*{latitude}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}">Помилка</div>
+    <label for="longitude">Довгота</label>
+    <input type="text" id="longitude" th:field="*{longitude}"/>
+    <div class="error" role="alert" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}">Помилка</div>
+</div>
 </body>
 </html>

@@ -50,10 +50,12 @@ public class DonorStatisticsCalculator {
         List<FoodLot> expired = lotRepository.findByDonorOrgIdAndStatus(donorOrgId, LotStatus.EXPIRED);
         long expiredAfterReservation = expired.stream().filter(this::wasReserved).count();
         DonorStats delivery = donorStatsRepository.findById(donorOrgId).orElse(null);
+        long totalLots = lotRepository.countByDonorOrgId(donorOrgId);
+        long cancelledLots = lotRepository.countByDonorOrgIdAndStatus(donorOrgId, LotStatus.CANCELLED);
         return new DonorStatistics(
                 donorOrgId,
-                lotRepository.countByDonorOrgId(donorOrgId),
-                lotRepository.countByDonorOrgIdAndStatus(donorOrgId, LotStatus.CANCELLED),
+                totalLots,
+                cancelledLots,
                 expired.size(),
                 expiredAfterReservation,
                 delivery == null ? 0 : delivery.getConfirmedLots(),
@@ -62,7 +64,7 @@ public class DonorStatisticsCalculator {
                 complaintRepository.countByDonorOrgIdAndStatus(donorOrgId, ComplaintStatus.CONFIRMED),
                 weightAccuracyRepository.countByDonorOrgId(donorOrgId),
                 averageDeviation(donorOrgId),
-                moderationPolicy.requiresModeration(donorOrgId));
+                moderationPolicy.requiresModeration(donorOrgId, totalLots, cancelledLots));
     }
 
     private boolean wasReserved(FoodLot lot) {

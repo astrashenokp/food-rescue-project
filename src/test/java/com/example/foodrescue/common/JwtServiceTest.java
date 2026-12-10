@@ -21,7 +21,7 @@ class JwtServiceTest {
 
     private static final String SECRET = "test-secret-test-secret-test-secret-32";
 
-    private final AppUser donor = new AppUser(UUID.randomUUID(), "donor1", "hash", AppRole.DONOR);
+    private final AppUser donor = new AppUser(UUID.randomUUID(), "donor1", "hash", AppRole.DONOR, null);
 
     @Test
     void generatedToken_containsUsernameAndRoles() {

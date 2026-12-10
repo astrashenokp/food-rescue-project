@@ -50,10 +50,10 @@ class DonorStatisticsIntegrationTest {
         UUID expiredAlone = lotRepository.save(LotTestData.lot(donor, LotStatus.EXPIRED, Instant.now(), 1)).getId();
         UUID expiredAfterReserve = lotRepository.save(LotTestData.lot(donor, LotStatus.EXPIRED, Instant.now(), 1))
                 .getId();
-        historyRecorder.record(expiredAlone, LotStatus.PUBLISHED, LotStatus.EXPIRED, "Вікно самовивозу минуло");
-        historyRecorder.record(expiredAfterReserve, LotStatus.PUBLISHED, LotStatus.RESERVED, "Зарезервовано");
-        historyRecorder.record(expiredAfterReserve, LotStatus.RESERVED, LotStatus.PUBLISHED, "Резерв знято");
-        historyRecorder.record(expiredAfterReserve, LotStatus.PUBLISHED, LotStatus.EXPIRED, "Вікно самовивозу минуло");
+        historyRecorder.recordTransition(expiredAlone, LotStatus.PUBLISHED, LotStatus.EXPIRED, "Вікно самовивозу минуло");
+        historyRecorder.recordTransition(expiredAfterReserve, LotStatus.PUBLISHED, LotStatus.RESERVED, "Зарезервовано");
+        historyRecorder.recordTransition(expiredAfterReserve, LotStatus.RESERVED, LotStatus.PUBLISHED, "Резерв знято");
+        historyRecorder.recordTransition(expiredAfterReserve, LotStatus.PUBLISHED, LotStatus.EXPIRED, "Вікно самовивозу минуло");
 
         mockMvc.perform(get("/api/v1/donor-statistics/me").with(TestPrincipals.donor(donor)))
                 .andExpect(status().isOk())

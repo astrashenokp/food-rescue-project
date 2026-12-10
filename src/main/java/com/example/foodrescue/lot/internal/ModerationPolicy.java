@@ -41,18 +41,21 @@ public class ModerationPolicy {
     }
 
     public boolean requiresModeration(UUID donorOrgId) {
-        return cancellationShareExceeded(donorOrgId)
+        long totalLots = lotRepository.countByDonorOrgId(donorOrgId);
+        long cancelledLots = totalLots < MIN_DONOR_LOTS_FOR_MODERATION_CHECK ? 0
+                : lotRepository.countByDonorOrgIdAndStatus(donorOrgId, LotStatus.CANCELLED);
+        return requiresModeration(donorOrgId, totalLots, cancelledLots);
+    }
+
+    public boolean requiresModeration(UUID donorOrgId, long totalLots, long cancelledLots) {
+        return cancellationShareExceeded(totalLots, cancelledLots)
                 || confirmedComplaintsExceeded(donorOrgId)
                 || weightDeviationExceeded(donorOrgId);
     }
 
-    private boolean cancellationShareExceeded(UUID donorOrgId) {
-        long totalLots = lotRepository.countByDonorOrgId(donorOrgId);
-        if (totalLots < MIN_DONOR_LOTS_FOR_MODERATION_CHECK) {
-            return false;
-        }
-        long cancelledLots = lotRepository.countByDonorOrgIdAndStatus(donorOrgId, LotStatus.CANCELLED);
-        return cancelledLots * 100 > totalLots * CANCELLATION_THRESHOLD_PERCENT;
+    private boolean cancellationShareExceeded(long totalLots, long cancelledLots) {
+        return totalLots >= MIN_DONOR_LOTS_FOR_MODERATION_CHECK
+                && cancelledLots * 100 > totalLots * CANCELLATION_THRESHOLD_PERCENT;
     }
 
     private boolean confirmedComplaintsExceeded(UUID donorOrgId) {

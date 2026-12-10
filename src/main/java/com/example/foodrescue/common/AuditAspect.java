@@ -46,8 +46,8 @@ public class AuditAspect {
             throw ex;
         } finally {
             save(new AuditLogEntity(username, auditAction.action(), joinPoint.getSignature().toShortString(),
-                    arguments, cut(String.valueOf(result)), success, errorMessage,
-                    (System.nanoTime() - start) / NANOS_IN_MILLI, startedAt));
+                    arguments, new AuditLogEntity.Outcome(cut(String.valueOf(result)), success, errorMessage,
+                    (System.nanoTime() - start) / NANOS_IN_MILLI), startedAt));
         }
     }
 

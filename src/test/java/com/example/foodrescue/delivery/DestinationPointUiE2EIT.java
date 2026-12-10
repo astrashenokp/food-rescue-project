@@ -34,7 +34,7 @@ class DestinationPointUiE2EIT extends BrowserTestSupport {
         DestinationPointPages points = new DestinationPointPages(page);
 
         points.openCreateForm();
-        points.fillForm(UUID.randomUUID(), name);
+        points.fillForm(name);
         points.submit();
 
         assertThat(points.successMessage()).isVisible();

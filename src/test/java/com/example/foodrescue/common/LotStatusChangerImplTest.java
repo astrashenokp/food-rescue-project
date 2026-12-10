@@ -59,7 +59,7 @@ class LotStatusChangerImplTest {
         statusChanger.transition(lot, LotStatus.PUBLISHED, comment);
 
         assertEquals(LotStatus.PUBLISHED, lot.getStatus());
-        verify(statusHistoryRecorder).record(lot.getId(), LotStatus.DRAFT, LotStatus.PUBLISHED, comment);
+        verify(statusHistoryRecorder).recordTransition(lot.getId(), LotStatus.DRAFT, LotStatus.PUBLISHED, comment);
         verifyNoMoreInteractions(statusHistoryRecorder);
     }
 
@@ -71,7 +71,7 @@ class LotStatusChangerImplTest {
         statusChanger.transition(lot, LotStatus.RESERVED, comment);
 
         assertEquals(LotStatus.RESERVED, lot.getStatus());
-        verify(statusHistoryRecorder).record(lot.getId(), LotStatus.PUBLISHED, LotStatus.RESERVED, comment);
+        verify(statusHistoryRecorder).recordTransition(lot.getId(), LotStatus.PUBLISHED, LotStatus.RESERVED, comment);
         verifyNoMoreInteractions(statusHistoryRecorder);
     }
 
@@ -160,7 +160,7 @@ class LotStatusChangerImplTest {
 
         statusChanger.recordCreation(lot, "Лот створено");
 
-        verify(statusHistoryRecorder).record(lot.getId(), null, LotStatus.DRAFT, "Лот створено");
+        verify(statusHistoryRecorder).recordTransition(lot.getId(), null, LotStatus.DRAFT, "Лот створено");
         ArgumentCaptor<LotStatusChangedEvent> captor = ArgumentCaptor.forClass(LotStatusChangedEvent.class);
         verify(eventPublisher).publishEvent(captor.capture());
         assertNull(captor.getValue().fromStatus());

@@ -63,14 +63,16 @@ class OrganizationServiceImplTest {
     void create_DuplicateTaxId_ThrowsConflictAndDoesNotSave() {
         given(organizationRepository.existsByTaxId("12345678")).willReturn(true);
 
-        assertThrows(DuplicateOrganizationException.class, () -> service.create(request("12345678", null, null)));
+        var testedRequest = request("12345678", null, null);
+        assertThrows(DuplicateOrganizationException.class, () -> service.create(testedRequest));
 
         verify(organizationRepository, never()).save(any());
     }
 
     @Test
     void create_OnlyOneCoordinate_ThrowsBusinessRuleAndDoesNotSave() {
-        assertThrows(BusinessRuleException.class, () -> service.create(request("12345678", 50.45, null)));
+        var testedRequest = request("12345678", 50.45, null);
+        assertThrows(BusinessRuleException.class, () -> service.create(testedRequest));
 
         verify(organizationRepository, never()).save(any());
     }
@@ -81,7 +83,8 @@ class OrganizationServiceImplTest {
         given(organizationRepository.findById(id)).willReturn(Optional.of(existing(id)));
         given(organizationRepository.existsByTaxIdAndIdNot("87654321", id)).willReturn(true);
 
-        assertThrows(DuplicateOrganizationException.class, () -> service.update(id, request("87654321", null, null)));
+        var testedRequest = request("87654321", null, null);
+        assertThrows(DuplicateOrganizationException.class, () -> service.update(id, testedRequest));
     }
 
     @Test
@@ -89,7 +92,8 @@ class OrganizationServiceImplTest {
         UUID id = UUID.randomUUID();
         given(organizationRepository.findById(id)).willReturn(Optional.empty());
 
-        assertThrows(OrganizationNotFoundException.class, () -> service.update(id, request("87654321", null, null)));
+        var testedRequest = request("87654321", null, null);
+        assertThrows(OrganizationNotFoundException.class, () -> service.update(id, testedRequest));
     }
 
     @Test

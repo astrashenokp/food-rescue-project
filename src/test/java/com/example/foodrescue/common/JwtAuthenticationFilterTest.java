@@ -54,7 +54,7 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void validToken_setsAuthentication() throws Exception {
-        AppUser donor = new AppUser(UUID.randomUUID(), "donor1", "hash", AppRole.DONOR);
+        AppUser donor = new AppUser(UUID.randomUUID(), "donor1", "hash", AppRole.DONOR, null);
         given(jwtValidatorService.extractUsername("good")).willReturn("donor1");
         given(userDetailsService.loadUserByUsername("donor1")).willReturn(donor);
         MockHttpServletRequest request = new MockHttpServletRequest();

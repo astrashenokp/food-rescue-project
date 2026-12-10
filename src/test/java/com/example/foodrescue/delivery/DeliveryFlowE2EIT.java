@@ -33,7 +33,7 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
     String coordinatorPassword;
 
     @Test
-    void fullFlow_ShouldReachConfirmedThroughRealHttpAndPersistData() throws Exception {
+    void fullFlow_ShouldReachConfirmedThroughRealHttpAndPersistData() {
         DeliveryTestFixtures.ensureDemoVolunteer(jdbc);
         String donor =
                 login(

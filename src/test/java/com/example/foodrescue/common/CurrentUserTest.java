@@ -23,6 +23,31 @@ class CurrentUserTest {
     }
 
     @Test
+    void hasRole_RequiresAuthenticatedPrincipalWithMatchingRole() {
+        var authorities = AuthorityUtils.createAuthorityList("ROLE_DONOR");
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated("donor", null, authorities));
+
+        assertThat(currentUser.hasRole("DONOR")).isTrue();
+        assertThat(currentUser.hasRole("ADMIN")).isFalse();
+    }
+
+    @Test
+    void hasRole_RejectsUnauthenticatedPrincipalEvenWithAuthority() {
+        var authentication = UsernamePasswordAuthenticationToken.authenticated(
+                "donor", null, AuthorityUtils.createAuthorityList("ROLE_DONOR"));
+        authentication.setAuthenticated(false);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        assertThat(currentUser.hasRole("DONOR")).isFalse();
+    }
+
+    @Test
+    void hasRole_NoAuthentication_ReturnsFalse() {
+        assertThat(currentUser.hasRole("DONOR")).isFalse();
+    }
+
+    @Test
     void profileId_UserWithProfile_ReturnsProfileId() {
         UUID profileId = UUID.randomUUID();
         AppUser user = new AppUser(UUID.randomUUID(), "volunteer1", "hash", AppRole.VOLUNTEER, profileId);
@@ -34,7 +59,7 @@ class CurrentUserTest {
 
     @Test
     void profileId_UserWithoutProfile_ReturnsNull() {
-        AppUser user = new AppUser(UUID.randomUUID(), "admin1", "hash", AppRole.ADMIN);
+        AppUser user = new AppUser(UUID.randomUUID(), "admin1", "hash", AppRole.ADMIN, null);
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
 

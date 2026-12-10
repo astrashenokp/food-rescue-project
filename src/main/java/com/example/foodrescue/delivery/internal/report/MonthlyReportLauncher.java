@@ -3,6 +3,7 @@ package com.example.foodrescue.delivery.internal.report;
 import com.example.foodrescue.common.BusinessRuleException;
 import com.example.foodrescue.common.ConflictException;
 import com.example.foodrescue.delivery.ReportGenerationResponse;
+import com.example.foodrescue.delivery.GenerateReportRequest;
 import com.example.foodrescue.delivery.ReportType;
 import com.example.foodrescue.delivery.internal.report.MonthlyReportBatchConfiguration.ReportScope;
 import java.time.*;
@@ -25,11 +26,11 @@ public class MonthlyReportLauncher {
   private final Clock clock;
 
   public MonthlyReportLauncher(
-      JobOperator operator,
-      JobRepository jobRepository,
-      @Qualifier("monthlyReportJob") Job job,
-      MonthlyReportRepository reports,
-      Clock clock) {
+          JobOperator operator,
+          JobRepository jobRepository,
+          @Qualifier("monthlyReportJob") Job job,
+          MonthlyReportRepository reports,
+          Clock clock) {
     this.operator = operator;
     this.jobRepository = jobRepository;
     this.job = job;
@@ -40,33 +41,33 @@ public class MonthlyReportLauncher {
   public ReportGenerationResponse generate(String period) {
     YearMonth month = validate(period);
     if (reports.existsByPeriodAndOrganizationIdAndReportType(
-        period, ReportScope.GLOBAL, ReportType.ADMIN))
+            period, ReportScope.GLOBAL, ReportType.ADMIN))
       return new ReportGenerationResponse(period, null, "COMPLETED");
     var parameters =
-        new JobParametersBuilder().addString("period", month.toString()).toJobParameters();
+            new JobParametersBuilder().addString("period", month.toString()).toJobParameters();
     try {
       var previous = jobRepository.getLastJobExecution(job.getName(), parameters);
       JobExecution execution =
-          previous != null
-                  && (previous.getStatus() == BatchStatus.FAILED
+              previous != null
+                      && (previous.getStatus() == BatchStatus.FAILED
                       || previous.getStatus() == BatchStatus.STOPPED)
-              ? operator.restart(previous)
-              : operator.start(job, parameters);
+                      ? operator.restart(previous)
+                      : operator.start(job, parameters);
       return new ReportGenerationResponse(period, execution.getId(), execution.getStatus().name());
-    } catch (JobExecutionException ex) {
+    } catch (JobExecutionException _) {
       throw new ConflictException("Звіт уже виконується або не може бути запущений повторно");
     }
   }
 
   public YearMonth validate(String period) {
     try {
-      if (period == null || !period.matches("[0-9]{4}-(0[1-9]|1[0-2])"))
+      if (period == null || !period.matches(GenerateReportRequest.PERIOD_PATTERN))
         throw new IllegalArgumentException();
       YearMonth month = YearMonth.parse(period);
       if (!month.isBefore(YearMonth.now(clock.withZone(ZoneOffset.UTC))))
         throw new IllegalArgumentException();
       return month;
-    } catch (RuntimeException ex) {
+    } catch (RuntimeException _) {
       throw new BusinessRuleException("Період має бути завершеним місяцем у форматі YYYY-MM");
     }
   }

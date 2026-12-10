@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,13 +55,20 @@ class ModerationPolicyTest {
     @CsvSource({"4,4,false", "5,0,false", "5,1,false", "5,2,true", "10,2,false", "10,3,true", "100,20,false",
             "100,21,true"})
     void requiresModeration_ShouldCompareCancelledShareWithTwentyPercentAfterFiveLots(long total, long cancelled,
-                                                                                    boolean expected) {
+                                                                                      boolean expected) {
         when(lotRepository.countByDonorOrgId(donor)).thenReturn(total);
         if (total >= 5) {
             when(lotRepository.countByDonorOrgIdAndStatus(donor, LotStatus.CANCELLED)).thenReturn(cancelled);
         }
 
         assertThat(policy.requiresModeration(donor)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"4,4,false", "5,1,false", "5,2,true", "100,20,false", "100,21,true"})
+    void requiresModeration_WithKnownCounts_DoesNotQueryLots(long total, long cancelled, boolean expected) {
+        assertThat(policy.requiresModeration(donor, total, cancelled)).isEqualTo(expected);
+        verifyNoInteractions(lotRepository);
     }
 
     @ParameterizedTest
