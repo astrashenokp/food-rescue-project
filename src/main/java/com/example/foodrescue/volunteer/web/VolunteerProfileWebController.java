@@ -26,10 +26,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/volunteer/profile")
 @PreAuthorize("hasRole('VOLUNTEER')")
 class VolunteerProfileWebController {
+    private static final String PROFILE_CHANGED = "Профіль щойно змінився. Спробуйте ще раз.";
+
     private static final String VIEW = "volunteer/profile";
     private static final String REDIRECT = "redirect:/volunteer/profile";
 
@@ -59,10 +64,10 @@ class VolunteerProfileWebController {
         if (!errors.hasErrors()) {
             try {
                 volunteers.updateSettings(profile.id(), settings);
-                redirect.addFlashAttribute("successMessage", "Налаштування збережено.");
+                redirect.addFlashAttribute(SUCCESS, "Налаштування збережено.");
                 return REDIRECT;
             } catch (ObjectOptimisticLockingFailureException ex) {
-                errors.reject("conflict", "Профіль щойно змінився. Спробуйте ще раз.");
+                errors.reject("conflict", PROFILE_CHANGED);
             }
         }
         addPageData(model, profile);
@@ -73,11 +78,11 @@ class VolunteerProfileWebController {
     String addPoint(@RequestParam UUID pointId, RedirectAttributes redirect) {
         try {
             volunteers.addPreferredPoint(volunteers.getOwnProfile().id(), pointId);
-            redirect.addFlashAttribute("successMessage", "Пункт додано.");
+            redirect.addFlashAttribute(SUCCESS, "Пункт додано.");
         } catch (BusinessException ex) {
-            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+            redirect.addFlashAttribute(ERROR, ex.getMessage());
         } catch (ObjectOptimisticLockingFailureException ex) {
-            redirect.addFlashAttribute("errorMessage", "Профіль щойно змінився. Спробуйте ще раз.");
+            redirect.addFlashAttribute(ERROR, PROFILE_CHANGED);
         }
         return REDIRECT;
     }
@@ -86,11 +91,11 @@ class VolunteerProfileWebController {
     String removePoint(@PathVariable UUID pointId, RedirectAttributes redirect) {
         try {
             volunteers.removePreferredPoint(volunteers.getOwnProfile().id(), pointId);
-            redirect.addFlashAttribute("successMessage", "Пункт вилучено.");
+            redirect.addFlashAttribute(SUCCESS, "Пункт вилучено.");
         } catch (BusinessException ex) {
-            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+            redirect.addFlashAttribute(ERROR, ex.getMessage());
         } catch (ObjectOptimisticLockingFailureException ex) {
-            redirect.addFlashAttribute("errorMessage", "Профіль щойно змінився. Спробуйте ще раз.");
+            redirect.addFlashAttribute(ERROR, PROFILE_CHANGED);
         }
         return REDIRECT;
     }

@@ -33,14 +33,17 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/lots")
 public class LotWebController {
+    private static final String LOT_REDIRECT = "redirect:/lots/";
+
 
     private static final String FORM_VIEW = "lot/create-form";
     private static final String EDIT_VIEW = "lot/edit-form";
-    private static final String SUCCESS = "successMessage";
-    private static final String ERROR = "errorMessage";
     private static final Set<LotStatus> RECEIVED = Set.of(LotStatus.DELIVERED, LotStatus.CONFIRMED, LotStatus.DISPUTED);
     private static final Set<LotStatus> CANCELLABLE = Set.of(LotStatus.DRAFT, LotStatus.PENDING_MODERATION,
             LotStatus.PUBLISHED);
@@ -91,7 +94,7 @@ public class LotWebController {
         try {
             LotResponse created = lotService.create(toRequest(form, items));
             redirectAttributes.addFlashAttribute(SUCCESS, "Лот створено як чернетку.");
-            return "redirect:/lots/" + created.id();
+            return LOT_REDIRECT + created.id();
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
             bindingResult.reject("business", ex.getMessage());
@@ -137,7 +140,7 @@ public class LotWebController {
         try {
             lotService.update(id, toRequest(form, items));
             redirectAttributes.addFlashAttribute(SUCCESS, "Зміни збережено.");
-            return "redirect:/lots/" + id;
+            return LOT_REDIRECT + id;
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
             bindingResult.reject("business", ex.getMessage());
@@ -175,7 +178,7 @@ public class LotWebController {
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
             redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
-            return "redirect:/lots/" + id;
+            return LOT_REDIRECT + id;
         }
     }
 
@@ -185,7 +188,7 @@ public class LotWebController {
                            RedirectAttributes redirectAttributes) {
         if (description == null || description.trim().length() < 5 || description.length() > 1000) {
             redirectAttributes.addFlashAttribute(ERROR, "Опис скарги має містити від 5 до 1000 символів.");
-            return "redirect:/lots/" + id;
+            return LOT_REDIRECT + id;
         }
         return act(id, redirectAttributes, () -> {
             complaintService.submit(new QualityComplaintRequest(id, description.trim()));
@@ -200,7 +203,7 @@ public class LotWebController {
             WebErrors.rethrowAccessProblem(ex);
             redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
         }
-        return "redirect:/lots/" + id;
+        return LOT_REDIRECT + id;
     }
 
     private List<FoodItemRequest> collectItems(LotForm form, BindingResult bindingResult) {

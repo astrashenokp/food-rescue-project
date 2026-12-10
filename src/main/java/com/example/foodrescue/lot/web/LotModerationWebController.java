@@ -21,6 +21,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.UUID;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/lots")
 @PreAuthorize("hasRole('ADMIN')")
@@ -53,16 +56,16 @@ public class LotModerationWebController {
                          @RequestParam(required = false) String comment,
                          RedirectAttributes redirectAttributes) {
         if (comment != null && comment.length() > MAX_COMMENT) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Коментар має містити до 300 символів.");
+            redirectAttributes.addFlashAttribute(ERROR, "Коментар має містити до 300 символів.");
             return REDIRECT;
         }
         try {
             lotService.approve(id, new ApprovalRequest(approved, blankToNull(comment)));
-            redirectAttributes.addFlashAttribute("successMessage",
+            redirectAttributes.addFlashAttribute(SUCCESS,
                     approved ? "Лот опубліковано." : "Лот повернуто донору як чернетку.");
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
         }
         return REDIRECT;
     }
@@ -73,16 +76,16 @@ public class LotModerationWebController {
                                   @RequestParam(required = false) String comment,
                                   RedirectAttributes redirectAttributes) {
         if (comment != null && comment.length() > MAX_COMMENT) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Коментар має містити до 300 символів.");
+            redirectAttributes.addFlashAttribute(ERROR, "Коментар має містити до 300 символів.");
             return REDIRECT;
         }
         try {
             complaintService.review(complaintId, new ComplaintReviewRequest(confirmed, blankToNull(comment)));
-            redirectAttributes.addFlashAttribute("successMessage",
+            redirectAttributes.addFlashAttribute(SUCCESS,
                     confirmed ? "Скаргу підтверджено." : "Скаргу відхилено.");
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
         }
         return REDIRECT;
     }

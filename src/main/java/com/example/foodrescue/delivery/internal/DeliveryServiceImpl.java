@@ -39,6 +39,10 @@ import org.springframework.validation.annotation.Validated;
 @Service
 @Validated
 public class DeliveryServiceImpl implements DeliveryService {
+    private static final String ROLE_ADMIN = "ADMIN";
+    private static final String ROLE_DONOR = "DONOR";
+    private static final String ROLE_COORDINATOR = "COORDINATOR";
+
 
     private static final Logger log = LoggerFactory.getLogger(DeliveryServiceImpl.class);
 
@@ -89,7 +93,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     @AuditAction(action = "CREATE_DESTINATION_POINT")
     @Transactional
     public DestinationPointResponse createDestinationPoint(DestinationPointRequest request) {
-        access.require(access.hasRole("COORDINATOR") && access.owns(request.organizationId()));
+        access.require(access.hasRole(ROLE_COORDINATOR) && access.owns(request.organizationId()));
         requireVerifiedFund(request.organizationId());
         if (destinationPointRepository.existsByName(request.name())) {
             throw new DuplicateDestinationPointException(request.name());
@@ -111,7 +115,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Transactional(readOnly = true)
     public List<DestinationPointResponse> getDestinationPoints() {
         return destinationPointRepository.findAllWithCategories().stream()
-                .filter(point -> !access.hasRole("COORDINATOR") || access.owns(point.getOrganizationId()))
+                .filter(point -> !access.hasRole(ROLE_COORDINATOR) || access.owns(point.getOrganizationId()))
                 .map(DestinationPointResponse::from)
                 .toList();
     }
@@ -124,7 +128,7 @@ public class DeliveryServiceImpl implements DeliveryService {
                 destinationPointRepository
                         .findByIdWithCategories(id)
                         .orElseThrow(() -> new DestinationPointNotFoundException(id));
-        if (access.hasRole("COORDINATOR")) access.requireFundOwner(point);
+        if (access.hasRole(ROLE_COORDINATOR)) access.requireFundOwner(point);
         return DestinationPointResponse.from(point);
     }
 
@@ -190,13 +194,13 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Transactional(readOnly = true)
     public List<DeliveryResponse> getDeliveries() {
         List<Delivery> deliveries;
-        if (access.hasRole("ADMIN")) {
+        if (access.hasRole(ROLE_ADMIN)) {
             deliveries = deliveryRepository.findAllWithLotAndPoint();
         } else if (access.profileId() == null) {
             deliveries = List.of();
-        } else if (access.hasRole("DONOR")) {
+        } else if (access.hasRole(ROLE_DONOR)) {
             deliveries = deliveryRepository.findAllByDonor(access.profileId());
-        } else if (access.hasRole("COORDINATOR")) {
+        } else if (access.hasRole(ROLE_COORDINATOR)) {
             deliveries = deliveryRepository.findAllByFund(access.profileId());
         } else if (access.hasRole("VOLUNTEER")) {
             deliveries = deliveryRepository.findAllByVolunteerIdWithLotAndPoint(access.profileId());
@@ -222,7 +226,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Transactional
     public DeliveryResponse pickup(UUID lotId, PickupRequest request) {
         FoodLot lot = lotRepository.findById(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
-        access.require(access.hasRole("DONOR") && access.owns(lot.getDonorOrgId()));
+        access.require(access.hasRole(ROLE_DONOR) && access.owns(lot.getDonorOrgId()));
         requireStatus(lot, LotStatus.RESERVED);
         Instant now = Instant.now(clock);
         if (lot.getReservedByVolunteerId() == null
@@ -302,7 +306,7 @@ public class DeliveryServiceImpl implements DeliveryService {
                         .findByLotIdWithLot(lotId)
                         .orElseThrow(() -> new DeliveryNotFoundException(lotId));
         access.require(
-                access.hasRole("COORDINATOR")
+                access.hasRole(ROLE_COORDINATOR)
                         && delivery.getDestinationPoint() != null
                         && access.owns(delivery.getDestinationPoint().getOrganizationId()));
         FoodLot lot = delivery.getLot();
@@ -373,7 +377,7 @@ public class DeliveryServiceImpl implements DeliveryService {
                         .findByLotIdWithLot(lotId)
                         .orElseThrow(() -> new DeliveryNotFoundException(lotId));
         access.require(
-                access.hasRole("COORDINATOR")
+                access.hasRole(ROLE_COORDINATOR)
                         && delivery.getDestinationPoint() != null
                         && access.owns(delivery.getDestinationPoint().getOrganizationId()));
         requireStatus(delivery.getLot(), LotStatus.DELIVERED);

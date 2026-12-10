@@ -17,6 +17,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.UUID;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/reservations")
 @PreAuthorize("hasRole('VOLUNTEER')")
@@ -58,7 +61,7 @@ public class ReservationWebController {
             addPageData(model);
             return RESERVATIONS_VIEW;
         }
-        redirectAttributes.addFlashAttribute("successMessage", "Лот зарезервовано.");
+        redirectAttributes.addFlashAttribute(SUCCESS, "Лот зарезервовано.");
         return "redirect:/reservations";
     }
 
@@ -66,11 +69,11 @@ public class ReservationWebController {
     public String cancel(@PathVariable UUID lotId, RedirectAttributes redirect) {
         try {
             volunteerService.cancelReservation(lotId);
-            redirect.addFlashAttribute("successMessage", "Резерв скасовано.");
+            redirect.addFlashAttribute(SUCCESS, "Резерв скасовано.");
         } catch (BusinessException ex) {
-            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+            redirect.addFlashAttribute(ERROR, ex.getMessage());
         } catch (ObjectOptimisticLockingFailureException ex) {
-            redirect.addFlashAttribute("errorMessage", "Лот щойно змінився. Спробуйте ще раз.");
+            redirect.addFlashAttribute(ERROR, "Лот щойно змінився. Спробуйте ще раз.");
         }
         return "redirect:/reservations";
     }

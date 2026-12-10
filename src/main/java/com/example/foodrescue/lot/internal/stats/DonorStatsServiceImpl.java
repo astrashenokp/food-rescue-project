@@ -2,6 +2,8 @@ package com.example.foodrescue.lot.internal.stats;
 
 import com.example.foodrescue.delivery.DeliveryOutcome;
 import com.example.foodrescue.lot.DonorStatsService;
+import com.example.foodrescue.lot.internal.statistics.DonorStatisticsCache;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +18,7 @@ public class DonorStatsServiceImpl implements DonorStatsService {
         this.donorStatsRepository = donorStatsRepository;
     }
 
+    @CacheEvict(cacheNames = DonorStatisticsCache.NAME, allEntries = true)
     @Override
     @Transactional
     public void recordOutcome(UUID donorOrgId, DeliveryOutcome outcome) {

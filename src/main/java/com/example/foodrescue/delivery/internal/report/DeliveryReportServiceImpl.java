@@ -18,6 +18,10 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class DeliveryReportServiceImpl implements DeliveryReportService {
+    private static final String ROLE_ADMIN = "ADMIN";
+    private static final String ROLE_DONOR = "DONOR";
+    private static final String ROLE_COORDINATOR = "COORDINATOR";
+
   private final MonthlyReportRepository repository;
   private final MonthlyReportLauncher launcher;
   private final ObjectMapper mapper;
@@ -41,13 +45,13 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
   @Transactional(readOnly = true)
   public List<MonthlyReportResponse> findReports(String period) {
     launcher.validate(period);
-    if (access.hasRole("ADMIN"))
+    if (access.hasRole(ROLE_ADMIN))
       return repository.findByPeriodOrderByReportTypeAscOrganizationIdAsc(period).stream()
               .map(this::response)
               .toList();
     access.require(
-            access.profileId() != null && (access.hasRole("DONOR") || access.hasRole("COORDINATOR")));
-    ReportType type = access.hasRole("DONOR") ? ReportType.DONOR : ReportType.FUND;
+            access.profileId() != null && (access.hasRole(ROLE_DONOR) || access.hasRole(ROLE_COORDINATOR)));
+    ReportType type = access.hasRole(ROLE_DONOR) ? ReportType.DONOR : ReportType.FUND;
     return repository
             .findByPeriodAndOrganizationIdAndReportType(period, access.profileId(), type)
             .stream()
@@ -61,16 +65,16 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
     MonthlyReport report =
             repository.findById(id).orElseThrow(() -> new NotFoundException("Звіт не знайдено"));
     access.require(
-            access.hasRole("ADMIN")
+            access.hasRole(ROLE_ADMIN)
                     || access.owns(report.getOrganizationId())
-                    && (access.hasRole("DONOR") && report.getReportType() == ReportType.DONOR
-                    || access.hasRole("COORDINATOR") && report.getReportType() == ReportType.FUND));
+                    && (access.hasRole(ROLE_DONOR) && report.getReportType() == ReportType.DONOR
+                    || access.hasRole(ROLE_COORDINATOR) && report.getReportType() == ReportType.FUND));
     return response(report);
   }
 
   @Override
   public ReportGenerationResponse generate(String period) {
-    access.require(access.hasRole("ADMIN"));
+    access.require(access.hasRole(ROLE_ADMIN));
     return launcher.generate(period);
   }
 
@@ -125,9 +129,9 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
   @Transactional(readOnly = true)
   public FundStatistics fundStatistics() {
     access.require(
-            access.hasRole("COORDINATOR") && access.profileId() != null || access.hasRole("ADMIN"));
+            access.hasRole(ROLE_COORDINATOR) && access.profileId() != null || access.hasRole(ROLE_ADMIN));
     List<Delivery> found =
-            access.hasRole("ADMIN")
+            access.hasRole(ROLE_ADMIN)
                     ? deliveries.findAllWithLotAndPoint()
                     : deliveries.findAllByFund(access.profileId());
     List<Long> times =

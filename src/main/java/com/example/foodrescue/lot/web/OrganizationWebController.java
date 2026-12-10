@@ -21,9 +21,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.UUID;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/organizations")
 public class OrganizationWebController {
+    private static final String ORGANIZATION_REDIRECT = "redirect:/organizations/";
+
 
     private static final String LIST_VIEW = "lot/organizations";
     private static final String DETAILS_VIEW = "lot/organization-details";
@@ -40,7 +45,7 @@ public class OrganizationWebController {
     @PreAuthorize("hasAnyRole('ADMIN', 'DONOR', 'COORDINATOR')")
     public String list(Model model) {
         if (!currentUser.hasRole("ADMIN")) {
-            return "redirect:/organizations/" + organizationService.getOwn().id();
+            return ORGANIZATION_REDIRECT + organizationService.getOwn().id();
         }
         fillList(model);
         model.addAttribute("form", new OrganizationRequest(null, OrganizationType.DONOR, null, null, null, null,
@@ -58,8 +63,8 @@ public class OrganizationWebController {
         }
         try {
             OrganizationResponse created = organizationService.create(form);
-            redirectAttributes.addFlashAttribute("successMessage", "Організацію створено. Верифікуйте її перед публікацією лотів.");
-            return "redirect:/organizations/" + created.id();
+            redirectAttributes.addFlashAttribute(SUCCESS, "Організацію створено. Верифікуйте її перед публікацією лотів.");
+            return ORGANIZATION_REDIRECT + created.id();
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
             bindingResult.reject("business", ex.getMessage());
@@ -89,8 +94,8 @@ public class OrganizationWebController {
         }
         try {
             organizationService.update(id, form);
-            redirectAttributes.addFlashAttribute("successMessage", "Дані організації збережено.");
-            return "redirect:/organizations/" + id;
+            redirectAttributes.addFlashAttribute(SUCCESS, "Дані організації збережено.");
+            return ORGANIZATION_REDIRECT + id;
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
             bindingResult.reject("business", ex.getMessage());
@@ -103,13 +108,13 @@ public class OrganizationWebController {
     public String verify(@PathVariable UUID id, @RequestParam boolean verified, RedirectAttributes redirectAttributes) {
         try {
             organizationService.setVerified(id, verified);
-            redirectAttributes.addFlashAttribute("successMessage",
+            redirectAttributes.addFlashAttribute(SUCCESS,
                     verified ? "Організацію верифіковано." : "Верифікацію знято.");
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
         }
-        return "redirect:/organizations/" + id;
+        return ORGANIZATION_REDIRECT + id;
     }
 
     private String detailsAfterError(UUID id, Model model) {

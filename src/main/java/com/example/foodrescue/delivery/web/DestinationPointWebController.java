@@ -17,13 +17,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/destination-points")
 @PreAuthorize("hasRole('COORDINATOR')")
 public class DestinationPointWebController {
     private static final String EDITING = "editing";
     private static final String FORM_VIEW = "delivery/create-form";
-    private static final String SUCCESS_MESSAGE = "successMessage";
+    private static final String SUCCESS_MESSAGE = SUCCESS;
     private static final String REDIRECT_LIST = "redirect:/destination-points";
 
     private final DeliveryService deliveryService;
@@ -141,7 +144,7 @@ public class DestinationPointWebController {
         } catch (com.example.foodrescue.common.ForbiddenActionException ex) {
             throw ex;
         } catch (BusinessException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
         }
         return REDIRECT_LIST;
     }

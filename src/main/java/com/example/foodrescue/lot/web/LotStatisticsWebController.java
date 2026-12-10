@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.UUID;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
+
 @Controller
 @RequestMapping("/lots/statistics")
 @PreAuthorize("hasAnyRole('DONOR', 'ADMIN')")
@@ -41,7 +43,7 @@ public class LotStatisticsWebController {
             model.addAttribute("statistics", statistics);
         } catch (BusinessException ex) {
             WebErrors.rethrowAccessProblem(ex);
-            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute(ERROR, ex.getMessage());
         }
         return "lot/statistics";
     }
@@ -55,7 +57,7 @@ public class LotStatisticsWebController {
             model.addAttribute("donorOrgId", id);
             return statisticsService.getFor(id);
         } catch (IllegalArgumentException ex) {
-            model.addAttribute("errorMessage", "Некоректний ідентифікатор донора.");
+            model.addAttribute(ERROR, "Некоректний ідентифікатор донора.");
             return null;
         }
     }

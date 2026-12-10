@@ -71,7 +71,7 @@ public class GlobalExceptionHandler {
             case NOT_FOUND -> "not-found";
             case CONFLICT -> "conflict";
             case FORBIDDEN -> "forbidden";
-            case UNPROCESSABLE_ENTITY -> "business-rule";
+            case UNPROCESSABLE_CONTENT -> "business-rule";
             default -> "business-rule";
         };
     }
@@ -81,7 +81,7 @@ public class GlobalExceptionHandler {
             case NOT_FOUND -> "Не знайдено";
             case CONFLICT -> "Конфлікт стану";
             case FORBIDDEN -> "Дію заборонено";
-            case UNPROCESSABLE_ENTITY -> "Порушено бізнес-правило";
+            case UNPROCESSABLE_CONTENT -> "Порушено бізнес-правило";
             default -> "Порушено бізнес-правило";
         };
     }

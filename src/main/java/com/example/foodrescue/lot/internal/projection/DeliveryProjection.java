@@ -2,6 +2,8 @@ package com.example.foodrescue.lot.internal.projection;
 
 import com.example.foodrescue.common.DeliveryMetricsEvent;
 import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.lot.internal.statistics.DonorStatisticsCache;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ public class DeliveryProjection {
         this.weightAccuracyRepository = weightAccuracyRepository;
     }
 
+    @CacheEvict(cacheNames = DonorStatisticsCache.NAME, allEntries = true)
     @Transactional
     public void apply(DeliveryMetricsEvent event) {
         if (event.status() == LotStatus.PICKED_UP) {
