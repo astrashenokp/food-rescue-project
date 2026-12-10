@@ -25,7 +25,7 @@ public class StatusHistoryRecorderImpl implements StatusHistoryRecorder {
     }
 
     @Override
-    public void record(UUID lotId, LotStatus from, LotStatus to, String comment) {
+    public void recordTransition(UUID lotId, LotStatus from, LotStatus to, String comment) {
         LotStatusHistory entry = new LotStatusHistory(lotId, from, to, Instant.now(clock), comment);
         entry.setChangedByUserId(currentUser.userId());
         historyRepository.save(entry);

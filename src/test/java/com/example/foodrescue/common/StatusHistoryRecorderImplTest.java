@@ -46,7 +46,7 @@ class StatusHistoryRecorderImplTest {
     void record_savesHistoryEntryWithTimeFromClock() {
         UUID lotId = UUID.randomUUID();
 
-        recorder.record(lotId, LotStatus.DRAFT, LotStatus.PUBLISHED, "Опубліковано");
+        recorder.recordTransition(lotId, LotStatus.DRAFT, LotStatus.PUBLISHED, "Опубліковано");
 
         ArgumentCaptor<LotStatusHistory> captor = ArgumentCaptor.forClass(LotStatusHistory.class);
         verify(historyRepository).save(captor.capture());
@@ -64,7 +64,7 @@ class StatusHistoryRecorderImplTest {
         UUID author = UUID.randomUUID();
         given(currentUser.userId()).willReturn(author);
 
-        recorder.record(UUID.randomUUID(), LotStatus.DRAFT, LotStatus.PUBLISHED, "Опубліковано");
+        recorder.recordTransition(UUID.randomUUID(), LotStatus.DRAFT, LotStatus.PUBLISHED, "Опубліковано");
 
         ArgumentCaptor<LotStatusHistory> captor = ArgumentCaptor.forClass(LotStatusHistory.class);
         verify(historyRepository).save(captor.capture());
@@ -73,7 +73,7 @@ class StatusHistoryRecorderImplTest {
 
     @Test
     void record_withoutAuthenticatedUser_savesNullAuthor() {
-        recorder.record(UUID.randomUUID(), LotStatus.PUBLISHED, LotStatus.EXPIRED, "Вікно минуло");
+        recorder.recordTransition(UUID.randomUUID(), LotStatus.PUBLISHED, LotStatus.EXPIRED, "Вікно минуло");
 
         ArgumentCaptor<LotStatusHistory> captor = ArgumentCaptor.forClass(LotStatusHistory.class);
         verify(historyRepository).save(captor.capture());
