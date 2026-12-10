@@ -3,19 +3,19 @@
   "values": [
     {
       "key": "donorPassword",
-      "value": "donorpass1",
+      "value": "",
       "type": "default",
       "enabled": true
     },
     {
       "key": "volunteerPassword",
-      "value": "volunteerpass1",
+      "value": "",
       "type": "default",
       "enabled": true
     },
     {
       "key": "coordinatorPassword",
-      "value": "coordinatorpass1",
+      "value": "",
       "type": "default",
       "enabled": true
     },
