@@ -11,8 +11,11 @@
     <a class="brand" th:href="@{/lots}">Food Rescue</a>
     <a sec:authorize="isAuthenticated()" th:href="@{/lots}">Лоти</a>
     <a sec:authorize="hasRole('VOLUNTEER')" th:href="@{/reservations}">Резервування</a>
+    <a sec:authorize="hasRole('VOLUNTEER')" th:href="@{/volunteer/profile}">Мій профіль</a>
     <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/destination-points}">Пункти призначення</a>
-    <a sec:authorize="hasAnyRole('VOLUNTEER', 'COORDINATOR')" th:href="@{/deliveries}">Доставки</a>
+    <a sec:authorize="hasAnyRole('DONOR', 'VOLUNTEER', 'COORDINATOR', 'ADMIN')" th:href="@{/deliveries}">Доставки</a>
+    <a sec:authorize="hasRole('ADMIN')" th:href="@{/lots/moderation}">Модерація</a>
+    <a sec:authorize="hasAnyRole('ADMIN', 'DONOR', 'COORDINATOR')" th:href="@{/deliveries/reports}">Звіти</a>
     <span sec:authorize="isAuthenticated()" class="nav-user">
         <span sec:authentication="name">user</span>
         <form th:action="@{/logout}" method="post" class="inline">

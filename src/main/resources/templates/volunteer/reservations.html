@@ -5,36 +5,56 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
     <div th:if="${successMessage}" class="alert alert-success" role="alert" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
     <h1>Резервування</h1>
-    <table>
-        <thead>
-        <tr><th>#</th><th>Назва</th><th>Категорія</th><th>Вага, кг</th><th>Адреса</th><th>Резерв до</th></tr>
-        </thead>
-        <tbody>
-        <tr th:if="${#lists.isEmpty(reservations)}"><td colspan="6">Резервувань немає</td></tr>
-        <tr th:each="lot, stat : ${reservations}">
-            <td th:text="${stat.count}">1</td>
-            <td th:text="${lot.title}">Назва</td>
-            <td th:text="${lot.category}">BAKERY</td>
-            <td th:text="${lot.totalWeightKg}">5</td>
-            <td th:text="${lot.pickupAddress}">Адреса</td>
-            <td th:text="${#temporals.format(lot.reservedUntil, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">01.01.2030 10:00</td>
-        </tr>
-        </tbody>
-    </table>
+    <h2>Мої активні резерви</h2>
+    <p th:if="${#lists.isEmpty(reservations)}">Активних резервів немає.</p>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(reservations)}">
+        <table>
+            <thead>
+            <tr><th>Лот</th><th>Самовивіз</th><th>Резерв до (UTC)</th><th>Дії</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="lot : ${reservations}">
+                <td>
+                    <strong th:text="${lot.title}">Назва</strong><br>
+                    <span th:text="|${lot.category} · ${lot.totalWeightKg} кг|"></span>
+                </td>
+                <td th:text="${lot.pickupAddress}">Адреса</td>
+                <td>
+                    <time th:if="${lot.reservedUntil != null}" th:datetime="${lot.reservedUntil}"
+                          th:text="${#temporals.format(lot.reservedUntil, 'dd.MM.yyyy HH:mm', 'UTC')}"></time>
+                    <div th:if="${lot.reservedUntil != null}" class="reservation-timer"
+                         th:attr="data-reserved-until=${lot.reservedUntil}"></div>
+                    <span th:if="${lot.reservedUntil == null}">Без дедлайну</span>
+                </td>
+                <td>
+                    <a th:href="@{/deliveries/{id}(id=${lot.id})}">Доставка</a>
+                    <form class="inline" th:action="@{/reservations/{id}/cancel(id=${lot.id})}" method="post">
+                        <button class="btn btn-secondary" type="submit">Скасувати резерв</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 
-    <h2>Зарезервувати лот</h2>
+    <h2>Доступні лоти</h2>
+    <p th:if="${#lists.isEmpty(lots)}">Зараз доступних лотів немає. Зону пошуку та статус акаунта можна переглянути у
+        <a th:href="@{/volunteer/profile}">профілі</a>.</p>
     <form th:action="@{/reservations}" th:object="${form}" method="post">
         <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
         <label for="lotId">Лот</label>
         <select id="lotId" th:field="*{lotId}">
             <option value="">Оберіть</option>
-            <option th:each="lot : ${lots}" th:value="${lot.id}" th:text="${lot.title + ' (' + lot.category + ', ' + lot.totalWeightKg + ' кг)'}">Хліб</option>
+            <option th:each="entry : ${lots}" th:with="lot=${entry.lot}" th:value="${lot.id}"
+                    th:text="|${lot.title} · ${lot.category} · ${lot.totalWeightKg} кг · до ${#temporals.format(lot.pickupTo, 'dd.MM HH:mm', 'UTC')} UTC${entry.distanceKm == null ? '' : ' · ' + #numbers.formatDecimal(entry.distanceKm, 1, 1) + ' км'}|">Хліб</option>
         </select>
         <div class="error" role="alert" th:if="${#fields.hasErrors('lotId')}" th:errors="*{lotId}">Помилка</div>
 
-        <button type="submit" class="btn btn-success">Зарезервувати</button>
+        <button type="submit" class="btn btn-primary" th:disabled="${#lists.isEmpty(lots)}">Зарезервувати</button>
     </form>
 </main>
+<script th:src="@{/js/reservation-timers.js}" defer></script>
 </body>
 </html>
