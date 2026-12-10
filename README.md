@@ -8,10 +8,23 @@ Food Rescue — REST API платформи, що допомагає не вик
 
 Потрібні Java 25 і Maven Wrapper (лежить у репозиторії).
 
+1. Один раз скопіюйте `.env.example` у `.env` і підставте свої значення: `JWT_SECRET` (не коротший за 32 байти) і паролі `DEMO_PASSWORD_*` демо-акаунтів. Без цих змінних застосунок не стартує. Файл `.env` є в `.gitignore`.
+2. Запустіть застосунок із кореня проєкту (звідси читається `.env`):
+
 ```
-./mvnw test                  # усі тести, серед них ModulesTest (verify() меж модулів)
-./mvnw spring-boot:run       # запуск застосунку на http://localhost:8080
+./mvnw test                  # усі тести, серед них ModulesTest (verify() меж модулів); потрібен запущений Docker
+./mvnw spring-boot:run       # запуск застосунку на http://localhost:8080 (у PowerShell: .\mvnw.cmd spring-boot:run)
 ```
+
+3. Відкрийте http://localhost:8080 і увійдіть як `donor1`, `volunteer1`, `coordinator1` або `admin1` з паролем зі свого `.env`. Swagger UI: http://localhost:8080/swagger-ui/index.html.
+
+Тимчасовий доступ ззовні для демонстрації (без Docker): один раз встановіть ngrok (у Windows `winget install ngrok.ngrok`, потім `ngrok update`) і додайте токен свого акаунта (`ngrok config add-authtoken <токен>`), а застосунок запустіть так, щоб він враховував заголовки проксі (інакше перенаправлення за тунелем підуть на `http://`):
+
+```
+./mvnw spring-boot:run "-Dspring-boot.run.arguments=--server.forward-headers-strategy=native"
+```
+
+У другому вікні виконайте `ngrok http 8080`. Публічна HTTPS-адреса з'явиться в рядку `Forwarding` і працює, поки відкриті обидва вікна. Запуск у Docker описано в розділі 14.
 
 При старті застосунок сам створює в базі демо-лоти й демо-волонтера з фіксованими id (див. `DemoData` і `VolunteerDemoData`). База в пам'яті: після перезапуску вона порожня, демо-дані створюються заново.
 
