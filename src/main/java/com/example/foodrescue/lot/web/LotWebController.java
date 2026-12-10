@@ -12,7 +12,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -27,6 +27,7 @@ public class LotWebController {
     private static final String LOT_REDIRECT = "redirect:/lots/";
     private static final String FORM_VIEW = "lot/create-form";
     private static final String EDIT_VIEW = "lot/edit-form";
+    private static final ZoneId KYIV = ZoneId.of("Europe/Kyiv");
     private static final Set<LotStatus> RECEIVED = Set.of(LotStatus.DELIVERED, LotStatus.CONFIRMED, LotStatus.DISPUTED);
 
     private final LotService lotService;
@@ -226,8 +227,8 @@ public class LotWebController {
                 form.getTotalWeightKg(),
                 form.getStorageCondition(),
                 form.getPickupAddress(),
-                form.getPickupFrom().toInstant(ZoneOffset.UTC),
-                form.getPickupTo().toInstant(ZoneOffset.UTC),
+                form.getPickupFrom().atZone(KYIV).toInstant(),
+                form.getPickupTo().atZone(KYIV).toInstant(),
                 form.getPickupLatitude(),
                 form.getPickupLongitude());
     }
@@ -241,8 +242,8 @@ public class LotWebController {
         form.setPickupAddress(lot.pickupAddress());
         form.setPickupLatitude(lot.pickupLatitude());
         form.setPickupLongitude(lot.pickupLongitude());
-        form.setPickupFrom(lot.pickupFrom().atOffset(ZoneOffset.UTC).toLocalDateTime());
-        form.setPickupTo(lot.pickupTo().atOffset(ZoneOffset.UTC).toLocalDateTime());
+        form.setPickupFrom(lot.pickupFrom().atZone(KYIV).toLocalDateTime());
+        form.setPickupTo(lot.pickupTo().atZone(KYIV).toLocalDateTime());
         List<LotItemForm> rows = new ArrayList<>();
         for (FoodItemResponse item : lot.items()) {
             LotItemForm row = new LotItemForm();

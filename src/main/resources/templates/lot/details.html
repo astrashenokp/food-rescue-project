@@ -11,7 +11,7 @@
     <p>Загальна вага: <span th:text="${lot.totalWeightKg}">5</span> кг</p>
     <p>Адреса самовивозу: <span th:text="${lot.pickupAddress}">адреса</span>
         <span th:if="${lot.pickupLatitude != null}" th:text="'(' + ${lot.pickupLatitude} + ', ' + ${lot.pickupLongitude} + ')'">(0, 0)</span></p>
-    <p>Вікно самовивозу: <span th:text="${lot.pickupFrom}">з</span> — <span th:text="${lot.pickupTo}">до</span></p>
+    <p>Вікно самовивозу (за Києвом): <span th:text="${#temporals.format(lot.pickupFrom, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">з</span> — <span th:text="${#temporals.format(lot.pickupTo, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">до</span></p>
 
     <h2>Позиції</h2>
     <table>
