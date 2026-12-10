@@ -166,7 +166,7 @@ class DeliveryFlowIntegrationTest {
                                 .with(user(users.loadUserByUsername("volunteer1")))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"destinationPointId\":\"" + point + "\"}"))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.status").value(422));
         assertThat(statusOf(id)).isEqualTo("PICKED_UP");
         assertThat(
@@ -225,7 +225,7 @@ class DeliveryFlowIntegrationTest {
                                 .with(user(DeliveryPrincipal.coordinator()))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"confirmationCode\":\"" + wrongCode + "\",\"receivedWeightKg\":5}"))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.status").value(422));
         assertThat(statusOf(id)).isEqualTo("DELIVERED");
         assertThat(

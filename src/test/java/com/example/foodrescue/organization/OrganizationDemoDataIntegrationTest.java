@@ -3,6 +3,7 @@ package com.example.foodrescue.organization;
 import com.example.foodrescue.IntegrationTest;
 import com.example.foodrescue.TestProfiles;
 import com.example.foodrescue.common.OrganizationAccess;
+import com.example.foodrescue.organization.internal.OrganizationDemoData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
@@ -46,7 +47,7 @@ class OrganizationDemoDataIntegrationTest {
         ApplicationArguments arguments = new DefaultApplicationArguments();
 
         for (ApplicationRunner runner : runners) {
-            if (runner.getClass().getSimpleName().equals("OrganizationDemoData")) {
+            if (runner instanceof OrganizationDemoData) {
                 runner.run(arguments);
             }
         }

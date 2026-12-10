@@ -107,7 +107,7 @@ class LotCrudIntegrationTest {
 
         mockMvc.perform(post(LOTS).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8).content(body))
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.status").value(422));
 
         assertThat(countLots()).isEqualTo(before);
