@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
+import static com.example.foodrescue.notification.internal.Notification.LOT_REFERENCE_SEPARATOR;
 import static com.example.foodrescue.notification.internal.NotificationResponse.Type.DELIVERY_STATUS_CHANGED;
 import static com.example.foodrescue.notification.internal.NotificationResponse.Type.LOT_STATUS_CHANGED;
 
@@ -37,18 +38,16 @@ class NotificationListener {
                     ? "Резерв знято" : describe(LotStatus.PUBLISHED);
             default -> describe(event.toStatus());
         };
-        String payload = description + " · лот " + event.lotId();
-        send(event.eventId(), event.donorOrgId(), UserDirectory.Role.DONOR, LOT_STATUS_CHANGED, payload);
-        send(event.eventId(), event.volunteerId(), UserDirectory.Role.VOLUNTEER, LOT_STATUS_CHANGED, payload);
+        send(event.eventId(), event.donorOrgId(), UserDirectory.Role.DONOR, LOT_STATUS_CHANGED, description, event.lotId());
+        send(event.eventId(), event.volunteerId(), UserDirectory.Role.VOLUNTEER, LOT_STATUS_CHANGED, description, event.lotId());
     }
 
     @ApplicationModuleListener
     void on(DeliveryMetricsEvent event) {
         switch (event.status()) {
             case DELIVERED, CONFIRMED, DISPUTED, FAILED -> {
-                String payload = describe(event.status()) + " · лот " + event.lotId();
                 send(event.eventId(), event.recipientOrgId(), UserDirectory.Role.COORDINATOR,
-                        DELIVERY_STATUS_CHANGED, payload);
+                        DELIVERY_STATUS_CHANGED, describe(event.status()), event.lotId());
             }
             default -> {
                 // Other lot statuses do not require a recipient notification.
@@ -57,10 +56,11 @@ class NotificationListener {
     }
 
     private void send(UUID eventId, UUID profileId, UserDirectory.Role role,
-                      NotificationResponse.Type type, String payload) {
+                      NotificationResponse.Type type, String description, UUID lotId) {
+        String payload = lotId == null ? description : description + LOT_REFERENCE_SEPARATOR + lotId;
         for (UUID userId : users.findEnabledUserIds(profileId, role)) {
             try {
-                service.store(eventId, userId, type, payload);
+                service.store(eventId, userId, type, payload, lotId);
             } catch (DataIntegrityViolationException ex) {
                 if (!notifications.existsByEventIdAndUserIdAndType(eventId, userId, type)) {
                     throw ex;

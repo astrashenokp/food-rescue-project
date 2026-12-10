@@ -25,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -37,6 +38,9 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -101,6 +105,17 @@ class VolunteerFinalizationIntegrationTest {
         mvc.perform(post("/api/v1/lots/{id}/reservation", lot.getId()).with(user(volunteer)))
                 .andExpect(status().isCreated());
         assertThat(lots.findById(lot.getId()).orElseThrow().getReservedUntil()).isEqualTo(lot.getPickupTo());
+        awaitEventDelivery();
+        assertThat(jdbc.sql("select lot_id from notifications where user_id = ?")
+                .param(volunteer.getId()).query(UUID.class).single()).isEqualTo(lot.getId());
+        mvc.perform(get("/api/v1/notifications").with(user(volunteer)))
+                .andExpect(jsonPath("$[0].lotId").value(lot.getId().toString()));
+        mvc.perform(get("/notifications").with(user(volunteer)))
+                .andExpect(status().isOk())
+                .andExpect(notificationLink("/deliveries/", lot.getId()));
+        mvc.perform(get("/notifications").with(user(donor)))
+                .andExpect(status().isOk())
+                .andExpect(notificationLink("/lots/", lot.getId()));
 
         mvc.perform(get("/reservations").with(user(volunteer)))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString(lot.getTitle())));
@@ -116,6 +131,60 @@ class VolunteerFinalizationIntegrationTest {
                 .andExpect(redirectedUrl("/reservations"));
         assertThat(lots.findById(lot.getId()).orElseThrow().getStatus()).isEqualTo(LotStatus.PUBLISHED);
         assertThat(incidentCount("volunteer_incidents")).isZero();
+        awaitEventDelivery();
+        mvc.perform(get("/notifications").with(user(volunteer)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("href=\"/deliveries/" + lot.getId() + "\""))))
+                .andExpect(content().string(containsString("Резерв знято · лот " + lot.getId())));
+    }
+
+    @Test
+    void coordinatorNotificationLinksToDeliveryAtOwnFund() throws Exception {
+        AppUser fundCoordinator = users.findByUsername("coordinator1").orElseThrow();
+        UUID point = jdbc.sql("select id from destination_points where organization_id = ?")
+                .param(fundCoordinator.getProfileId()).query(UUID.class).single();
+        UUID lotId = readyLot().getId();
+
+        mvc.perform(post("/api/v1/lots/{id}/reservation", lotId).with(user(volunteer)))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/lots/{id}/pickup", lotId).with(user(donor))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"actualWeightKg\":5}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/lots/{id}/delivery", lotId).with(user(volunteer))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"destinationPointId\":\"" + point + "\"}"))
+                .andExpect(status().isOk());
+        awaitEventDelivery();
+
+        mvc.perform(get("/notifications").with(user(fundCoordinator)))
+                .andExpect(status().isOk())
+                .andExpect(notificationLink("/deliveries/", lotId));
+        mvc.perform(get("/notifications").with(user(coordinator)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("href=\"/deliveries/" + lotId + "\""))));
+    }
+
+    @Test
+    void legacyNotificationCanLinkAndNotificationWithoutLotCanBeRead() throws Exception {
+        UUID lotId = readyLot().getId();
+        UUID legacy = insertNotificationWithoutStoredLotId(donor.getId(), "Лот зарезервовано · лот " + lotId);
+        UUID general = insertNotificationWithoutStoredLotId(donor.getId(), "Сповіщення для акаунта");
+        UUID malformed = insertNotificationWithoutStoredLotId(donor.getId(), "Загальне оновлення · лот " + lotId + " (архів)");
+
+        mvc.perform(get("/api/v1/notifications").with(user(donor)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '%s')].lotId", legacy).value(org.hamcrest.Matchers.contains(lotId.toString())))
+                .andExpect(jsonPath("$[?(@.id == '%s')].lotId", general).isEmpty())
+                .andExpect(jsonPath("$[?(@.id == '%s')].lotId", malformed).isEmpty());
+        mvc.perform(get("/notifications").with(user(donor)))
+                .andExpect(status().isOk())
+                .andExpect(notificationLink("/lots/", lotId))
+                .andExpect(content().string(containsString("Загальне оновлення · лот " + lotId + " (архів)")))
+                .andExpect(content().string(containsString("Сповіщення для акаунта")));
+        mvc.perform(post("/notifications/{id}/read", general).with(user(donor)).with(csrf()).param("unread", "true"))
+                .andExpect(redirectedUrl("/notifications?unread=true"));
+        mvc.perform(get("/notifications").with(user(donor)).param("unread", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Сповіщення для акаунта"))));
     }
 
     @Test
@@ -380,6 +449,21 @@ class VolunteerFinalizationIntegrationTest {
         start.await();
         return mvc.perform(post("/api/v1/lots/{id}/reservation", lot.getId()).with(user(actor)))
                 .andReturn().getResponse().getStatus();
+    }
+
+    private UUID insertNotificationWithoutStoredLotId(UUID userId, String payload) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                insert into notifications (id, user_id, type, payload, is_read, created_at, event_id)
+                values (?, ?, 'LOT_STATUS_CHANGED', ?, false, ?, ?)
+                """)
+                .params(id, userId, payload, clock.instant().atOffset(ZoneOffset.UTC), UUID.randomUUID())
+                .update();
+        return id;
+    }
+
+    private static ResultMatcher notificationLink(String path, UUID lotId) {
+        return content().string(matchesPattern("(?s).*href=\"" + path + lotId + "\"\\s*>" + lotId + "</a>.*"));
     }
 
     private AppUser volunteer() {

@@ -42,9 +42,9 @@ public class NotificationService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void store(UUID eventId, UUID userId, NotificationResponse.Type type, String payload) {
+    public void store(UUID eventId, UUID userId, NotificationResponse.Type type, String payload, UUID lotId) {
         if (!notifications.existsByEventIdAndUserIdAndType(eventId, userId, type)) {
-            notifications.save(new Notification(userId, type, payload, clock.instant(), eventId));
+            notifications.save(new Notification(userId, type, payload, clock.instant(), eventId, lotId));
         }
     }
 

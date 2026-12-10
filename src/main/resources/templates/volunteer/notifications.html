@@ -12,10 +12,13 @@
     <p th:if="${#lists.isEmpty(notifications)}"
        th:text="${unread ? 'Непрочитаних сповіщень немає.' : 'Сповіщень поки немає.'}"></p>
     <ul class="action-list" th:unless="${#lists.isEmpty(notifications)}">
-        <li th:each="notice : ${notifications}">
+        <li th:each="notice : ${notifications}" th:with="link=${links[notice.id]}">
             <div>
                 <strong th:unless="${notice.read}">Непрочитане</strong>
-                <p th:text="${notice.payload}"></p>
+                <p th:if="${link == null}" th:text="${notice.payload}"></p>
+                <p th:if="${link != null}">
+                    <span th:text="${link.prefix}"></span><a th:href="@{${link.href}}" th:text="${link.label}"></a>
+                </p>
                 <time th:datetime="${notice.createdAt}"
                       th:text="|${#temporals.format(notice.createdAt, 'dd.MM.yyyy HH:mm', 'UTC')} UTC|"></time>
             </div>
