@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -65,7 +66,7 @@ class DeliveryServiceImplTest {
     @Mock private DestinationPointRepository destinationPointRepository;
     @Mock private DeliveryRepository deliveryRepository;
     @Mock private ApplicationEventPublisher eventPublisher;
-    @Mock private CurrentUser currentUser;
+    @Spy private CurrentUser currentUser = new CurrentUser();
 
     @Mock
     private org.springframework.beans.factory.ObjectProvider<

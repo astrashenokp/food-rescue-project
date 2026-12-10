@@ -12,11 +12,4 @@ public final class SensitiveDataMasker {
         }
         return email.charAt(0) + "***" + email.substring(at);
     }
-
-    public static String maskCode(String code) {
-        if (code.length() <= 1) {
-            return "*".repeat(code.length());
-        }
-        return "*".repeat(code.length() - 1) + code.charAt(code.length() - 1);
-    }
 }

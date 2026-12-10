@@ -30,7 +30,7 @@ class JpaUserDetailsServiceTest {
 
     @Test
     void existingUser_isReturnedWithRoleAuthority() {
-        AppUser admin = new AppUser(UUID.randomUUID(), "admin1", "hash", AppRole.ADMIN);
+        AppUser admin = new AppUser(UUID.randomUUID(), "admin1", "hash", AppRole.ADMIN, null);
         given(userRepository.findByUsername("admin1")).willReturn(Optional.of(admin));
 
         UserDetails result = service.loadUserByUsername("admin1");

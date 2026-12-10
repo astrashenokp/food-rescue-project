@@ -77,28 +77,8 @@ public class AuditLogEntity {
         return action;
     }
 
-    public String getMethodName() {
-        return methodName;
-    }
-
-    public String getArguments() {
-        return arguments;
-    }
-
     public String getResult() {
         return result;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public long getDurationMs() {
-        return durationMs;
     }
 
     public Instant getCreatedAt() {

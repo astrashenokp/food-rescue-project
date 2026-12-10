@@ -10,24 +10,29 @@ import java.util.UUID;
 public class CurrentUser {
 
     public boolean hasRole(String role) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getAuthorities().stream()
+        Authentication authentication = authentication();
+        return authentication != null && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_" + role));
     }
 
     public UUID userId() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof ProfileOwner owner) {
-            return owner.getUserId();
-        }
-        return null;
+        ProfileOwner owner = profileOwner();
+        return owner == null ? null : owner.getUserId();
     }
 
     public UUID profileId() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof ProfileOwner owner) {
-            return owner.getProfileId();
-        }
-        return null;
+        ProfileOwner owner = profileOwner();
+        return owner == null ? null : owner.getProfileId();
+    }
+
+    private Authentication authentication() {
+        return SecurityContextHolder.getContext().getAuthentication();
+    }
+
+    private ProfileOwner profileOwner() {
+        Authentication authentication = authentication();
+        return authentication != null && authentication.getPrincipal() instanceof ProfileOwner owner
+                ? owner : null;
     }
 }
