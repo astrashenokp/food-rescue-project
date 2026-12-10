@@ -214,7 +214,7 @@ public class VolunteerProfile {
         int total = completedDeliveries + noShows;
         double successPercentage = (total == 0) ? 100.0 : (double) completedDeliveries / total * 100;
         double score = successPercentage - 2.0 * latePickups - 10.0 * noShows;
-        double existingScore = Math.round(Math.clamp(score, 0, 100));
+        double existingScore = (double) Math.round(Math.clamp(score, 0, 100));
         double transitAdjustment = getOnTimeTransitCount() - 5.0 * getLateTransitCount()
                 - 5.0 * getFailedTransitCount();
         return (int) Math.clamp(existingScore + transitAdjustment, 0, 100);

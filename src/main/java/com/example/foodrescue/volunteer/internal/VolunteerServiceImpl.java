@@ -93,7 +93,9 @@ public class VolunteerServiceImpl implements VolunteerService {
         profile.setTransportType(request.transportType());
         profile.setActivityZone(request.activityZone());
         VolunteerResponse response = VolunteerResponse.from(volunteerRepository.save(profile));
-        log.info("Зареєстровано волонтера {} з email {}", response.id(), SensitiveDataMasker.maskEmail(request.email()));
+        if (log.isInfoEnabled()) {
+            log.info("Зареєстровано волонтера {} з email {}", response.id(), SensitiveDataMasker.maskEmail(request.email()));
+        }
         return response;
     }
 
@@ -228,7 +230,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     public int releaseOverdueReservations() {
         Instant now = Instant.now(clock);
         List<FoodLot> overdue = lotRepository.findByStatusAndReservedUntilBefore(
-                LotStatus.RESERVED, now).stream()
+                        LotStatus.RESERVED, now).stream()
                 .sorted(Comparator.comparing(FoodLot::getReservedByVolunteerId,
                         Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();

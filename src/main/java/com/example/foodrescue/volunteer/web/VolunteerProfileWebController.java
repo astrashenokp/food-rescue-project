@@ -66,7 +66,7 @@ class VolunteerProfileWebController {
                 volunteers.updateSettings(profile.id(), settings);
                 redirect.addFlashAttribute(SUCCESS, "Налаштування збережено.");
                 return REDIRECT;
-            } catch (ObjectOptimisticLockingFailureException ex) {
+            } catch (ObjectOptimisticLockingFailureException _) {
                 errors.reject("conflict", PROFILE_CHANGED);
             }
         }
@@ -81,7 +81,7 @@ class VolunteerProfileWebController {
             redirect.addFlashAttribute(SUCCESS, "Пункт додано.");
         } catch (BusinessException ex) {
             redirect.addFlashAttribute(ERROR, ex.getMessage());
-        } catch (ObjectOptimisticLockingFailureException ex) {
+        } catch (ObjectOptimisticLockingFailureException _) {
             redirect.addFlashAttribute(ERROR, PROFILE_CHANGED);
         }
         return REDIRECT;
@@ -94,7 +94,7 @@ class VolunteerProfileWebController {
             redirect.addFlashAttribute(SUCCESS, "Пункт вилучено.");
         } catch (BusinessException ex) {
             redirect.addFlashAttribute(ERROR, ex.getMessage());
-        } catch (ObjectOptimisticLockingFailureException ex) {
+        } catch (ObjectOptimisticLockingFailureException _) {
             redirect.addFlashAttribute(ERROR, PROFILE_CHANGED);
         }
         return REDIRECT;

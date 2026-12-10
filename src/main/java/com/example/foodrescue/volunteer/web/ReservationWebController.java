@@ -54,7 +54,7 @@ public class ReservationWebController {
             volunteerService.reserve(form.lotId());
         } catch (BusinessException ex) {
             bindingResult.reject("business", ex.getMessage());
-        } catch (ObjectOptimisticLockingFailureException ex) {
+        } catch (ObjectOptimisticLockingFailureException _) {
             bindingResult.reject("conflict", "Лот щойно змінився. Оновіть вибір і спробуйте ще раз.");
         }
         if (bindingResult.hasErrors()) {
@@ -72,7 +72,7 @@ public class ReservationWebController {
             redirect.addFlashAttribute(SUCCESS, "Резерв скасовано.");
         } catch (BusinessException ex) {
             redirect.addFlashAttribute(ERROR, ex.getMessage());
-        } catch (ObjectOptimisticLockingFailureException ex) {
+        } catch (ObjectOptimisticLockingFailureException _) {
             redirect.addFlashAttribute(ERROR, "Лот щойно змінився. Спробуйте ще раз.");
         }
         return "redirect:/reservations";
