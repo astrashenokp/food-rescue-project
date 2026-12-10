@@ -98,6 +98,14 @@ public class QualityComplaint {
         return status;
     }
 
+    public UUID getCreatedByUserId() {
+        return createdByUserId;
+    }
+
+    public UUID getReviewedByUserId() {
+        return reviewedByUserId;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
