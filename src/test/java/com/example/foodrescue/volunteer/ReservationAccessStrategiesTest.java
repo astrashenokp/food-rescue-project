@@ -2,15 +2,19 @@ package com.example.foodrescue.volunteer;
 
 import com.example.foodrescue.common.FoodCategory;
 import com.example.foodrescue.common.FoodLot;
+import com.example.foodrescue.volunteer.internal.strategy.ReservationAccessStrategy;
 import com.example.foodrescue.volunteer.internal.strategy.RestrictedAccess;
 import com.example.foodrescue.volunteer.internal.strategy.StandardAccess;
 import com.example.foodrescue.volunteer.internal.strategy.TrustedAccess;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import java.time.temporal.ChronoUnit;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -107,5 +111,38 @@ class ReservationAccessStrategiesTest {
     void restricted_bakeryBigLotAfterEarlyWindow_allows() {
         FoodLot bigBakery = lot(FoodCategory.BAKERY, BigDecimal.valueOf(25), NOW.minus(15, ChronoUnit.MINUTES));
         assertTrue(new RestrictedAccess().canReserve(bigBakery, NOW));
+    }
+
+    static Stream<ReservationAccessStrategy> nonTrustedStrategies() {
+        return Stream.of(new StandardAccess(), new RestrictedAccess());
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonTrustedStrategies")
+    void nonTrusted_allowsLotJustBelowWeightThreshold(ReservationAccessStrategy strategy) {
+        FoodLot smallLot = lot(FoodCategory.BAKERY, new BigDecimal("19.99"), NOW);
+        assertTrue(strategy.canReserve(smallLot, NOW));
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonTrustedStrategies")
+    void nonTrusted_deniesExactWeightBeforeWindowEnds(ReservationAccessStrategy strategy) {
+        FoodLot bigLot = lot(FoodCategory.BAKERY, BigDecimal.valueOf(20),
+                NOW.minus(10, ChronoUnit.MINUTES).plusNanos(1));
+        assertFalse(strategy.canReserve(bigLot, NOW));
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonTrustedStrategies")
+    void nonTrusted_allowsExactWeightAtWindowEnd(ReservationAccessStrategy strategy) {
+        FoodLot bigLot = lot(FoodCategory.BAKERY, BigDecimal.valueOf(20), NOW.minus(10, ChronoUnit.MINUTES));
+        assertTrue(strategy.canReserve(bigLot, NOW));
+    }
+
+    @ParameterizedTest
+    @MethodSource("nonTrustedStrategies")
+    void nonTrusted_doesNotApplyEarlyWindowWithoutPublicationTime(ReservationAccessStrategy strategy) {
+        FoodLot bigLot = lot(FoodCategory.BAKERY, BigDecimal.valueOf(20), null);
+        assertTrue(strategy.canReserve(bigLot, NOW));
     }
 }

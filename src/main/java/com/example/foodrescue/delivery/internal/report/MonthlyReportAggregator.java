@@ -1,6 +1,10 @@
 package com.example.foodrescue.delivery.internal.report;
 
-import com.example.foodrescue.common.*;
+import com.example.foodrescue.common.FoodLot;
+import com.example.foodrescue.common.LotStatus;
+import com.example.foodrescue.common.LotStatusHistory;
+import com.example.foodrescue.common.StatusHistoryRecorder;
+import com.example.foodrescue.common.TransitTiming;
 import com.example.foodrescue.delivery.CriticalVolunteer;
 import com.example.foodrescue.delivery.MonthlyReportData;
 import com.example.foodrescue.delivery.ReportDeliveryLine;
@@ -36,7 +40,7 @@ public class MonthlyReportAggregator {
           org.springframework.jdbc.core.simple.JdbcClient jdbc,
           ObjectMapper mapper,
           Clock clock,
-          @Value("${foodrescue.scheduling.transit-timeout:6h}") Duration transitTimeout) {
+          @Value("${foodrescue.scheduling.transit-timeout}") Duration transitTimeout) {
     this.source = source;
     this.history = history;
     this.reports = reports;
@@ -89,9 +93,7 @@ public class MonthlyReportAggregator {
                     .filter(
                             l ->
                                     l.transitSeconds() != null
-                                            && Duration.between(l.pickedUpAt(), l.deliveredAt())
-                                            .compareTo(transitTimeout)
-                                            <= 0)
+                                            && !TransitTiming.isLate(l.pickedUpAt(), l.deliveredAt(), transitTimeout))
                     .count();
     long transitCount = lines.stream().filter(l -> l.transitSeconds() != null).count();
     long late = transitCount - onTime;

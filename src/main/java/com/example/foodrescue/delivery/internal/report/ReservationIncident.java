@@ -7,11 +7,11 @@ import java.util.UUID;
 
 @Entity
 @Table(
-    name = "delivery_reservation_incidents",
-    uniqueConstraints =
+        name = "delivery_reservation_incidents",
+        uniqueConstraints =
         @UniqueConstraint(
-            name = "uk_delivery_incident_fact",
-            columnNames = {"lot_id", "volunteer_id", "reserved_until"}))
+                name = "uk_delivery_incident_fact",
+                columnNames = {"lot_id", "volunteer_id", "reserved_until"}))
 public class ReservationIncident {
   @Id private UUID eventId;
 
@@ -41,7 +41,4 @@ public class ReservationIncident {
     return volunteerId;
   }
 
-  public Instant getOccurredAt() {
-    return occurredAt;
-  }
 }

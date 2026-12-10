@@ -82,10 +82,6 @@ public class VolunteerProfile {
         return id;
     }
 
-    public Long getVersion() {
-        return version;
-    }
-
     public String getFullName() {
         return fullName;
     }
@@ -130,16 +126,8 @@ public class VolunteerProfile {
         return completedDeliveries;
     }
 
-    public void setCompletedDeliveries(int completedDeliveries) {
-        this.completedDeliveries = completedDeliveries;
-    }
-
     public int getLatePickups() {
         return latePickups;
-    }
-
-    public void setLatePickups(int latePickups) {
-        this.latePickups = latePickups;
     }
 
     public int getNoShows() {
