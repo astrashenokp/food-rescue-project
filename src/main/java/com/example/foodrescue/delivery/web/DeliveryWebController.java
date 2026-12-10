@@ -21,12 +21,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/deliveries")
 public class DeliveryWebController {
     private static final String DETAILS_VIEW = "delivery/details";
     private static final String BUSINESS_ERROR = "business";
-    private static final String SUCCESS_MESSAGE = "successMessage";
+    private static final String SUCCESS_MESSAGE = SUCCESS;
     private static final String REDIRECT_DELIVERIES = "redirect:/deliveries/";
 
     private final DeliveryService deliveryService;

@@ -5,7 +5,7 @@
 
 ## 1. Що зроблено
 
-Підключено `spring-boot-starter-actuator`. Через веб відкрито лише два службові ендпоінти: `health` (перевірка здоров'я, публічна) і `loggers` (перегляд і зміна рівня логування, лише для адміністратора). Решта ендпоінтів Actuator не виставлена: за замовчуванням через веб відкрито тільки `health`, а все інше потрібно явно перелічувати, і ми перелічили лише те, що потрібно для завдання. Доступ до бізнес-API й сторінок цією зміною не змінено.
+Підключено `spring-boot-starter-actuator`. Через веб відкрито чотири службові ендпоінти: `health` (перевірка здоров'я, публічна), `info` (відомості про застосунок і середовище), `metrics` (метрики Micrometer, зокрема лічильник `foodrescue.lot.status.changes`) і `loggers` (перегляд і зміна рівня логування); останні три лише для адміністратора. Решта ендпоінтів Actuator не виставлена: за замовчуванням через веб відкрито тільки `health`, а все інше потрібно явно перелічувати, і ми перелічили лише те, що потрібно для завдання. Доступ до бізнес-API й сторінок цією зміною не змінено.
 
 ## 2. Конфігурація безпеки
 
@@ -40,13 +40,19 @@ public SecurityFilterChain actuatorFilterChain(HttpSecurity http) throws Excepti
 Рядки `application.properties`:
 
 ```properties
-management.endpoints.web.exposure.include=health,loggers
+management.endpoints.web.exposure.include=health,info,metrics,loggers
+management.info.env.enabled=true
+management.info.java.enabled=true
+management.info.os.enabled=true
+management.metrics.tags.application=${spring.application.name}
+info.app.name=Food Rescue
+info.app.version=@project.version@
 management.endpoint.health.show-components=when-authorized
 management.endpoint.health.show-details=when-authorized
 management.endpoint.health.roles=ADMIN
 ```
 
-`include` виставляє лише `health` і `loggers`. Параметри `show-components` і `show-details` зі значенням `when-authorized` показують технічні деталі здоров'я лише авторизованому користувачеві, а `roles=ADMIN` каже, що це роль `ADMIN`. Доступ до самих адрес визначає ланцюг безпеки, а не ці параметри.
+`include` виставляє `health`, `info`, `metrics` і `loggers`. Параметри `show-components` і `show-details` зі значенням `when-authorized` показують технічні деталі здоров'я лише авторизованому користувачеві, а `roles=ADMIN` каже, що це роль `ADMIN`. Доступ до самих адрес визначає ланцюг безпеки, а не ці параметри.
 
 Хто що бачить (перевірено запитами розділу 3 та тестами розділу 5):
 

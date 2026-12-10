@@ -14,9 +14,13 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
+
 @Controller
 @RequestMapping("/deliveries")
 public class ReportWebController {
+    private static final String PERIOD = "period";
+
     private final DeliveryReportService service;
     private final Clock clock;
 
@@ -32,7 +36,7 @@ public class ReportWebController {
             period = YearMonth.now(clock.withZone(ZoneOffset.UTC)).minusMonths(1).toString();
         if (!model.containsAttribute("generationForm"))
             model.addAttribute("generationForm", new GenerateReportRequest(period));
-        model.addAttribute("period", period);
+        model.addAttribute(PERIOD, period);
         model.addAttribute("reports", service.findReports(period));
         return "delivery/reports";
     }
@@ -60,17 +64,17 @@ public class ReportWebController {
         if (!errors.hasErrors()) {
             try {
                 var result = service.generate(form.period());
-                redirect.addFlashAttribute("successMessage", "Batch: " + result.status());
+                redirect.addFlashAttribute(SUCCESS, "Batch: " + result.status());
             } catch (BusinessException ex) {
                 errors.reject("business", ex.getMessage());
             }
         }
         if (errors.hasErrors()) {
-            model.addAttribute("period", form.period());
+            model.addAttribute(PERIOD, form.period());
             model.addAttribute("reports", java.util.List.of());
             return "delivery/reports";
         }
-        redirect.addAttribute("period", form.period());
+        redirect.addAttribute(PERIOD, form.period());
         return "redirect:/deliveries/reports";
     }
 
