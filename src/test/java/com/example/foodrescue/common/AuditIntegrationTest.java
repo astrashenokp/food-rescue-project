@@ -42,8 +42,8 @@ class AuditIntegrationTest {
         List<Map<String, Object>> rows = AuditTestSupport.auditRows(jdbc, CREATE_LOT);
         assertThat(rows).hasSize(1);
         Map<String, Object> row = rows.getFirst();
-        assertThat(row.get("username")).isEqualTo("donor1");
-        assertThat(row.get("success")).isEqualTo(true);
+        assertThat(row).containsEntry("username", "donor1");
+        assertThat(row).containsEntry("success", true);
         assertThat((String) row.get("method_name")).contains("create");
         assertThat((String) row.get("arguments")).contains(TITLE);
         assertThat((String) row.get("result")).contains(TITLE);
@@ -56,7 +56,8 @@ class AuditIntegrationTest {
         UUID id = lotService.create(AuditTestSupport.lotRequest(TITLE)).id();
         lotService.publish(id);
 
-        assertThatThrownBy(() -> lotService.update(id, AuditTestSupport.lotRequest("Інша назва")))
+        var testedRequest = AuditTestSupport.lotRequest("Інша назва");
+        assertThatThrownBy(() -> lotService.update(id, testedRequest))
                 .isInstanceOf(ConflictException.class);
 
         List<Map<String, Object>> rows = AuditTestSupport.auditRows(jdbc, UPDATE_LOT);
