@@ -32,6 +32,7 @@
             <button type="submit" class="btn btn-success">Опублікувати</button>
         </form>
         <form th:if="${canCancel}" th:action="@{/lots/{id}/cancellation(id=${lot.id})}" method="post" class="inline">
+            <input th:if="${lot.status.name() == 'RESERVED'}" type="text" name="reason" aria-label="Причина скасування" placeholder="Причина скасування" maxlength="250" required/>
             <button type="submit" class="btn btn-secondary">Скасувати лот</button>
         </form>
         <form th:if="${canDelete}" th:action="@{/lots/{id}/deletion(id=${lot.id})}" method="post" class="inline">

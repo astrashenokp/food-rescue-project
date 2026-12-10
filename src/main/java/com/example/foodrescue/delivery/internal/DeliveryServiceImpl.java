@@ -29,12 +29,11 @@ public class DeliveryServiceImpl implements DeliveryService {
     private static final String ROLE_ADMIN = "ADMIN";
     private static final String ROLE_DONOR = "DONOR";
     private static final String ROLE_COORDINATOR = "COORDINATOR";
-
+    private static final String ROLE_VOLUNTEER = "VOLUNTEER";
 
     private static final Logger log = LoggerFactory.getLogger(DeliveryServiceImpl.class);
 
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
-    private static final int MAX_CONFIRMATION_ATTEMPTS = 5;
     private static final SecureRandom CODE_RANDOM = new SecureRandom();
 
     private final LotRepository lotRepository;
@@ -189,7 +188,7 @@ public class DeliveryServiceImpl implements DeliveryService {
             deliveries = deliveryRepository.findAllByDonor(access.profileId());
         } else if (access.hasRole(ROLE_COORDINATOR)) {
             deliveries = deliveryRepository.findAllByFund(access.profileId());
-        } else if (access.hasRole("VOLUNTEER")) {
+        } else if (access.hasRole(ROLE_VOLUNTEER)) {
             deliveries = deliveryRepository.findAllByVolunteerIdWithLotAndPoint(access.profileId());
         } else {
             throw new ForbiddenActionException("Немає доступу до доставок");
@@ -225,7 +224,10 @@ public class DeliveryServiceImpl implements DeliveryService {
                 || !now.isBefore(lot.getPickupTo())) {
             throw new ConflictException("Передача дозволена лише у вікні самовивозу з чинним резервом");
         }
-        boolean latePickup = false;
+        if (lot.hasExpiredItemsAt(now)) {
+            throw new BusinessRuleException("Строк придатності продуктів минув");
+        }
+        boolean latePickup = lot.getPickupTargetAt() != null && now.isAfter(lot.getPickupTargetAt());
 
         statusChanger.transition(lot, LotStatus.PICKED_UP, "Лот передано волонтеру");
 
@@ -253,9 +255,16 @@ public class DeliveryServiceImpl implements DeliveryService {
                 deliveryRepository
                         .findByLotIdWithLot(lotId)
                         .orElseThrow(() -> new DeliveryNotFoundException(lotId));
-        access.require(access.hasRole("VOLUNTEER") && access.owns(delivery.getVolunteerId()));
+        access.require(access.hasRole(ROLE_VOLUNTEER) && access.owns(delivery.getVolunteerId()));
         FoodLot lot = delivery.getLot();
         requireStatus(lot, LotStatus.PICKED_UP);
+        Instant now = Instant.now(clock);
+        if (TransitTiming.isLate(delivery.getPickedUpAt(), now, transitTimeout)) {
+            throw new ConflictException("Термін доставки минув");
+        }
+        if (lot.hasExpiredItemsAt(now)) {
+            throw new BusinessRuleException("Строк придатності продуктів минув");
+        }
 
         DestinationPoint point =
                 destinationPointRepository
@@ -270,7 +279,7 @@ public class DeliveryServiceImpl implements DeliveryService {
         statusChanger.transition(lot, LotStatus.DELIVERED, "Доставлено до пункту призначення");
 
         delivery.setDestinationPoint(point);
-        delivery.setDeliveredAt(Instant.now(clock));
+        delivery.setDeliveredAt(now);
         delivery.setConfirmationCode(generateConfirmationCode());
 
         deliveryRepository.save(delivery);
@@ -299,14 +308,14 @@ public class DeliveryServiceImpl implements DeliveryService {
         FoodLot lot = delivery.getLot();
         requireStatus(lot, LotStatus.DELIVERED);
 
-        if (delivery.getFailedConfirmationAttempts() >= MAX_CONFIRMATION_ATTEMPTS) {
+        if (delivery.isConfirmationLocked()) {
             throw new ConfirmationAttemptsExceededException();
         }
         if (!request.confirmationCode().equals(delivery.getConfirmationCode())) {
             delivery.registerFailedConfirmationAttempt();
             deliveryRepository.save(delivery);
             log.warn("Невірний код підтвердження для лота {}", lotId);
-            if (delivery.getFailedConfirmationAttempts() >= MAX_CONFIRMATION_ATTEMPTS) {
+            if (delivery.isConfirmationLocked()) {
                 throw new ConfirmationAttemptsExceededException();
             }
             throw new InvalidConfirmationCodeException();
@@ -363,15 +372,31 @@ public class DeliveryServiceImpl implements DeliveryService {
                 deliveryRepository
                         .findByLotIdWithLot(lotId)
                         .orElseThrow(() -> new DeliveryNotFoundException(lotId));
-        access.require(
-                access.hasRole(ROLE_COORDINATOR)
-                        && delivery.getDestinationPoint() != null
-                        && access.owns(delivery.getDestinationPoint().getOrganizationId()));
+        access.require(access.hasRole(ROLE_VOLUNTEER) && access.owns(delivery.getVolunteerId()));
         requireStatus(delivery.getLot(), LotStatus.DELIVERED);
-        if (delivery.getFailedConfirmationAttempts() >= MAX_CONFIRMATION_ATTEMPTS) {
+        if (delivery.isConfirmationLocked()) {
             throw new ConfirmationAttemptsExceededException();
         }
         return new ConfirmationCodeResponse(delivery.getConfirmationCode());
+    }
+
+    @Override
+    @AuditAction(action = "RESET_CONFIRMATION_CODE")
+    @Transactional
+    public void resetConfirmationCode(UUID lotId) {
+        access.require(access.hasRole(ROLE_ADMIN));
+        Delivery delivery = deliveryRepository.findByLotIdWithLot(lotId)
+                .orElseThrow(() -> new DeliveryNotFoundException(lotId));
+        requireStatus(delivery.getLot(), LotStatus.DELIVERED);
+        if (!delivery.isConfirmationLocked()) {
+            throw new ConflictException("Код не заблоковано");
+        }
+        String replacement;
+        do {
+            replacement = generateConfirmationCode();
+        } while (replacement.equals(delivery.getConfirmationCode()));
+        delivery.resetConfirmationCode(replacement);
+        deliveryRepository.save(delivery);
     }
 
     @Override

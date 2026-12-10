@@ -40,7 +40,8 @@
                     <form th:if="${lot.status.name() == 'DRAFT'}" th:action="@{/lots/{id}/publication(id=${lot.id})}" method="post" class="inline">
                         <button type="submit" class="btn btn-success">Опублікувати</button>
                     </form>
-                    <form th:if="${lot.status.name() == 'DRAFT' or lot.status.name() == 'PENDING_MODERATION' or lot.status.name() == 'PUBLISHED'}" th:action="@{/lots/{id}/cancellation(id=${lot.id})}" method="post" class="inline">
+                    <form th:if="${lot.status.canTransitionTo(T(com.example.foodrescue.common.LotStatus).CANCELLED)}" th:action="@{/lots/{id}/cancellation(id=${lot.id})}" method="post" class="inline">
+                        <input th:if="${lot.status.name() == 'RESERVED'}" type="text" name="reason" aria-label="Причина скасування" placeholder="Причина скасування" maxlength="250" required/>
                         <button type="submit" class="btn btn-secondary">Скасувати</button>
                     </form>
                     <a th:if="${lot.status.name() == 'RESERVED'}" th:href="@{/deliveries/{id}(id=${lot.id})}">До видачі</a>

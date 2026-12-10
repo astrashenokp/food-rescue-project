@@ -27,7 +27,8 @@ public record VolunteerResponse(
         Instant suspendedUntil,
         int onTimeTransitCount,
         int lateTransitCount,
-        int failedTransitCount
+        int failedTransitCount,
+        int disputedDeliveries
 ) {
 
     public static VolunteerResponse from(VolunteerProfile profile) {
@@ -50,6 +51,6 @@ public record VolunteerResponse(
                 profile.getNoShows(),
                 points, profile.getCenterLatitude(), profile.getCenterLongitude(), profile.getRadiusKm(),
                 profile.getTier(), profile.getSuspendedUntil(), profile.getOnTimeTransitCount(),
-                profile.getLateTransitCount(), profile.getFailedTransitCount());
+                profile.getLateTransitCount(), profile.getFailedTransitCount(), profile.getDisputedDeliveries());
     }
 }

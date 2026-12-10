@@ -28,8 +28,6 @@ public class LotWebController {
     private static final String FORM_VIEW = "lot/create-form";
     private static final String EDIT_VIEW = "lot/edit-form";
     private static final Set<LotStatus> RECEIVED = Set.of(LotStatus.DELIVERED, LotStatus.CONFIRMED, LotStatus.DISPUTED);
-    private static final Set<LotStatus> CANCELLABLE = Set.of(LotStatus.DRAFT, LotStatus.PENDING_MODERATION,
-            LotStatus.PUBLISHED);
 
     private final LotService lotService;
     private final QualityComplaintService complaintService;
@@ -97,7 +95,7 @@ public class LotWebController {
         model.addAttribute("canEdit", owner && lot.status() == LotStatus.DRAFT);
         model.addAttribute("canPublish", owner && lot.status() == LotStatus.DRAFT);
         model.addAttribute("canDelete", owner && lot.status() == LotStatus.DRAFT);
-        model.addAttribute("canCancel", owner && CANCELLABLE.contains(lot.status()));
+        model.addAttribute("canCancel", owner && lot.status().canTransitionTo(LotStatus.CANCELLED));
         model.addAttribute("canOpenDelivery", owner && lot.status() == LotStatus.RESERVED);
         model.addAttribute("canComplain", currentUser.hasRole("COORDINATOR") && RECEIVED.contains(lot.status()));
         return "lot/details";
@@ -146,9 +144,10 @@ public class LotWebController {
 
     @PostMapping("/{id}/cancellation")
     @PreAuthorize("hasRole('DONOR')")
-    public String cancel(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
+    public String cancel(@PathVariable UUID id, @RequestParam(required = false) String reason,
+                         RedirectAttributes redirectAttributes) {
         return act(id, redirectAttributes, () -> {
-            lotService.cancel(id);
+            lotService.cancel(id, reason);
             return "Лот скасовано.";
         });
     }

@@ -48,6 +48,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (organizationRepository.existsByTaxIdAndIdNot(request.taxId(), id)) {
             throw new DuplicateOrganizationException(request.taxId());
         }
+        if (organization.getType() != request.type() || !organization.getTaxId().equals(request.taxId())) {
+            organization.setVerified(false);
+        }
         organization.update(request.name(), request.type(), request.taxId(), request.contactPhone(), toAddress(request));
         return toResponse(organizationRepository.save(organization));
     }

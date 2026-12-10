@@ -64,7 +64,7 @@ public class DonorStatisticsCalculator {
                 complaintRepository.countByDonorOrgIdAndStatus(donorOrgId, ComplaintStatus.CONFIRMED),
                 weightAccuracyRepository.countByDonorOrgId(donorOrgId),
                 averageDeviation(donorOrgId),
-                moderationPolicy.requiresModeration(donorOrgId, totalLots, cancelledLots));
+                moderationPolicy.requiresModeration(donorOrgId));
     }
 
     private boolean wasReserved(FoodLot lot) {

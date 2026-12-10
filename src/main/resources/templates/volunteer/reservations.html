@@ -27,6 +27,9 @@
                     <div th:if="${lot.reservedUntil != null}" class="reservation-timer"
                          th:attr="data-reserved-until=${lot.reservedUntil}"></div>
                     <span th:if="${lot.reservedUntil == null}">Без дедлайну</span>
+                    <div th:if="${lot.pickupTargetAt != null}">Бажано забрати до
+                        <time th:text="${#temporals.format(lot.pickupTargetAt, 'dd.MM.yyyy HH:mm', 'UTC')}"></time>
+                    </div>
                 </td>
                 <td>
                     <a th:href="@{/deliveries/{id}(id=${lot.id})}">Доставка</a>

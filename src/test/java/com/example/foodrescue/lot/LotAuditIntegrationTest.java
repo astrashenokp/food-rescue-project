@@ -82,7 +82,7 @@ class LotAuditIntegrationTest {
     void cancel_ShouldWriteSuccessRecord() {
         UUID id = saveLot(LotStatus.DRAFT);
 
-        lotService.cancel(id);
+        lotService.cancel(id, null);
 
         Map<String, Object> row = singleRow(CANCEL_LOT);
         assertSucceeded(row, DONOR);
@@ -115,13 +115,13 @@ class LotAuditIntegrationTest {
 
     @Test
     @AsDonorA
-    void cancel_ReservedLot_ShouldWriteFailedRecordAndKeepStatus() {
-        UUID id = saveLot(LotStatus.RESERVED);
+    void cancel_PickedUpLot_ShouldWriteFailedRecordAndKeepStatus() {
+        UUID id = saveLot(LotStatus.PICKED_UP);
 
-        assertThatThrownBy(() -> lotService.cancel(id)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> lotService.cancel(id, null)).isInstanceOf(ConflictException.class);
 
         assertFailed(singleRow(CANCEL_LOT), DONOR, "InvalidLotStateException");
-        assertThat(statusOf(id)).isEqualTo("RESERVED");
+        assertThat(statusOf(id)).isEqualTo("PICKED_UP");
     }
 
     @Test

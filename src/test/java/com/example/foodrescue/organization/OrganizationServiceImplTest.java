@@ -115,4 +115,15 @@ class OrganizationServiceImplTest {
         return new Organization(id, "Пекарня", OrganizationType.DONOR, "12345678", "+380441112233",
                 new Address("Київ", "вул. Хлібна", "2", null, null));
     }
+    @Test
+    void update_changedTaxIdRequiresNewVerification() {
+        UUID id = UUID.randomUUID();
+        Organization organization = existing(id);
+        organization.setVerified(true);
+        given(organizationRepository.findById(id)).willReturn(Optional.of(organization));
+        given(organizationRepository.save(organization)).willReturn(organization);
+        OrganizationResponse response = service.update(id, request("87654321", null, null));
+        assertFalse(response.verified());
+    }
+
 }

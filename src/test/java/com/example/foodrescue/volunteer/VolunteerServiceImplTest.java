@@ -61,6 +61,9 @@ class VolunteerServiceImplTest {
     @Mock
     private VolunteerIncidents incidents;
 
+    @Mock
+    private OrganizationAccess organizationAccess;
+
     private VolunteerServiceImpl service;
 
     @BeforeEach
@@ -73,7 +76,8 @@ class VolunteerServiceImplTest {
                 List.of(new TrustedAccess(), new StandardAccess(), new RestrictedAccess()),
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 currentUser,
-                incidents);
+                incidents, organizationAccess);
+        org.mockito.Mockito.lenient().when(organizationAccess.isVerifiedDonor(any())).thenReturn(true);
     }
 
     private void asVolunteer(UUID profileId) {
@@ -261,7 +265,7 @@ class VolunteerServiceImplTest {
         VolunteerProfile v = trustedVolunteer();
         given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(v));
         given(lotRepository.existsByReservedByVolunteerIdAndStatusIn(
-                VOLUNTEER_ID, EnumSet.of(LotStatus.RESERVED, LotStatus.PICKED_UP))).willReturn(true);
+                VOLUNTEER_ID, EnumSet.of(LotStatus.RESERVED, LotStatus.PICKED_UP, LotStatus.DELIVERED))).willReturn(true);
 
         assertThrows(VolunteerHasActiveLotsException.class, () -> service.delete(VOLUNTEER_ID));
 
@@ -288,8 +292,10 @@ class VolunteerServiceImplTest {
 
         assertEquals(VOLUNTEER_ID, lot.getReservedByVolunteerId());
         assertEquals(NOW.plus(30, ChronoUnit.MINUTES), lot.getReservedUntil());
+        assertEquals(NOW.plus(15, ChronoUnit.MINUTES), lot.getPickupTargetAt());
         verify(statusChanger).transition(lot, LotStatus.RESERVED, "Зарезервовано");
         verify(lotRepository).findById(LOT_ID);
+        verify(lotRepository).existsByReservedByVolunteerIdAndStatusIn(VOLUNTEER_ID, EnumSet.of(LotStatus.RESERVED));
         verify(lotRepository).saveAndFlush(lot);
         verify(volunteerRepository).findForUpdate(VOLUNTEER_ID);
         verifyNoMoreInteractions(lotRepository, volunteerRepository, statusChanger);
@@ -499,17 +505,17 @@ class VolunteerServiceImplTest {
         service.recordOutcome(VOLUNTEER_ID, DeliveryOutcome.CONFIRMED, false);
 
         verify(volunteerRepository).incrementCompleted(VOLUNTEER_ID);
-        verify(volunteerRepository, never()).incrementNoShows(any());
+        verify(volunteerRepository, never()).incrementDisputed(any());
         verify(volunteerRepository, never()).incrementLatePickups(any());
     }
 
     @Test
-    void recordOutcome_disputed_callsIncrementNoShows() {
+    void recordOutcome_disputed_callsIncrementDisputed() {
         given(volunteerRepository.existsById(VOLUNTEER_ID)).willReturn(true);
 
         service.recordOutcome(VOLUNTEER_ID, DeliveryOutcome.DISPUTED, false);
 
-        verify(volunteerRepository).incrementNoShows(VOLUNTEER_ID);
+        verify(volunteerRepository).incrementDisputed(VOLUNTEER_ID);
         verify(volunteerRepository, never()).incrementCompleted(any());
         verify(volunteerRepository, never()).incrementLatePickups(any());
     }
@@ -532,7 +538,7 @@ class VolunteerServiceImplTest {
                 () -> service.recordOutcome(VOLUNTEER_ID, DeliveryOutcome.CONFIRMED, false));
 
         verify(volunteerRepository, never()).incrementCompleted(any());
-        verify(volunteerRepository, never()).incrementNoShows(any());
+        verify(volunteerRepository, never()).incrementDisputed(any());
     }
 
     @Test
@@ -651,4 +657,32 @@ class VolunteerServiceImplTest {
         assertEquals(1, result.size());
         assertEquals(VOLUNTEER_ID, result.get(0).reservedByVolunteerId());
     }
+    @Test
+    void reserve_secondActiveReservationIsDenied() {
+        asVolunteer(VOLUNTEER_ID);
+        FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.ONE, NOW);
+        given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(trustedVolunteer()));
+        given(lotRepository.existsByReservedByVolunteerIdAndStatusIn(VOLUNTEER_ID, EnumSet.of(LotStatus.RESERVED)))
+                .willReturn(true);
+        assertThrows(ReservationDeniedException.class, () -> service.reserve(LOT_ID));
+        verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void reserve_unverifiedDonorIsDenied() {
+        asVolunteer(VOLUNTEER_ID);
+        FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.ONE, NOW);
+        given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(trustedVolunteer()));
+        given(organizationAccess.isVerifiedDonor(lot.getDonorOrgId())).willReturn(false);
+        assertThrows(ReservationDeniedException.class, () -> service.reserve(LOT_ID));
+        verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void newVolunteerDoesNotReceiveEarlyAccessTier() {
+        assertEquals(VolunteerTier.STANDARD, volunteer(0, 0, 0).getTier());
+    }
+
 }

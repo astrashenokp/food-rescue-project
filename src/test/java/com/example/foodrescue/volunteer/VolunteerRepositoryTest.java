@@ -137,13 +137,13 @@ class VolunteerRepositoryTest {
     }
 
     @Test
-    void incrementNoShows_incrementsCounter() {
-        volunteerRepository.incrementNoShows(volunteerId);
+    void incrementDisputed_incrementsCounter() {
+        volunteerRepository.incrementDisputed(volunteerId);
         em.flush();
         em.clear();
 
         VolunteerProfile updated = em.find(VolunteerProfile.class, volunteerId);
-        assertEquals(1, updated.getNoShows());
+        assertEquals(1, updated.getDisputedDeliveries());
     }
 
     @Test

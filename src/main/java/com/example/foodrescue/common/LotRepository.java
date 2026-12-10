@@ -24,6 +24,10 @@ public interface LotRepository extends JpaRepository<FoodLot, UUID> {
 
     long countByDonorOrgIdAndStatus(UUID donorOrgId, LotStatus status);
 
+    long countByDonorOrgIdAndPublishedAtIsNotNull(UUID donorOrgId);
+
+    long countByDonorOrgIdAndStatusAndPublishedAtIsNotNull(UUID donorOrgId, LotStatus status);
+
     boolean existsByReservedByVolunteerIdAndStatusIn(UUID volunteerId, Collection<LotStatus> statuses);
 
     @Query("SELECT DISTINCT l FROM FoodLot l LEFT JOIN FETCH l.items ORDER BY l.createdAt DESC")

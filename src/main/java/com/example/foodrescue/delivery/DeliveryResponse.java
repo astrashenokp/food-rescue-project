@@ -17,7 +17,8 @@ public record DeliveryResponse(
         Instant deliveredAt,
         @com.fasterxml.jackson.annotation.JsonIgnore String confirmationCode,
         Instant confirmedAt,
-        BigDecimal receivedWeightKg) {
+        BigDecimal receivedWeightKg,
+        boolean confirmationLocked) {
 
     public static DeliveryResponse from(Delivery delivery) {
         return new DeliveryResponse(
@@ -30,7 +31,8 @@ public record DeliveryResponse(
                 delivery.getDeliveredAt(),
                 null,
                 delivery.getConfirmedAt(),
-                delivery.getReceivedWeightKg());
+                delivery.getReceivedWeightKg(),
+                delivery.isConfirmationLocked());
     }
 
     @Override

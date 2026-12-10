@@ -27,7 +27,7 @@ public interface LotService {
     LotResponse publish(UUID id);
 
     @PreAuthorize("hasRole('DONOR')")
-    LotResponse cancel(UUID id);
+    LotResponse cancel(UUID id, String reason);
 
     @PreAuthorize("hasRole('ADMIN')")
     LotResponse approve(UUID id, ApprovalRequest request);

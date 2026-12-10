@@ -76,6 +76,13 @@ public class DeliveryController {
                 .body(deliveryService.getConfirmationCode(lotId));
     }
 
+    @Operation(summary = "Перевипустити заблокований код підтвердження")
+    @PostMapping("/deliveries/{lotId}/confirmation-code/reset")
+    public ResponseEntity<Void> resetConfirmationCode(@PathVariable UUID lotId) {
+        deliveryService.resetConfirmationCode(lotId);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Зафіксувати самовивіз лота")
     @PostMapping("/lots/{id}/pickup")
     public DeliveryResponse pickup(@PathVariable UUID id, @Valid @RequestBody PickupRequest request) {

@@ -2,6 +2,7 @@ package com.example.foodrescue.volunteer;
 
 import com.example.foodrescue.StubChatModelConfiguration;
 import com.example.foodrescue.TestPrincipals;
+import com.example.foodrescue.TestOrganizations;
 import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.DeliveryFinishedEvent;
 import com.example.foodrescue.delivery.DeliveryOutcome;
@@ -89,6 +90,7 @@ class VolunteerFinalizationIntegrationTest {
         volunteer = volunteer();
         otherVolunteer = volunteer();
         donor = account(AppRole.DONOR);
+        TestOrganizations.put(jdbc, donor.getProfileId(), "DONOR", true);
         coordinator = account(AppRole.COORDINATOR);
     }
 

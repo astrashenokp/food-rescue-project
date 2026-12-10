@@ -95,6 +95,8 @@ class LotServiceImplTest {
         lot.setCategory(FoodCategory.BAKERY);
         lot.setTitle("Старий заголовок");
         lot.setCreatedAt(NOW.minus(1, ChronoUnit.DAYS));
+        lot.setPickupFrom(NOW.plus(1, ChronoUnit.HOURS));
+        lot.setPickupTo(NOW.plus(2, ChronoUnit.HOURS));
         lot.setStatus(status);
         lot.addItem(new FoodItem("Старий хліб", BigDecimal.ONE, ItemUnit.KG, null));
         return lot;
@@ -589,7 +591,7 @@ class LotServiceImplTest {
         FoodLot lot = lot(LotStatus.PUBLISHED);
         givenLotWithItems(lot);
 
-        LotResponse cancelled = service.cancel(lot.getId());
+        LotResponse cancelled = service.cancel(lot.getId(), null);
 
         assertEquals(lot.getId(), cancelled.id());
         verify(statusChanger).transition(lot, LotStatus.CANCELLED, "Скасовано донором");
@@ -605,21 +607,21 @@ class LotServiceImplTest {
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
         var testedLotId = lot.getId();
-        assertThrows(ForbiddenActionException.class, () -> service.cancel(testedLotId));
+        assertThrows(ForbiddenActionException.class, () -> service.cancel(testedLotId, null));
 
         verifyNoInteractions(statusChanger);
         verify(lotRepository, never()).save(any());
     }
 
     @Test
-    void cancel_reservedLot_invalidTransition_doesNotSave() {
-        FoodLot lot = lot(LotStatus.RESERVED);
+    void cancel_pickedUpLot_invalidTransition_doesNotSave() {
+        FoodLot lot = lot(LotStatus.PICKED_UP);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new InvalidLotStateException("перехід заборонено"))
                 .when(statusChanger).transition(lot, LotStatus.CANCELLED, "Скасовано донором");
 
         var testedLotId = lot.getId();
-        assertThrows(InvalidLotStateException.class, () -> service.cancel(testedLotId));
+        assertThrows(InvalidLotStateException.class, () -> service.cancel(testedLotId, null));
 
         verify(lotRepository).findByIdWithItems(lot.getId());
         verify(lotRepository, never()).save(any());
@@ -632,7 +634,7 @@ class LotServiceImplTest {
         UUID id = UUID.randomUUID();
         given(lotRepository.findByIdWithItems(id)).willReturn(Optional.empty());
 
-        assertThrows(LotNotFoundException.class, () -> service.cancel(id));
+        assertThrows(LotNotFoundException.class, () -> service.cancel(id, null));
 
         verify(lotRepository).findByIdWithItems(id);
         verifyNoMoreInteractions(lotRepository);
@@ -746,4 +748,69 @@ class LotServiceImplTest {
         verifyNoMoreInteractions(lotRepository);
         verifyNoInteractions(statusChanger);
     }
+    @Test
+    void publish_emptyDraftIsRejected() {
+        FoodLot lot = lot(LotStatus.DRAFT);
+        lot.replaceItems(List.of());
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
+        UUID testedLotId = lot.getId();
+        assertThrows(BusinessRuleException.class, () -> service.publish(testedLotId));
+        verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void approve_expiredPickupWindowIsRejected() {
+        FoodLot lot = lot(LotStatus.PENDING_MODERATION);
+        lot.setPickupTo(NOW);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
+        UUID testedLotId = lot.getId();
+        var testedRequest = new ApprovalRequest(true, null);
+        assertThrows(InvalidPickupWindowException.class,
+                () -> service.approve(testedLotId, testedRequest));
+        verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void publish_itemDateBeforePickupEndIsRejected() {
+        FoodLot lot = lot(LotStatus.DRAFT);
+        lot.getItems().getFirst().setBestBefore(java.time.LocalDate.of(2026, 9, 20));
+        lot.setPickupTo(NOW.plus(1, ChronoUnit.DAYS));
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(true);
+        UUID testedLotId = lot.getId();
+        assertThrows(BusinessRuleException.class, () -> service.publish(testedLotId));
+        verifyNoInteractions(statusChanger);
+    }
+
+    @Test
+    void cancel_reservedLotClearsReservationAfterRecordingTransition() {
+        FoodLot lot = lot(LotStatus.RESERVED);
+        UUID volunteerId = UUID.randomUUID();
+        lot.setReservedByVolunteerId(volunteerId);
+        lot.setReservedUntil(NOW.plusSeconds(1800));
+        lot.setPickupTargetAt(NOW.plusSeconds(900));
+        givenLotWithItems(lot);
+        doAnswer(invocation -> {
+            assertEquals(volunteerId, lot.getReservedByVolunteerId());
+            lot.setStatus(LotStatus.CANCELLED);
+            return null;
+        }).when(statusChanger).transition(lot, LotStatus.CANCELLED, "Скасовано донором: Продукти пошкоджено");
+        LotResponse response = service.cancel(lot.getId(), "Продукти пошкоджено");
+        assertEquals(LotStatus.CANCELLED, response.status());
+        assertNull(response.reservedByVolunteerId());
+        assertNull(response.reservedUntil());
+        assertNull(response.pickupTargetAt());
+    }
+
+    @Test
+    void cancel_reservedLotRequiresReason() {
+        FoodLot lot = lot(LotStatus.RESERVED);
+        given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
+        UUID testedLotId = lot.getId();
+        assertThrows(BusinessRuleException.class, () -> service.cancel(testedLotId, " "));
+        verifyNoInteractions(statusChanger);
+    }
+
 }

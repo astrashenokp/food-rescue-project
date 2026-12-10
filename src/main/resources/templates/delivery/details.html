@@ -5,6 +5,7 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
     <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
     <h1 th:text="${lot.title}">Деталі лоту</h1>
     <p><strong>ID лоту:</strong> <span th:text="${lot.id}">UUID</span></p>
     <p><strong>Категорія:</strong> <span th:text="${lot.category}">BAKERY</span></p>
@@ -20,10 +21,14 @@
         <p th:if="${delivery.deliveredAt != null}"><strong>Час передачі:</strong> <span th:text="${#temporals.format(delivery.deliveredAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
         <p th:if="${delivery.receivedWeightKg != null}"><strong>Підтверджена вага:</strong> <span th:text="${delivery.receivedWeightKg}">8</span> кг</p>
         <p th:if="${delivery.confirmedAt != null}"><strong>Час підтвердження:</strong> <span th:text="${#temporals.format(delivery.confirmedAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
-        <div sec:authorize="hasRole('COORDINATOR')" th:if="${lot.status.name() == 'DELIVERED'}">
-            <a class="btn btn-secondary" th:href="@{/deliveries/{id}/confirmation-code(id=${lot.id})}">Показати код після фізичного приймання</a>
+        <div sec:authorize="hasRole('VOLUNTEER')" th:if="${lot.status.name() == 'DELIVERED'}">
+            <a th:if="${!delivery.confirmationLocked}" class="btn btn-secondary" th:href="@{/deliveries/{id}/confirmation-code(id=${lot.id})}">Показати код для координатора</a>
             <p th:if="${recipientCode != null}">Код приймання: <strong th:text="${recipientCode}"></strong></p>
         </div>
+        <form sec:authorize="hasRole('ADMIN')" th:if="${lot.status.name() == 'DELIVERED' and delivery.confirmationLocked}"
+              th:action="@{/deliveries/{id}/confirmation-code/reset(id=${lot.id})}" method="post">
+            <button type="submit" class="btn btn-secondary">Перевипустити заблокований код</button>
+        </form>
     </section>
 
     <section sec:authorize="hasRole('DONOR')" th:if="${lot.status.name() == 'RESERVED'}">
@@ -55,7 +60,8 @@
 
     <section sec:authorize="hasRole('COORDINATOR')" th:if="${lot.status.name() == 'DELIVERED'}">
         <h2>Підтвердити отримання</h2>
-        <form th:action="@{/deliveries/{id}/confirm(id=${lot.id})}" method="post" th:object="${confirmationForm}" novalidate>
+        <p th:if="${delivery.confirmationLocked}" class="alert alert-danger">Код заблоковано. Зверніться до адміністратора.</p>
+        <form th:if="${!delivery.confirmationLocked}" th:action="@{/deliveries/{id}/confirm(id=${lot.id})}" method="post" th:object="${confirmationForm}" novalidate>
             <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
             <label for="confirmationCode">Код підтвердження (6 цифр)</label>
             <input id="confirmationCode" type="text" th:field="*{confirmationCode}" maxlength="6"/>

@@ -41,13 +41,9 @@ public class ModerationPolicy {
     }
 
     public boolean requiresModeration(UUID donorOrgId) {
-        long totalLots = lotRepository.countByDonorOrgId(donorOrgId);
+        long totalLots = lotRepository.countByDonorOrgIdAndPublishedAtIsNotNull(donorOrgId);
         long cancelledLots = totalLots < MIN_DONOR_LOTS_FOR_MODERATION_CHECK ? 0
-                : lotRepository.countByDonorOrgIdAndStatus(donorOrgId, LotStatus.CANCELLED);
-        return requiresModeration(donorOrgId, totalLots, cancelledLots);
-    }
-
-    public boolean requiresModeration(UUID donorOrgId, long totalLots, long cancelledLots) {
+                : lotRepository.countByDonorOrgIdAndStatusAndPublishedAtIsNotNull(donorOrgId, LotStatus.CANCELLED);
         return cancellationShareExceeded(totalLots, cancelledLots)
                 || confirmedComplaintsExceeded(donorOrgId)
                 || weightDeviationExceeded(donorOrgId);

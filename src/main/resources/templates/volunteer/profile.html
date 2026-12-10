@@ -30,7 +30,8 @@
             <div><dt>Вчасні доставки</dt><dd th:text="${profile.onTimeTransitCount}"></dd></div>
             <div><dt>Запізнілі доставки</dt><dd th:text="${profile.lateTransitCount}"></dd></div>
             <div><dt>Невдалі доставки</dt><dd th:text="${profile.failedTransitCount}"></dd></div>
-            <div><dt>Зриви та оскарження за весь час</dt><dd th:text="${profile.noShows}"></dd></div>
+            <div><dt>Неявки за весь час</dt><dd th:text="${profile.noShows}"></dd></div>
+            <div><dt>Спірні доставки</dt><dd th:text="${profile.disputedDeliveries}"></dd></div>
         </dl>
     </section>
 

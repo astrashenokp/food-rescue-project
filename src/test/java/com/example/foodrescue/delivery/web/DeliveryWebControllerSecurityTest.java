@@ -94,7 +94,7 @@ class DeliveryWebControllerSecurityTest {
                                 null,
                                 null,
                                 UUID.randomUUID(),
-                                null, null, null));
+                                null, null, null, null));
         if (status == LotStatus.PICKED_UP || status == LotStatus.DELIVERED) {
             when(deliveryService.getDelivery(LOT_ID))
                     .thenReturn(
@@ -108,7 +108,7 @@ class DeliveryWebControllerSecurityTest {
                                     null,
                                     status == LotStatus.DELIVERED ? "123456" : null,
                                     null,
-                                    null));
+                                    null, false));
         }
     }
 

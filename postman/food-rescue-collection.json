@@ -40,10 +40,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"Є accessToken\", function () {",
-              "    const token = pm.response.json().accessToken;",
-              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+
+              "pm.test(\"Є accessToken\", function () {",
+
+              "    const token = pm.response.json().accessToken;",
+
+              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+
               "    pm.environment.set(\"accessToken\", token);",
               "    pm.environment.set(\"coordinatorToken\", token);",
               "});"
@@ -176,10 +180,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"Є accessToken\", function () {",
-              "    const token = pm.response.json().accessToken;",
-              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+
+              "pm.test(\"Є accessToken\", function () {",
+
+              "    const token = pm.response.json().accessToken;",
+
+              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+
               "    pm.environment.set(\"accessToken\", token);",
               "    pm.environment.set(\"donorToken\", token);",
               "});"
@@ -296,11 +304,16 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"Є accessToken\", function () {",
-              "    const token = pm.response.json().accessToken;",
-              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
-              "    pm.environment.set(\"accessToken\", token);",
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+
+              "pm.test(\"Є accessToken\", function () {",
+
+              "    const token = pm.response.json().accessToken;",
+
+              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+
+              "    pm.environment.set(\"accessToken\", token);",
+
               "});"
             ]
           }
@@ -424,7 +437,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{coordinatorToken}}",
+              "value": "{{accessToken}}",
               "type": "string"
             }
           ]

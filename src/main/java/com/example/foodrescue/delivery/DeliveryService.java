@@ -46,8 +46,11 @@ public interface DeliveryService {
     @PreAuthorize("hasRole('COORDINATOR')")
     DeliveryResponse confirm(UUID lotId, ConfirmationRequest request);
 
-    @PreAuthorize("hasRole('COORDINATOR')")
+    @PreAuthorize("hasRole('VOLUNTEER')")
     ConfirmationCodeResponse getConfirmationCode(UUID lotId);
+
+    @PreAuthorize("hasRole('ADMIN')")
+    void resetConfirmationCode(UUID lotId);
 
     int failStaleDeliveries();
 

@@ -28,6 +28,7 @@ public class VolunteerServiceImpl implements VolunteerService {
 
     private static final Logger log = LoggerFactory.getLogger(VolunteerServiceImpl.class);
     private static final int RESERVE_DURATION_MINUTES = 30;
+    private static final int PICKUP_TARGET_MINUTES = 15;
 
     private final VolunteerRepository volunteerRepository;
     private final LotRepository lotRepository;
@@ -37,6 +38,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     private final Clock clock;
     private final CurrentUser currentUser;
     private final VolunteerIncidents incidents;
+    private final OrganizationAccess organizationAccess;
 
     public VolunteerServiceImpl(VolunteerRepository volunteerRepository,
                                 LotRepository lotRepository,
@@ -45,7 +47,7 @@ public class VolunteerServiceImpl implements VolunteerService {
                                 List<ReservationAccessStrategy> accessStrategies,
                                 Clock clock,
                                 CurrentUser currentUser,
-                                VolunteerIncidents incidents) {
+                                VolunteerIncidents incidents, OrganizationAccess organizationAccess) {
         this.volunteerRepository = volunteerRepository;
         this.lotRepository = lotRepository;
         this.statusChanger = statusChanger;
@@ -54,6 +56,7 @@ public class VolunteerServiceImpl implements VolunteerService {
         this.clock = clock;
         this.currentUser = currentUser;
         this.incidents = incidents;
+        this.organizationAccess = organizationAccess;
     }
 
     @Override
@@ -140,7 +143,7 @@ public class VolunteerServiceImpl implements VolunteerService {
                 .orElseThrow(() -> new VolunteerNotFoundException(id));
 
         boolean hasActiveLots = lotRepository.existsByReservedByVolunteerIdAndStatusIn(
-                id, EnumSet.of(LotStatus.RESERVED, LotStatus.PICKED_UP));
+                id, EnumSet.of(LotStatus.RESERVED, LotStatus.PICKED_UP, LotStatus.DELIVERED));
         if (hasActiveLots) {
             throw new VolunteerHasActiveLotsException(id);
         }
@@ -163,6 +166,9 @@ public class VolunteerServiceImpl implements VolunteerService {
                 .orElseThrow(() -> new VolunteerNotFoundException(volunteerId));
         Instant now = Instant.now(clock);
 
+        if (hasActiveReservation(volunteerId)) {
+            throw new ReservationDeniedException("Спочатку завершіть або скасуйте поточне резервування");
+        }
         if (!canReserve(volunteer, lot, now)) {
             if (volunteer.isSuspendedAt(now)) {
                 throw new ReservationDeniedException("Нові резервування призупинено до "
@@ -176,6 +182,8 @@ public class VolunteerServiceImpl implements VolunteerService {
         Instant deadline = start.plus(RESERVE_DURATION_MINUTES, ChronoUnit.MINUTES);
         lot.setReservedByVolunteerId(volunteerId);
         lot.setReservedUntil(deadline.isBefore(lot.getPickupTo()) ? deadline : lot.getPickupTo());
+        Instant target = start.plus(PICKUP_TARGET_MINUTES, ChronoUnit.MINUTES);
+        lot.setPickupTargetAt(target.isBefore(lot.getReservedUntil()) ? target : lot.getReservedUntil());
         statusChanger.transition(lot, LotStatus.RESERVED, "Зарезервовано");
         lotRepository.saveAndFlush(lot);
         log.info("Волонтер {} зарезервував лот {}", volunteerId, lotId);
@@ -231,6 +239,9 @@ public class VolunteerServiceImpl implements VolunteerService {
         VolunteerProfile volunteer = volunteerRepository.findById(volunteerId)
                 .orElseThrow(() -> new VolunteerNotFoundException(volunteerId));
         Instant now = Instant.now(clock);
+        if (hasActiveReservation(volunteerId)) {
+            return List.of();
+        }
         boolean filterByDistance = volunteer.getRadiusKm() != null
                 && volunteer.getCenterLatitude() != null && volunteer.getCenterLongitude() != null;
         return lotRepository.findAllByStatusWithItems(LotStatus.PUBLISHED).stream()
@@ -265,7 +276,7 @@ public class VolunteerServiceImpl implements VolunteerService {
 
         switch (outcome) {
             case CONFIRMED -> volunteerRepository.incrementCompleted(volunteerId);
-            case DISPUTED -> volunteerRepository.incrementNoShows(volunteerId);
+            case DISPUTED -> volunteerRepository.incrementDisputed(volunteerId);
         }
 
         if (latePickup) {
@@ -340,18 +351,24 @@ public class VolunteerServiceImpl implements VolunteerService {
         }
     }
 
+    private boolean hasActiveReservation(UUID volunteerId) {
+        return lotRepository.existsByReservedByVolunteerIdAndStatusIn(
+                volunteerId, EnumSet.of(LotStatus.RESERVED));
+    }
+
     private boolean canReserve(VolunteerProfile volunteer, FoodLot lot, Instant now) {
         return lot.getStatus() == LotStatus.PUBLISHED && !volunteer.isSuspendedAt(now)
                 && lot.getPickupFrom() != null && lot.getPickupTo() != null
                 && now.isBefore(lot.getPickupTo())
                 && !now.isBefore(lot.getPickupFrom().minus(RESERVE_DURATION_MINUTES, ChronoUnit.MINUTES))
-                && accessStrategies.get(volunteer.getTier()).canReserve(lot, now);
+                && !lot.hasExpiredItemsAt(lot.getPickupTo())
+                && accessStrategies.get(volunteer.getTier()).canReserve(lot, now)
+                && organizationAccess.isVerifiedDonor(lot.getDonorOrgId());
     }
 
     private void release(FoodLot lot, Instant now, String reason) {
         statusChanger.transition(lot, LotStatus.PUBLISHED, reason);
-        lot.setReservedByVolunteerId(null);
-        lot.setReservedUntil(null);
+        lot.clearReservation();
         if (lot.getPickupTo() != null && !now.isBefore(lot.getPickupTo())) {
             statusChanger.transition(lot, LotStatus.EXPIRED, "Вікно самовивозу завершилося");
         }

@@ -71,7 +71,7 @@ class LotControllerTest {
                 Instant.now(),
                 null,
                 null,
-                null, null, null);
+                null, null, null, null);
     }
 
     @Test

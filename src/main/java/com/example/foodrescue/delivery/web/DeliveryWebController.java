@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.UUID;
 
+import static com.example.foodrescue.common.FlashAttributes.ERROR;
 import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
 
 @Controller
@@ -49,7 +50,7 @@ public class DeliveryWebController {
     }
 
     @GetMapping("/{lotId}/confirmation-code")
-    @PreAuthorize("hasRole('COORDINATOR')")
+    @PreAuthorize("hasRole('VOLUNTEER')")
     public String showConfirmationCode(
             @PathVariable UUID lotId, Model model, jakarta.servlet.http.HttpServletResponse response) {
         var code = deliveryService.getConfirmationCode(lotId);
@@ -57,6 +58,20 @@ public class DeliveryWebController {
         model.addAttribute("recipientCode", code.confirmationCode());
         response.setHeader("Cache-Control", "no-store");
         return DETAILS_VIEW;
+    }
+
+    @PostMapping("/{lotId}/confirmation-code/reset")
+    @PreAuthorize("hasRole('ADMIN')")
+    public String resetConfirmationCode(@PathVariable UUID lotId, RedirectAttributes redirectAttributes) {
+        try {
+            deliveryService.resetConfirmationCode(lotId);
+            redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Код перевипущено.");
+        } catch (ForbiddenActionException | NotFoundException ex) {
+            throw ex;
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
+        }
+        return REDIRECT_DELIVERIES + lotId;
     }
 
     @PostMapping("/{lotId}/pickup")

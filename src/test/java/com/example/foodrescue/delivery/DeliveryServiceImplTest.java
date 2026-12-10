@@ -37,6 +37,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
@@ -457,9 +458,8 @@ class DeliveryServiceImplTest {
     }
 
     @Test
-    void coordinatorCannotSeeAnotherFundsCode() {
-        asCoordinator();
-        given(currentUser.profileId()).willReturn(UUID.randomUUID());
+    void otherVolunteerCannotSeeCode() {
+        asVolunteer(UUID.randomUUID());
         given(deliveryRepository.findByLotIdWithLot(LOT_ID))
                 .willReturn(Optional.of(delivery(lot(LotStatus.DELIVERED, FoodCategory.BAKERY))));
         assertThrows(ForbiddenActionException.class, () -> service.getConfirmationCode(LOT_ID));
@@ -502,4 +502,28 @@ class DeliveryServiceImplTest {
                 .publishEvent(any(com.example.foodrescue.common.DeliveryMetricsEvent.class));
         assertEquals(NOW, d.getFailedAt());
     }
+    @Test
+    void deliver_afterTransitDeadlineIsRejectedBeforeSchedulerRuns() {
+        asVolunteer(VOLUNTEER_ID);
+        FoodLot lot = lot(LotStatus.PICKED_UP, FoodCategory.BAKERY);
+        Delivery delivery = new Delivery(UUID.randomUUID(), lot, VOLUNTEER_ID,
+                NOW.minus(Duration.ofHours(6)).minusSeconds(1), BigDecimal.TEN, false);
+        given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
+        assertThrows(com.example.foodrescue.common.ConflictException.class,
+                () -> service.deliver(LOT_ID, new DeliveryRequest(POINT_ID)));
+        verifyNoInteractions(destinationPointRepository, statusChanger, eventPublisher);
+    }
+
+    @Test
+    void pickup_afterSoftTargetRecordsLatePickupWithinHardDeadline() {
+        asDonor(DONOR_ID);
+        FoodLot lot = lot(LotStatus.RESERVED, FoodCategory.BAKERY);
+        lot.setPickupTargetAt(NOW.minusSeconds(1));
+        given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        service.pickup(LOT_ID, new PickupRequest(BigDecimal.TEN));
+        ArgumentCaptor<Delivery> captor = ArgumentCaptor.forClass(Delivery.class);
+        verify(deliveryRepository).save(captor.capture());
+        assertTrue(captor.getValue().isLatePickup());
+    }
+
 }

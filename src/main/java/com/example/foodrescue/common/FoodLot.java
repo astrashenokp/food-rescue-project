@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -61,6 +63,8 @@ public class FoodLot {
 
     private Instant reservedUntil;
 
+    private Instant pickupTargetAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private LotStatus status;
@@ -117,6 +121,12 @@ public class FoodLot {
 
     public List<FoodItem> getItems() {
         return items;
+    }
+
+    public boolean hasExpiredItemsAt(Instant time) {
+        LocalDate date = time.atOffset(ZoneOffset.UTC).toLocalDate();
+        return items.stream().anyMatch(item -> item.getBestBefore() != null
+                && item.getBestBefore().isBefore(date));
     }
 
     public BigDecimal getTotalWeightKg() {
@@ -205,6 +215,20 @@ public class FoodLot {
 
     public void setReservedUntil(Instant reservedUntil) {
         this.reservedUntil = reservedUntil;
+    }
+
+    public Instant getPickupTargetAt() {
+        return pickupTargetAt;
+    }
+
+    public void setPickupTargetAt(Instant pickupTargetAt) {
+        this.pickupTargetAt = pickupTargetAt;
+    }
+
+    public void clearReservation() {
+        reservedByVolunteerId = null;
+        reservedUntil = null;
+        pickupTargetAt = null;
     }
 
     public LotStatus getStatus() {

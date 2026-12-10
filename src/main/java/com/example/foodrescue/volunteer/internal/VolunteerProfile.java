@@ -50,6 +50,7 @@ public class VolunteerProfile {
     private Double centerLongitude;
     private Double radiusKm;
     private Instant suspendedUntil;
+    private Integer disputedDeliveries;
     private Integer onTimeTransitCount;
     private Integer lateTransitCount;
     private Integer failedTransitCount;
@@ -164,6 +165,10 @@ public class VolunteerProfile {
         }
     }
 
+    public int getDisputedDeliveries() {
+        return disputedDeliveries == null ? 0 : disputedDeliveries;
+    }
+
     public int getOnTimeTransitCount() {
         return onTimeTransitCount == null ? 0 : onTimeTransitCount;
     }
@@ -184,14 +189,18 @@ public class VolunteerProfile {
         }
     }
 
+    void recordLatePickup() {
+        latePickups++;
+    }
+
     void recordFailedTransit() {
         failedTransitCount = getFailedTransitCount() + 1;
     }
 
     public int getResponsibilityScore() {
-        int total = completedDeliveries + noShows;
+        int total = completedDeliveries + noShows + getDisputedDeliveries();
         double successPercentage = (total == 0) ? 100.0 : (double) completedDeliveries / total * 100;
-        double score = successPercentage - 2.0 * latePickups - 10.0 * noShows;
+        double score = successPercentage - 2.0 * latePickups - 10.0 * (noShows + getDisputedDeliveries());
         double existingScore = (double) Math.round(Math.clamp(score, 0, 100));
         double transitAdjustment = getOnTimeTransitCount() - 5.0 * getLateTransitCount()
                 - 5.0 * getFailedTransitCount();
@@ -202,7 +211,7 @@ public class VolunteerProfile {
         if (isRestricted()) {
             return VolunteerTier.RESTRICTED;
         }
-        if (getResponsibilityScore() > 90) {
+        if (completedDeliveries > 0 && getResponsibilityScore() > 90) {
             return VolunteerTier.TRUSTED;
         }
         return VolunteerTier.STANDARD;
@@ -212,7 +221,7 @@ public class VolunteerProfile {
         if (noShows > 3) {
             return true;
         }
-        int total = completedDeliveries + noShows;
+        int total = completedDeliveries + noShows + getDisputedDeliveries() + getFailedTransitCount();
         return total > 0 && (double) latePickups / total > 0.15;
     }
 

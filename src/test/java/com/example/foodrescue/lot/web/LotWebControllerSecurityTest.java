@@ -121,7 +121,7 @@ class LotWebControllerSecurityTest {
         UUID id = UUID.randomUUID();
         when(lotService.create(any())).thenReturn(new LotResponse(id, UUID.randomUUID(), "Bread", FoodCategory.BAKERY,
                 List.of(), BigDecimal.ONE, StorageCondition.ROOM, "Kyiv", Instant.now(), Instant.now(),
-                LotStatus.DRAFT, Instant.now(), null, null, null, null, null));
+                LotStatus.DRAFT, Instant.now(), null, null, null, null, null, null));
         mvc.perform(post("/lots").with(csrf())
                         .param("title", "Bread")
                         .param("category", "BAKERY")

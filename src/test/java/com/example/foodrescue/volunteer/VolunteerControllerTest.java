@@ -49,7 +49,7 @@ class VolunteerControllerTest {
     private VolunteerResponse demoResponse(UUID id) {
         return new VolunteerResponse(
                 id, "Іван Петренко", "ivan@example.com", "+380501234567",
-                TransportType.CAR, "Київ, центр", 100, false, 0, 0, 0, List.of(), null, null, null, null, null, 0, 0, 0);
+                TransportType.CAR, "Київ, центр", 100, false, 0, 0, 0, List.of(), null, null, null, null, null, 0, 0, 0, 0);
     }
 
     @Test

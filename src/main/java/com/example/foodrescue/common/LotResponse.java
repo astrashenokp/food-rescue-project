@@ -11,7 +11,7 @@ public record LotResponse(
         StorageCondition storageCondition, String pickupAddress,
         Instant pickupFrom, Instant pickupTo, LotStatus status,
         Instant createdAt, Instant publishedAt,
-        UUID reservedByVolunteerId, Instant reservedUntil,
+        UUID reservedByVolunteerId, Instant reservedUntil, Instant pickupTargetAt,
         Double pickupLatitude, Double pickupLongitude) {
 
     public static LotResponse from(FoodLot lot) {
@@ -25,7 +25,7 @@ public record LotResponse(
                 lot.getStorageCondition(), lot.getPickupAddress(),
                 lot.getPickupFrom(), lot.getPickupTo(), lot.getStatus(),
                 lot.getCreatedAt(), lot.getPublishedAt(),
-                lot.getReservedByVolunteerId(), lot.getReservedUntil(),
+                lot.getReservedByVolunteerId(), lot.getReservedUntil(), lot.getPickupTargetAt(),
                 lot.getPickupLatitude(), lot.getPickupLongitude());
     }
 }

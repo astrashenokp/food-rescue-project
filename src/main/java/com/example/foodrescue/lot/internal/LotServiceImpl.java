@@ -121,6 +121,7 @@ public class LotServiceImpl implements LotService {
         FoodLot lot = findWithItems(id);
         lotAccess.requireOwner(lot);
         requireVerifiedDonor(lot);
+        validatePublishable(lot);
         LotStatus target = moderationPolicy.requiresModeration(lot.getDonorOrgId())
                 ? LotStatus.PENDING_MODERATION
                 : LotStatus.PUBLISHED;
@@ -136,10 +137,20 @@ public class LotServiceImpl implements LotService {
     @Override
     @AuditAction(action = "CANCEL_LOT")
     @Transactional
-    public LotResponse cancel(UUID id) {
+    public LotResponse cancel(UUID id, String reason) {
         FoodLot lot = findWithItems(id);
         lotAccess.requireOwner(lot);
-        statusChanger.transition(lot, LotStatus.CANCELLED, "Скасовано донором");
+        String comment = "Скасовано донором";
+        if (reason != null && !reason.isBlank()) {
+            if (reason.strip().length() > 250) {
+                throw new BusinessRuleException("Причина скасування має містити не більше 250 символів");
+            }
+            comment += ": " + reason.strip();
+        } else if (lot.getStatus() == LotStatus.RESERVED) {
+            throw new BusinessRuleException("Вкажіть причину скасування зарезервованого лота");
+        }
+        statusChanger.transition(lot, LotStatus.CANCELLED, comment);
+        lot.clearReservation();
         return LotResponse.from(lotRepository.save(lot));
     }
 
@@ -154,6 +165,7 @@ public class LotServiceImpl implements LotService {
         LotStatus target = Boolean.TRUE.equals(request.approved()) ? LotStatus.PUBLISHED : LotStatus.DRAFT;
         if (target == LotStatus.PUBLISHED) {
             requireVerifiedDonor(lot);
+            validatePublishable(lot);
         }
         String comment = request.comment() != null ? request.comment() : "Рішення модератора";
 
@@ -192,6 +204,18 @@ public class LotServiceImpl implements LotService {
                     .toList();
         }
         return status == null ? lotRepository.findAllWithItems() : lotRepository.findAllByStatusWithItems(status);
+    }
+
+    private void validatePublishable(FoodLot lot) {
+        if (lot.getItems().isEmpty()) {
+            throw new BusinessRuleException("Лот повинен містити хоча б один продукт");
+        }
+        if (!lot.getPickupTo().isAfter(Instant.now(clock))) {
+            throw new InvalidPickupWindowException("Вікно самовивозу вже завершилося");
+        }
+        if (lot.hasExpiredItemsAt(lot.getPickupTo())) {
+            throw new BusinessRuleException("Строк придатності продуктів не покриває вікно самовивозу");
+        }
     }
 
     private void requireVerifiedDonor(FoodLot lot) {

@@ -32,8 +32,8 @@ public interface VolunteerRepository extends JpaRepository<VolunteerProfile, UUI
     int incrementCompleted(@Param("id") UUID id);
 
     @Modifying
-    @Query("UPDATE VERSIONED VolunteerProfile v SET v.noShows = v.noShows + 1 WHERE v.id = :id")
-    int incrementNoShows(@Param("id") UUID id);
+    @Query("UPDATE VERSIONED VolunteerProfile v SET v.disputedDeliveries = coalesce(v.disputedDeliveries, 0) + 1 WHERE v.id = :id")
+    int incrementDisputed(@Param("id") UUID id);
 
     @Modifying
     @Query("UPDATE VERSIONED VolunteerProfile v SET v.latePickups = v.latePickups + 1 WHERE v.id = :id")

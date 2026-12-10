@@ -179,7 +179,7 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                 client
                         .get()
                         .uri("/api/v1/deliveries/{id}/confirmation-code", lotId)
-                        .headers(headers -> headers.setBearerAuth(coordinator))
+                        .headers(headers -> headers.setBearerAuth(volunteer))
                         .exchange()
                         .expectStatus()
                         .isOk()

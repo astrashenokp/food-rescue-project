@@ -54,19 +54,12 @@ class ModerationPolicyTest {
             "100,21,true"})
     void requiresModeration_ShouldCompareCancelledShareWithTwentyPercentAfterFiveLots(long total, long cancelled,
                                                                                       boolean expected) {
-        when(lotRepository.countByDonorOrgId(donor)).thenReturn(total);
+        when(lotRepository.countByDonorOrgIdAndPublishedAtIsNotNull(donor)).thenReturn(total);
         if (total >= 5) {
-            when(lotRepository.countByDonorOrgIdAndStatus(donor, LotStatus.CANCELLED)).thenReturn(cancelled);
+            when(lotRepository.countByDonorOrgIdAndStatusAndPublishedAtIsNotNull(donor, LotStatus.CANCELLED)).thenReturn(cancelled);
         }
 
         assertThat(policy.requiresModeration(donor)).isEqualTo(expected);
-    }
-
-    @ParameterizedTest
-    @CsvSource({"4,4,false", "5,1,false", "5,2,true", "100,20,false", "100,21,true"})
-    void requiresModeration_WithKnownCounts_DoesNotQueryLots(long total, long cancelled, boolean expected) {
-        assertThat(policy.requiresModeration(donor, total, cancelled)).isEqualTo(expected);
-        verifyNoInteractions(lotRepository);
     }
 
     @ParameterizedTest

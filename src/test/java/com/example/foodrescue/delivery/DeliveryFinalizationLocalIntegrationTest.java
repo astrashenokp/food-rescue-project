@@ -129,7 +129,7 @@ class DeliveryFinalizationLocalIntegrationTest {
         String json =
                 mvc.perform(
                                 get("/api/v1/deliveries/{id}/confirmation-code", id)
-                                        .with(user(principal("COORDINATOR", fund))))
+                                        .with(user(principal("VOLUNTEER", volunteer))))
                         .andExpect(status().isOk())
                         .andExpect(header().string("Cache-Control", "no-store"))
                         .andReturn()
@@ -145,6 +145,9 @@ class DeliveryFinalizationLocalIntegrationTest {
     void independentActorsConfirmAndSecretNeverLeaksThroughGeneralResponses() throws Exception {
         UUID id = delivered();
         String code = code(id);
+        mvc.perform(get("/api/v1/deliveries/{id}/confirmation-code", id)
+                        .with(user(principal("COORDINATOR", fund))))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/deliveries/{id}", id).with(user(principal("VOLUNTEER", volunteer))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.confirmationCode").doesNotExist());
@@ -233,6 +236,19 @@ class DeliveryFinalizationLocalIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"confirmationCode\":\"" + correct + "\",\"receivedWeightKg\":10}"))
                 .andExpect(status().isUnprocessableContent());
+        mvc.perform(post("/api/v1/deliveries/{id}/confirmation-code/reset", id)
+                        .with(user(principal("COORDINATOR", fund))))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/deliveries/{id}/confirmation-code/reset", id)
+                        .with(user("admin-test").roles("ADMIN")))
+                .andExpect(status().isNoContent());
+        String replacement = code(id);
+        mvc.perform(post("/api/v1/lots/{id}/confirmation", id)
+                        .with(user(principal("COORDINATOR", fund)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"confirmationCode\":\"" + replacement + "\",\"receivedWeightKg\":10}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lotStatus").value("CONFIRMED"));
     }
 
     @Test

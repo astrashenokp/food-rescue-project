@@ -44,6 +44,9 @@ public class VolunteerStatsListener {
             VolunteerProfile volunteer = register(event.lotId(), event.volunteerId(), VolunteerDeliveryFact.Kind.FAILED);
             if (volunteer != null) {
                 volunteer.recordFailedTransit();
+                if (event.latePickup()) {
+                    volunteer.recordLatePickup();
+                }
             }
         } else if (event.status() == LotStatus.DELIVERED && event.pickedUpAt() != null
                 && event.deliveredAt() != null && !event.deliveredAt().isBefore(event.pickedUpAt())) {

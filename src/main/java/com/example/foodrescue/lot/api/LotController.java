@@ -70,8 +70,8 @@ public class LotController {
 
     @Operation(summary = "Скасувати лот")
     @PostMapping("/{id}/cancellation")
-    public LotResponse cancel(@PathVariable UUID id) {
-        return lotService.cancel(id);
+    public LotResponse cancel(@PathVariable UUID id, @RequestParam(required = false) String reason) {
+        return lotService.cancel(id, reason);
     }
 
     @Operation(summary = "Схвалити лот на модерації")

@@ -13,6 +13,8 @@ import java.util.UUID;
 @Table(name = "deliveries")
 public class Delivery {
 
+    private static final int MAX_CONFIRMATION_ATTEMPTS = 5;
+
     @Id
     private UUID id;
 
@@ -120,12 +122,21 @@ public class Delivery {
         this.confirmationCode = confirmationCode;
     }
 
+    public boolean isConfirmationLocked() {
+        return failedConfirmationAttempts >= MAX_CONFIRMATION_ATTEMPTS;
+    }
+
     public int getFailedConfirmationAttempts() {
         return failedConfirmationAttempts;
     }
 
     public void registerFailedConfirmationAttempt() {
         failedConfirmationAttempts++;
+    }
+
+    public void resetConfirmationCode(String code) {
+        confirmationCode = code;
+        failedConfirmationAttempts = 0;
     }
 
     public Instant getConfirmedAt() {
