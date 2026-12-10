@@ -16,9 +16,11 @@ import com.example.foodrescue.lot.*;
 import com.example.foodrescue.lot.internal.exception.DonorNotVerifiedException;
 import com.example.foodrescue.lot.internal.exception.InvalidPickupWindowException;
 import com.example.foodrescue.lot.internal.exception.LotNotDraftException;
+import com.example.foodrescue.lot.internal.statistics.DonorStatisticsCache;
 import com.example.foodrescue.lot.internal.strategy.PickupWindowStrategy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,6 +62,7 @@ public class LotServiceImpl implements LotService {
         this.clock = clock;
     }
 
+    @CacheEvict(cacheNames = DonorStatisticsCache.NAME, allEntries = true)
     @Override
     @AuditAction(action = "CREATE_LOT")
     @Transactional
@@ -113,6 +116,7 @@ public class LotServiceImpl implements LotService {
         return LotResponse.from(lotRepository.save(lot));
     }
 
+    @CacheEvict(cacheNames = DonorStatisticsCache.NAME, allEntries = true)
     @Override
     @Transactional
     public void delete(UUID id) {

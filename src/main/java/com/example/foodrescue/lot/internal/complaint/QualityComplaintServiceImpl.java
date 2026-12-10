@@ -16,6 +16,8 @@ import com.example.foodrescue.lot.internal.exception.DeliveryNotReceivedExceptio
 import com.example.foodrescue.lot.internal.exception.DuplicateComplaintException;
 import com.example.foodrescue.lot.internal.projection.ReceivedDelivery;
 import com.example.foodrescue.lot.internal.projection.ReceivedDeliveryRepository;
+import com.example.foodrescue.lot.internal.statistics.DonorStatisticsCache;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +51,7 @@ public class QualityComplaintServiceImpl implements QualityComplaintService {
         this.clock = clock;
     }
 
+    @CacheEvict(cacheNames = DonorStatisticsCache.NAME, allEntries = true)
     @Override
     @AuditAction(action = "CREATE_QUALITY_COMPLAINT")
     @Transactional
@@ -91,6 +94,7 @@ public class QualityComplaintServiceImpl implements QualityComplaintService {
         return toResponse(complaint);
     }
 
+    @CacheEvict(cacheNames = DonorStatisticsCache.NAME, allEntries = true)
     @Override
     @AuditAction(action = "REVIEW_QUALITY_COMPLAINT")
     @Transactional
