@@ -27,6 +27,7 @@ public class VolunteerDemoData implements CommandLineRunner {
         demo.setPhone("+380501234567");
         demo.setTransportType(TransportType.CAR);
         demo.setActivityZone("Київ, центр");
+        demo.setSearchArea(50.4501, 30.5234, 15.0);
         volunteerRepository.save(demo);
     }
 }

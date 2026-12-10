@@ -95,7 +95,15 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/css/**", "/error").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
-                .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/lots", true))
+                .formLogin(form -> form.loginPage("/login").successHandler((request, response, authentication) -> {
+                    String destination = authentication.getAuthorities().stream()
+                            .map(authority -> authority.getAuthority())
+                            .filter(role -> role.equals("ROLE_VOLUNTEER") || role.equals("ROLE_COORDINATOR"))
+                            .findFirst()
+                            .map(role -> role.equals("ROLE_VOLUNTEER") ? "/reservations" : "/deliveries")
+                            .orElse("/lots");
+                    response.sendRedirect(response.encodeRedirectURL(request.getContextPath() + destination));
+                }))
                 .logout(logout -> logout.logoutSuccessUrl("/login?logout"));
         return http.build();
     }

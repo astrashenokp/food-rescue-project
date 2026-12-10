@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Сповіщення')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <h1>Сповіщення</h1>
+    <nav aria-label="Фільтр сповіщень">
+        <a th:href="@{/notifications}" th:aria-current="${unread ? null : 'page'}">Усі</a>
+        <a th:href="@{/notifications(unread=true)}" th:aria-current="${unread ? 'page' : null}">Непрочитані</a>
+    </nav>
+    <p th:if="${#lists.isEmpty(notifications)}"
+       th:text="${unread ? 'Непрочитаних сповіщень немає.' : 'Сповіщень поки немає.'}"></p>
+    <ul class="action-list" th:unless="${#lists.isEmpty(notifications)}">
+        <li th:each="notice : ${notifications}">
+            <div>
+                <strong th:unless="${notice.read}">Непрочитане</strong>
+                <p th:text="${notice.payload}"></p>
+                <time th:datetime="${notice.createdAt}"
+                      th:text="|${#temporals.format(notice.createdAt, 'dd.MM.yyyy HH:mm', 'UTC')} UTC|"></time>
+            </div>
+            <form th:unless="${notice.read}" th:action="@{/notifications/{id}/read(id=${notice.id})}" method="post">
+                <input type="hidden" name="unread" th:value="${unread}">
+                <button class="btn btn-secondary" type="submit">Позначити прочитаним</button>
+            </form>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

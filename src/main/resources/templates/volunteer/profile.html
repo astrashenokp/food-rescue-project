@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Мій профіль')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<main class="card">
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+    <h1>Мій профіль</h1>
+    <p th:text="${profile.fullName}"></p>
+    <p th:if="${suspended}" class="alert alert-info" role="status">
+        <strong>Резервування призупинено</strong> до
+        <time th:datetime="${profile.suspendedUntil}"
+              th:text="|${#temporals.format(profile.suspendedUntil, 'dd.MM.yyyy HH:mm', 'UTC')} UTC|"></time>.
+    </p>
+
+    <section aria-labelledby="stats">
+        <h2 id="stats">Статистика</h2>
+        <dl class="stat-grid">
+            <div><dt>Рейтинг</dt><dd th:text="|${profile.responsibilityScore} / 100|"></dd></div>
+            <div><dt>Рівень доступу</dt>
+                <dd th:switch="${profile.tier?.name()}">
+                    <span th:case="'TRUSTED'">Довірений</span>
+                    <span th:case="'RESTRICTED'">Обмежений</span>
+                    <span th:case="*">Стандартний</span>
+                </dd>
+            </div>
+            <div><dt>Підтверджені доставки</dt><dd th:text="${profile.completedDeliveries}"></dd></div>
+            <div><dt>Запізнення на самовивіз</dt><dd th:text="${profile.latePickups}"></dd></div>
+            <div><dt>Вчасні доставки</dt><dd th:text="${profile.onTimeTransitCount}"></dd></div>
+            <div><dt>Запізнілі доставки</dt><dd th:text="${profile.lateTransitCount}"></dd></div>
+            <div><dt>Невдалі доставки</dt><dd th:text="${profile.failedTransitCount}"></dd></div>
+            <div><dt>Зриви та оскарження за весь час</dt><dd th:text="${profile.noShows}"></dd></div>
+        </dl>
+    </section>
+
+    <section aria-labelledby="settings-heading">
+        <h2 id="settings-heading">Транспорт і зона пошуку</h2>
+        <form th:action="@{/volunteer/profile}" th:object="${settings}" method="post">
+            <ul th:if="${#fields.hasAnyErrors()}" class="alert alert-danger form-errors" role="alert">
+                <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
+            </ul>
+            <label for="transportType">Транспорт</label>
+            <select id="transportType" th:field="*{transportType}">
+                <option th:each="type : ${transportTypes}" th:value="${type}" th:text="${type}"></option>
+            </select>
+            <label for="activityZone">Назва зони</label>
+            <input id="activityZone" th:field="*{activityZone}" maxlength="100" required>
+            <p id="area-help">Заповніть усі три поля для пошуку за відстанню. Очистьте їх, щоб переглядати лоти в усіх зонах.</p>
+            <div class="form-grid" aria-describedby="area-help">
+                <div>
+                    <label for="centerLatitude">Широта</label>
+                    <input id="centerLatitude" type="number" step="any" min="-90" max="90" th:field="*{centerLatitude}">
+                </div>
+                <div>
+                    <label for="centerLongitude">Довгота</label>
+                    <input id="centerLongitude" type="number" step="any" min="-180" max="180" th:field="*{centerLongitude}">
+                </div>
+                <div>
+                    <label for="radiusKm">Радіус, км</label>
+                    <input id="radiusKm" type="number" step="any" min="0" th:field="*{radiusKm}">
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Зберегти налаштування</button>
+        </form>
+    </section>
+
+    <section aria-labelledby="preferred-heading">
+        <h2 id="preferred-heading">Бажані пункти</h2>
+        <p th:if="${#lists.isEmpty(profile.preferredPoints)}">Бажаних пунктів поки немає.</p>
+        <ul class="action-list" th:unless="${#lists.isEmpty(profile.preferredPoints)}">
+            <li th:each="point : ${profile.preferredPoints}">
+                <span th:text="${point.name}"></span>
+                <form th:action="@{/volunteer/profile/preferred-points/{id}/remove(id=${point.id})}" method="post">
+                    <button class="btn btn-secondary" type="submit" th:aria-label="|Вилучити ${point.name}|">Вилучити</button>
+                </form>
+            </li>
+        </ul>
+        <form th:unless="${#lists.isEmpty(availablePoints)}" th:action="@{/volunteer/profile/preferred-points}" method="post">
+            <label for="pointId">Додати пункт</label>
+            <select id="pointId" name="pointId" required>
+                <option value="">Оберіть пункт</option>
+                <option th:each="point : ${availablePoints}" th:value="${point.id}"
+                        th:text="|${point.name} · ${point.address}|"></option>
+            </select>
+            <button class="btn btn-primary" type="submit">Додати</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

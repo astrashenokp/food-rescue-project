@@ -15,10 +15,13 @@ import com.example.foodrescue.common.SensitiveDataMasker;
 import com.example.foodrescue.delivery.DeliveryOutcome;
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.delivery.DestinationPointRepository;
+import com.example.foodrescue.volunteer.AvailableLotResponse;
 import com.example.foodrescue.volunteer.PreferredPointResponse;
 import com.example.foodrescue.volunteer.VolunteerRequest;
 import com.example.foodrescue.volunteer.VolunteerResponse;
 import com.example.foodrescue.volunteer.VolunteerService;
+import com.example.foodrescue.volunteer.VolunteerSettings;
+import com.example.foodrescue.volunteer.VolunteerTier;
 import com.example.foodrescue.volunteer.internal.exception.DuplicateVolunteerException;
 import com.example.foodrescue.volunteer.internal.exception.ReservationDeniedException;
 import com.example.foodrescue.volunteer.internal.exception.VolunteerHasActiveLotsException;
@@ -33,6 +36,7 @@ import org.springframework.validation.annotation.Validated;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -54,6 +58,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     private final Map<VolunteerTier, ReservationAccessStrategy> accessStrategies = new EnumMap<>(VolunteerTier.class);
     private final Clock clock;
     private final CurrentUser currentUser;
+    private final VolunteerIncidents incidents;
 
     public VolunteerServiceImpl(VolunteerRepository volunteerRepository,
                                 LotRepository lotRepository,
@@ -61,7 +66,8 @@ public class VolunteerServiceImpl implements VolunteerService {
                                 DestinationPointRepository destinationPointRepository,
                                 List<ReservationAccessStrategy> accessStrategies,
                                 Clock clock,
-                                CurrentUser currentUser) {
+                                CurrentUser currentUser,
+                                VolunteerIncidents incidents) {
         this.volunteerRepository = volunteerRepository;
         this.lotRepository = lotRepository;
         this.statusChanger = statusChanger;
@@ -69,11 +75,13 @@ public class VolunteerServiceImpl implements VolunteerService {
         accessStrategies.forEach(strategy -> this.accessStrategies.put(strategy.tier(), strategy));
         this.clock = clock;
         this.currentUser = currentUser;
+        this.incidents = incidents;
     }
 
     @Override
     @Transactional
     public VolunteerResponse create(VolunteerRequest request) {
+        requireCoordinatorProfile();
         if (volunteerRepository.existsByEmail(request.email())) {
             throw new DuplicateVolunteerException(request.email());
         }
@@ -91,6 +99,7 @@ public class VolunteerServiceImpl implements VolunteerService {
 
     @Override
     public VolunteerResponse getById(UUID id) {
+        requireProfileAccess(id);
         log.debug("Завантаження волонтера {}", id);
         VolunteerProfile profile = volunteerRepository.findByIdWithPoints(id)
                 .orElseThrow(() -> new VolunteerNotFoundException(id));
@@ -99,6 +108,7 @@ public class VolunteerServiceImpl implements VolunteerService {
 
     @Override
     public List<VolunteerResponse> getAll() {
+        requireCoordinatorProfile();
         return volunteerRepository.findAllWithPoints().stream()
                 .map(VolunteerResponse::from)
                 .toList();
@@ -107,6 +117,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     @Override
     @Transactional
     public VolunteerResponse update(UUID id, VolunteerRequest request) {
+        requireProfileAccess(id);
         VolunteerProfile profile = volunteerRepository.findByIdWithPoints(id)
                 .orElseThrow(() -> new VolunteerNotFoundException(id));
 
@@ -125,9 +136,27 @@ public class VolunteerServiceImpl implements VolunteerService {
     }
 
     @Override
+    public VolunteerResponse getOwnProfile() {
+        return getById(currentVolunteerId());
+    }
+
+    @Override
+    @Transactional
+    public VolunteerResponse updateSettings(UUID id, VolunteerSettings settings) {
+        requireProfileAccess(id);
+        VolunteerProfile profile = volunteerRepository.findByIdWithPoints(id)
+                .orElseThrow(() -> new VolunteerNotFoundException(id));
+        profile.setTransportType(settings.transportType());
+        profile.setActivityZone(settings.activityZone());
+        profile.setSearchArea(settings.centerLatitude(), settings.centerLongitude(), settings.radiusKm());
+        return VolunteerResponse.from(profile);
+    }
+
+    @Override
     @Transactional
     public void delete(UUID id) {
-        VolunteerProfile profile = volunteerRepository.findById(id)
+        requireCoordinatorProfile();
+        VolunteerProfile profile = volunteerRepository.findForUpdate(id)
                 .orElseThrow(() -> new VolunteerNotFoundException(id));
 
         boolean hasActiveLots = lotRepository.existsByReservedByVolunteerIdAndStatusIn(
@@ -147,23 +176,28 @@ public class VolunteerServiceImpl implements VolunteerService {
         UUID volunteerId = currentVolunteerId();
         FoodLot lot = lotRepository.findById(lotId)
                 .orElseThrow(() -> new LotNotFoundException(lotId));
-        VolunteerProfile volunteer = volunteerRepository.findById(volunteerId)
+        if (lot.getStatus() != LotStatus.PUBLISHED) {
+            throw new InvalidLotStateException("Зарезервувати можна лише опублікований лот");
+        }
+        VolunteerProfile volunteer = volunteerRepository.findForUpdate(volunteerId)
                 .orElseThrow(() -> new VolunteerNotFoundException(volunteerId));
-
-        VolunteerTier tier = volunteer.getTier();
-        ReservationAccessStrategy strategy = accessStrategies.get(tier);
         Instant now = Instant.now(clock);
 
-        if (!strategy.canReserve(lot, now)) {
+        if (!canReserve(volunteer, lot, now)) {
+            if (volunteer.isSuspendedAt(now)) {
+                throw new ReservationDeniedException("Нові резервування призупинено до "
+                        + volunteer.getSuspendedUntil());
+            }
             throw new ReservationDeniedException(
-                    "Волонтер " + volunteer.getId() + " (рівень " + tier + ") не може зарезервувати лот " + lotId);
+                    "Лот недоступний для резервування зараз або для вашого рівня доступу");
         }
 
-        statusChanger.transition(lot, LotStatus.RESERVED, "Зарезервовано");
-
+        Instant start = now.isAfter(lot.getPickupFrom()) ? now : lot.getPickupFrom();
+        Instant deadline = start.plus(RESERVE_DURATION_MINUTES, ChronoUnit.MINUTES);
         lot.setReservedByVolunteerId(volunteerId);
-        lot.setReservedUntil(now.plus(RESERVE_DURATION_MINUTES, ChronoUnit.MINUTES));
-        lotRepository.save(lot);
+        lot.setReservedUntil(deadline.isBefore(lot.getPickupTo()) ? deadline : lot.getPickupTo());
+        statusChanger.transition(lot, LotStatus.RESERVED, "Зарезервовано");
+        lotRepository.saveAndFlush(lot);
         log.info("Волонтер {} зарезервував лот {}", volunteerId, lotId);
     }
 
@@ -180,10 +214,11 @@ public class VolunteerServiceImpl implements VolunteerService {
             throw new ForbiddenActionException("Лот зарезервовано іншим волонтером");
         }
 
-        statusChanger.transition(lot, LotStatus.PUBLISHED, "Резерв скасовано");
-
-        lot.setReservedByVolunteerId(null);
-        lot.setReservedUntil(null);
+        Instant now = Instant.now(clock);
+        if (lot.getReservedUntil() != null && !now.isBefore(lot.getReservedUntil())) {
+            throw new InvalidLotStateException("Термін резервування вже минув");
+        }
+        release(lot, now, "Резерв скасовано");
         lotRepository.save(lot);
         log.info("Резерв скасовано на лоті {}", lotId);
     }
@@ -191,29 +226,52 @@ public class VolunteerServiceImpl implements VolunteerService {
     @Override
     @Transactional
     public int releaseOverdueReservations() {
+        Instant now = Instant.now(clock);
         List<FoodLot> overdue = lotRepository.findByStatusAndReservedUntilBefore(
-                LotStatus.RESERVED, Instant.now(clock));
-        overdue.forEach(lot -> {
-            UUID volunteerId = lot.getReservedByVolunteerId();
-            statusChanger.transition(lot, LotStatus.PUBLISHED, "Термін резервування минув");
-            lot.setReservedByVolunteerId(null);
-            lot.setReservedUntil(null);
-            volunteerRepository.incrementNoShows(volunteerId);
-        });
+                LotStatus.RESERVED, now).stream()
+                .sorted(Comparator.comparing(FoodLot::getReservedByVolunteerId,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+        for (FoodLot lot : overdue) {
+            incidents.recordExpiredReservation(lot, now);
+            release(lot, now, "Термін резервування минув");
+        }
         lotRepository.saveAll(overdue);
         return overdue.size();
     }
 
     @Override
     public List<LotResponse> getAvailableLots() {
+        return searchAvailableLots().stream().map(AvailableLotResponse::lot).toList();
+    }
+
+    @Override
+    public List<AvailableLotResponse> searchAvailableLots() {
+        UUID volunteerId = currentVolunteerId();
+        VolunteerProfile volunteer = volunteerRepository.findById(volunteerId)
+                .orElseThrow(() -> new VolunteerNotFoundException(volunteerId));
+        Instant now = Instant.now(clock);
+        boolean filterByDistance = volunteer.getRadiusKm() != null
+                && volunteer.getCenterLatitude() != null && volunteer.getCenterLongitude() != null;
         return lotRepository.findAllByStatusWithItems(LotStatus.PUBLISHED).stream()
-                .map(LotResponse::from)
+                .filter(lot -> canReserve(volunteer, lot, now))
+                .filter(lot -> !filterByDistance
+                        || (lot.getPickupLatitude() != null && lot.getPickupLongitude() != null))
+                .map(lot -> new AvailableLotResponse(LotResponse.from(lot),
+                        filterByDistance ? distanceKm(volunteer, lot) : null))
+                .filter(result -> !filterByDistance || result.distanceKm() <= volunteer.getRadiusKm())
+                .sorted(Comparator.comparing(AvailableLotResponse::distanceKm,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }
 
     @Override
     public List<LotResponse> getReservations() {
+        UUID volunteerId = currentVolunteerId();
+        Instant now = Instant.now(clock);
         return lotRepository.findAllByStatusWithItems(LotStatus.RESERVED).stream()
+                .filter(lot -> volunteerId.equals(lot.getReservedByVolunteerId()))
+                .filter(lot -> lot.getReservedUntil() == null || now.isBefore(lot.getReservedUntil()))
                 .map(LotResponse::from)
                 .toList();
     }
@@ -239,6 +297,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     @Override
     @Transactional
     public PreferredPointResponse addPreferredPoint(UUID volunteerId, UUID pointId) {
+        requireProfileAccess(volunteerId);
         VolunteerProfile profile = volunteerRepository.findByIdWithPoints(volunteerId)
                 .orElseThrow(() -> new VolunteerNotFoundException(volunteerId));
         DestinationPoint point = destinationPointRepository.findById(pointId)
@@ -254,6 +313,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     @Override
     @Transactional
     public void removePreferredPoint(UUID volunteerId, UUID pointId) {
+        requireProfileAccess(volunteerId);
         VolunteerProfile profile = volunteerRepository.findByIdWithPoints(volunteerId)
                 .orElseThrow(() -> new VolunteerNotFoundException(volunteerId));
 
@@ -269,6 +329,7 @@ public class VolunteerServiceImpl implements VolunteerService {
 
     @Override
     public List<PreferredPointResponse> getPreferredPoints(UUID volunteerId) {
+        requireProfileAccess(volunteerId);
         VolunteerProfile profile = volunteerRepository.findByIdWithPoints(volunteerId)
                 .orElseThrow(() -> new VolunteerNotFoundException(volunteerId));
         return profile.getPreferredPoints().stream()
@@ -282,5 +343,49 @@ public class VolunteerServiceImpl implements VolunteerService {
             throw new ForbiddenActionException("Користувач не пов'язаний з профілем волонтера");
         }
         return profileId;
+    }
+
+    private void requireProfileAccess(UUID id) {
+        requireCoordinatorProfile();
+        if (!currentUser.hasRole("ADMIN") && !currentUser.hasRole("COORDINATOR")
+                && !id.equals(currentUser.profileId())) {
+            throw new ForbiddenActionException("Цей профіль доступний лише його власнику або адміністратору чи координатору");
+        }
+    }
+
+    private void requireCoordinatorProfile() {
+        if (currentUser.hasRole("COORDINATOR") && !currentUser.hasRole("ADMIN")
+                && currentUser.profileId() == null) {
+            throw new ForbiddenActionException("Акаунт координатора не прив’язано до фонду");
+        }
+    }
+
+    private boolean canReserve(VolunteerProfile volunteer, FoodLot lot, Instant now) {
+        return lot.getStatus() == LotStatus.PUBLISHED && !volunteer.isSuspendedAt(now)
+                && lot.getPickupFrom() != null && lot.getPickupTo() != null
+                && now.isBefore(lot.getPickupTo())
+                && !now.isBefore(lot.getPickupFrom().minus(RESERVE_DURATION_MINUTES, ChronoUnit.MINUTES))
+                && accessStrategies.get(volunteer.getTier()).canReserve(lot, now);
+    }
+
+    private void release(FoodLot lot, Instant now, String reason) {
+        statusChanger.transition(lot, LotStatus.PUBLISHED, reason);
+        lot.setReservedByVolunteerId(null);
+        lot.setReservedUntil(null);
+        if (lot.getPickupTo() != null && !now.isBefore(lot.getPickupTo())) {
+            statusChanger.transition(lot, LotStatus.EXPIRED, "Вікно самовивозу завершилося");
+        }
+    }
+
+    private static double distanceKm(VolunteerProfile volunteer, FoodLot lot) {
+        double centerLatitude = Math.toRadians(volunteer.getCenterLatitude());
+        double lotLatitude = Math.toRadians(lot.getPickupLatitude());
+        double latitudeDelta = lotLatitude - centerLatitude;
+        double longitudeDelta = Math.toRadians(lot.getPickupLongitude() - volunteer.getCenterLongitude());
+        double latitudeTerm = Math.sin(latitudeDelta / 2);
+        double longitudeTerm = Math.sin(longitudeDelta / 2);
+        double haversine = latitudeTerm * latitudeTerm
+                + Math.cos(centerLatitude) * Math.cos(lotLatitude) * longitudeTerm * longitudeTerm;
+        return 2 * 6371.0088 * Math.asin(Math.sqrt(Math.clamp(haversine, 0, 1)));
     }
 }

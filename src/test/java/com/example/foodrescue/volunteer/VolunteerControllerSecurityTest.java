@@ -143,7 +143,14 @@ class VolunteerControllerSecurityTest {
 
     @Test
     @WithMockUser(roles = "DONOR")
-    void getVolunteers_asAnyAuthenticatedUser_isAllowed() throws Exception {
+    void getVolunteers_asDonor_isForbidden() throws Exception {
+        mockMvc.perform(get("/api/v1/volunteers")).andExpect(status().isForbidden());
+        verifyNoInteractions(volunteerService);
+    }
+
+    @Test
+    @WithMockUser(roles = "COORDINATOR")
+    void getVolunteers_asCoordinator_isAllowed() throws Exception {
         mockMvc.perform(get("/api/v1/volunteers"))
                 .andExpect(status().isOk());
 
