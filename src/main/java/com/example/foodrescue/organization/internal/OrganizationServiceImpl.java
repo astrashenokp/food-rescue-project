@@ -9,8 +9,6 @@ import com.example.foodrescue.organization.OrganizationResponse;
 import com.example.foodrescue.organization.OrganizationService;
 import com.example.foodrescue.organization.internal.exception.DuplicateOrganizationException;
 import com.example.foodrescue.organization.internal.exception.OrganizationNotFoundException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,7 +70,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     @Transactional(readOnly = true)
     public OrganizationResponse getById(UUID id) {
-        if (!isAdmin() && !id.equals(currentUser.profileId())) {
+        if (!currentUser.hasRole("ADMIN") && !id.equals(currentUser.profileId())) {
             throw new ForbiddenActionException("Доступ лише до власної організації");
         }
         return toResponse(find(id));
@@ -90,12 +88,6 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     private Organization find(UUID id) {
         return organizationRepository.findById(id).orElseThrow(() -> new OrganizationNotFoundException(id));
-    }
-
-    private boolean isAdmin() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 
     private Address toAddress(OrganizationRequest request) {

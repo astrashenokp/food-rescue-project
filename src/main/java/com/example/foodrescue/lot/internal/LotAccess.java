@@ -5,8 +5,6 @@ import com.example.foodrescue.common.FoodLot;
 import com.example.foodrescue.common.ForbiddenActionException;
 import com.example.foodrescue.common.LotStatus;
 import com.example.foodrescue.lot.internal.projection.ReceivedDeliveryRepository;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -24,9 +22,7 @@ public class LotAccess {
     }
 
     public boolean hasRole(String role) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> ("ROLE_" + role).equals(authority.getAuthority()));
+        return currentUser.hasRole(role);
     }
 
     public UUID profileId() {

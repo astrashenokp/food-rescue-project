@@ -1,11 +1,11 @@
 package com.example.foodrescue.lot.web;
 
 import com.example.foodrescue.common.BusinessException;
+import com.example.foodrescue.common.CurrentUser;
 import com.example.foodrescue.lot.DonorStatistics;
 import com.example.foodrescue.lot.DonorStatisticsService;
 import com.example.foodrescue.lot.QualityComplaintService;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,18 +21,19 @@ public class LotStatisticsWebController {
 
     private final DonorStatisticsService statisticsService;
     private final QualityComplaintService complaintService;
+    private final CurrentUser currentUser;
 
     public LotStatisticsWebController(DonorStatisticsService statisticsService,
-                                      QualityComplaintService complaintService) {
+                                      QualityComplaintService complaintService,
+                                      CurrentUser currentUser) {
         this.statisticsService = statisticsService;
         this.complaintService = complaintService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
-    public String statistics(@RequestParam(required = false) String donorOrgId,
-                             Authentication authentication, Model model) {
-        boolean admin = authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+    public String statistics(@RequestParam(required = false) String donorOrgId, Model model) {
+        boolean admin = currentUser.hasRole("ADMIN");
         model.addAttribute("admin", admin);
         model.addAttribute("complaints", complaintService.findAll());
         try {
