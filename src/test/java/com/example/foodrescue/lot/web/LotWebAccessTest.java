@@ -170,6 +170,7 @@ class LotWebAccessTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void statistics_AdminWithMalformedDonorId_ShouldShowErrorMessage() throws Exception {
+        when(currentUser.hasRole("ADMIN")).thenReturn(true);
         when(complaintService.findAll()).thenReturn(List.of());
 
         mvc.perform(get("/lots/statistics").param("donorOrgId", "not-a-uuid"))

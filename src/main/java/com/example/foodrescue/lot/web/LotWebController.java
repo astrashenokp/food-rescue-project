@@ -16,7 +16,6 @@ import com.example.foodrescue.lot.QualityComplaintRequest;
 import com.example.foodrescue.lot.QualityComplaintService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -101,10 +100,10 @@ public class LotWebController {
     }
 
     @GetMapping("/{id}")
-    public String details(@PathVariable UUID id, Authentication authentication, Model model) {
+    public String details(@PathVariable UUID id, Model model) {
         LotResponse lot = lotService.getById(id);
         UUID profileId = currentUser.profileId();
-        boolean owner = isDonor(authentication) && profileId != null && profileId.equals(lot.donorOrgId());
+        boolean owner = currentUser.hasRole("DONOR") && profileId != null && profileId.equals(lot.donorOrgId());
         model.addAttribute("lot", lot);
         model.addAttribute("history", historyRows(id));
         model.addAttribute("canEdit", owner && lot.status() == LotStatus.DRAFT);
@@ -112,7 +111,7 @@ public class LotWebController {
         model.addAttribute("canDelete", owner && lot.status() == LotStatus.DRAFT);
         model.addAttribute("canCancel", owner && CANCELLABLE.contains(lot.status()));
         model.addAttribute("canOpenDelivery", owner && lot.status() == LotStatus.RESERVED);
-        model.addAttribute("canComplain", hasRole(authentication, "COORDINATOR") && RECEIVED.contains(lot.status()));
+        model.addAttribute("canComplain", currentUser.hasRole("COORDINATOR") && RECEIVED.contains(lot.status()));
         return "lot/details";
     }
 
@@ -309,14 +308,5 @@ public class LotWebController {
         model.addAttribute("categories", FoodCategory.values());
         model.addAttribute("units", ItemUnit.values());
         model.addAttribute("storages", StorageCondition.values());
-    }
-
-    private boolean isDonor(Authentication authentication) {
-        return hasRole(authentication, "DONOR");
-    }
-
-    private boolean hasRole(Authentication authentication, String role) {
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> ("ROLE_" + role).equals(authority.getAuthority()));
     }
 }

@@ -1,13 +1,13 @@
 package com.example.foodrescue.lot.web;
 
 import com.example.foodrescue.common.BusinessException;
+import com.example.foodrescue.common.CurrentUser;
 import com.example.foodrescue.organization.OrganizationRequest;
 import com.example.foodrescue.organization.OrganizationResponse;
 import com.example.foodrescue.organization.OrganizationService;
 import com.example.foodrescue.organization.OrganizationType;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -29,15 +29,17 @@ public class OrganizationWebController {
     private static final String DETAILS_VIEW = "lot/organization-details";
 
     private final OrganizationService organizationService;
+    private final CurrentUser currentUser;
 
-    public OrganizationWebController(OrganizationService organizationService) {
+    public OrganizationWebController(OrganizationService organizationService, CurrentUser currentUser) {
         this.organizationService = organizationService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'DONOR', 'COORDINATOR')")
-    public String list(Authentication authentication, Model model) {
-        if (!isAdmin(authentication)) {
+    public String list(Model model) {
+        if (!currentUser.hasRole("ADMIN")) {
             return "redirect:/organizations/" + organizationService.getOwn().id();
         }
         fillList(model);
@@ -68,10 +70,10 @@ public class OrganizationWebController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'DONOR', 'COORDINATOR')")
-    public String details(@PathVariable UUID id, Authentication authentication, Model model) {
+    public String details(@PathVariable UUID id, Model model) {
         OrganizationResponse organization = organizationService.getById(id);
         model.addAttribute("organization", organization);
-        model.addAttribute("admin", isAdmin(authentication));
+        model.addAttribute("admin", currentUser.hasRole("ADMIN"));
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", toRequest(organization));
         }
@@ -125,10 +127,5 @@ public class OrganizationWebController {
         return new OrganizationRequest(organization.name(), organization.type(), organization.taxId(),
                 organization.contactPhone(), organization.city(), organization.street(), organization.building(),
                 organization.latitude(), organization.longitude());
-    }
-
-    private boolean isAdmin(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }
