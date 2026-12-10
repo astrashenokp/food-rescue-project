@@ -204,7 +204,7 @@ class DeliveryFinalizationLocalIntegrationTest {
                   .with(user(principal("COORDINATOR", fund)))
                   .contentType(MediaType.APPLICATION_JSON)
                   .content("{\"confirmationCode\":\"" + wrong + "\",\"receivedWeightKg\":10}"))
-          .andExpect(status().isUnprocessableEntity());
+          .andExpect(status().isUnprocessableContent());
     assertThat(
             jdbc.sql("select failed_confirmation_attempts from deliveries where lot_id=:id")
                 .param("id", id)
@@ -216,7 +216,7 @@ class DeliveryFinalizationLocalIntegrationTest {
                 .with(user(principal("COORDINATOR", fund)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"confirmationCode\":\"" + correct + "\",\"receivedWeightKg\":10}"))
-        .andExpect(status().isUnprocessableEntity());
+        .andExpect(status().isUnprocessableContent());
   }
 
   @Test

@@ -87,7 +87,7 @@ class OrganizationApiIntegrationTest {
 
         mockMvc.perform(post(ORGANIZATIONS).contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8).content(body))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableContent());
     }
 
     @Test

@@ -128,7 +128,7 @@ class LotOwnershipIntegrationTest {
         UUID id = createLot(TestProfiles.DONOR_B, TestPrincipals.donor(TestProfiles.DONOR_B));
 
         mockMvc.perform(post(LOTS + "/" + id + "/publication").with(TestPrincipals.donor(TestProfiles.DONOR_B)))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableContent());
 
         assertThat(column(id, "status")).isEqualTo("DRAFT");
     }

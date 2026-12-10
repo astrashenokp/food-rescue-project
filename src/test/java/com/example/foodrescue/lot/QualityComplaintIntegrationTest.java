@@ -69,7 +69,7 @@ class QualityComplaintIntegrationTest {
 
     @Test
     void submit_LotNeverDelivered_ShouldReturnUnprocessable() throws Exception {
-        submit(UUID.randomUUID(), fundA()).andExpect(status().isUnprocessableEntity());
+        submit(UUID.randomUUID(), fundA()).andExpect(status().isUnprocessableContent());
     }
 
     @Test

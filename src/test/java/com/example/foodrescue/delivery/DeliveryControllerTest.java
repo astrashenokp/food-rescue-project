@@ -95,7 +95,7 @@ class DeliveryControllerTest {
         mockMvc.perform(put("/api/v1/destination-points/" + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableContent());
     }
 
     @Test
