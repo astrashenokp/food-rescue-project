@@ -72,7 +72,7 @@ public class QualityComplaintServiceImpl implements QualityComplaintService {
                 delivery.getDonorOrgId(), request.description(), Instant.now(clock), currentUser.userId());
         try {
             return toResponse(complaintRepository.saveAndFlush(complaint));
-        } catch (DataIntegrityViolationException ex) {
+        } catch (DataIntegrityViolationException _) {
             throw new DuplicateComplaintException(request.lotId());
         }
     }

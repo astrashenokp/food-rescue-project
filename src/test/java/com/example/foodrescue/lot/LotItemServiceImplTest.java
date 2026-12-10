@@ -95,7 +95,9 @@ class LotItemServiceImplTest {
         FoodLot lot = lot(LotStatus.PUBLISHED);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
 
-        assertThrows(LotNotDraftException.class, () -> service.addItem(lot.getId(), request()));
+        var testedLotId = lot.getId();
+        var testedRequest = request();
+        assertThrows(LotNotDraftException.class, () -> service.addItem(testedLotId, testedRequest));
 
         assertTrue(lot.getItems().isEmpty());
         verify(lotRepository).findByIdWithItems(lot.getId());
@@ -108,7 +110,8 @@ class LotItemServiceImplTest {
         UUID lotId = UUID.randomUUID();
         given(lotRepository.findByIdWithItems(lotId)).willReturn(Optional.empty());
 
-        assertThrows(LotNotFoundException.class, () -> service.addItem(lotId, request()));
+        var testedRequest = request();
+        assertThrows(LotNotFoundException.class, () -> service.addItem(lotId, testedRequest));
 
         verify(lotRepository).findByIdWithItems(lotId);
         verifyNoMoreInteractions(lotRepository);
@@ -178,7 +181,8 @@ class LotItemServiceImplTest {
         UUID lotId = UUID.randomUUID();
         given(lotRepository.findById(lotId)).willReturn(Optional.empty());
 
-        assertThrows(LotNotFoundException.class, () -> service.getItem(lotId, UUID.randomUUID()));
+        var unknownId = UUID.randomUUID();
+        assertThrows(LotNotFoundException.class, () -> service.getItem(lotId, unknownId));
 
         verify(lotRepository).findById(lotId);
         verifyNoMoreInteractions(lotRepository);
@@ -210,7 +214,10 @@ class LotItemServiceImplTest {
         FoodLot lot = lot(LotStatus.RESERVED);
         given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
 
-        assertThrows(LotNotDraftException.class, () -> service.updateItem(lot.getId(), UUID.randomUUID(), request()));
+        var testedLotId = lot.getId();
+        var unknownId = UUID.randomUUID();
+        var testedRequest = request();
+        assertThrows(LotNotDraftException.class, () -> service.updateItem(testedLotId, unknownId, testedRequest));
 
         verify(lotRepository).findById(lot.getId());
         verifyNoMoreInteractions(lotRepository);
@@ -222,7 +229,9 @@ class LotItemServiceImplTest {
         UUID lotId = UUID.randomUUID();
         given(lotRepository.findById(lotId)).willReturn(Optional.empty());
 
-        assertThrows(LotNotFoundException.class, () -> service.updateItem(lotId, UUID.randomUUID(), request()));
+        var unknownId = UUID.randomUUID();
+        var testedRequest = request();
+        assertThrows(LotNotFoundException.class, () -> service.updateItem(lotId, unknownId, testedRequest));
 
         verify(lotRepository).findById(lotId);
         verifyNoMoreInteractions(lotRepository);
@@ -236,7 +245,9 @@ class LotItemServiceImplTest {
         given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
         given(foodItemRepository.findByIdAndLotId(itemId, lot.getId())).willReturn(Optional.empty());
 
-        assertThrows(FoodItemNotFoundException.class, () -> service.updateItem(lot.getId(), itemId, request()));
+        var testedLotId = lot.getId();
+        var testedRequest = request();
+        assertThrows(FoodItemNotFoundException.class, () -> service.updateItem(testedLotId, itemId, testedRequest));
 
         verify(lotRepository).findById(lot.getId());
         verify(foodItemRepository).findByIdAndLotId(itemId, lot.getId());
@@ -268,7 +279,9 @@ class LotItemServiceImplTest {
         lot.addItem(item);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
 
-        assertThrows(LotNotDraftException.class, () -> service.deleteItem(lot.getId(), item.getId()));
+        var testedLotId = lot.getId();
+        var testedItemId = item.getId();
+        assertThrows(LotNotDraftException.class, () -> service.deleteItem(testedLotId, testedItemId));
 
         assertEquals(1, lot.getItems().size());
         verify(lotRepository).findByIdWithItems(lot.getId());
@@ -281,7 +294,8 @@ class LotItemServiceImplTest {
         UUID lotId = UUID.randomUUID();
         given(lotRepository.findByIdWithItems(lotId)).willReturn(Optional.empty());
 
-        assertThrows(LotNotFoundException.class, () -> service.deleteItem(lotId, UUID.randomUUID()));
+        var unknownId = UUID.randomUUID();
+        assertThrows(LotNotFoundException.class, () -> service.deleteItem(lotId, unknownId));
 
         verify(lotRepository).findByIdWithItems(lotId);
         verifyNoMoreInteractions(lotRepository);
@@ -295,7 +309,8 @@ class LotItemServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         given(foodItemRepository.findByIdAndLotId(itemId, lot.getId())).willReturn(Optional.empty());
 
-        assertThrows(FoodItemNotFoundException.class, () -> service.deleteItem(lot.getId(), itemId));
+        var testedLotId = lot.getId();
+        assertThrows(FoodItemNotFoundException.class, () -> service.deleteItem(testedLotId, itemId));
 
         verify(lotRepository).findByIdWithItems(lot.getId());
         verify(foodItemRepository).findByIdAndLotId(itemId, lot.getId());
@@ -308,7 +323,9 @@ class LotItemServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.addItem(lot.getId(), request()));
+        var testedLotId = lot.getId();
+        var testedRequest = request();
+        assertThrows(ForbiddenActionException.class, () -> service.addItem(testedLotId, testedRequest));
 
         assertTrue(lot.getItems().isEmpty());
     }
@@ -319,8 +336,11 @@ class LotItemServiceImplTest {
         given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
+        var testedLotId = lot.getId();
+        var unknownId = UUID.randomUUID();
+        var testedRequest = request();
         assertThrows(ForbiddenActionException.class,
-                () -> service.updateItem(lot.getId(), UUID.randomUUID(), request()));
+                () -> service.updateItem(testedLotId, unknownId, testedRequest));
 
         verify(foodItemRepository, never()).save(any());
     }
@@ -333,7 +353,9 @@ class LotItemServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.deleteItem(lot.getId(), UUID.randomUUID()));
+        var testedLotId = lot.getId();
+        var unknownId = UUID.randomUUID();
+        assertThrows(ForbiddenActionException.class, () -> service.deleteItem(testedLotId, unknownId));
 
         assertEquals(1, lot.getItems().size());
     }
@@ -344,7 +366,8 @@ class LotItemServiceImplTest {
         given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("немає доступу")).when(lotAccess).requireView(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.findItems(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(ForbiddenActionException.class, () -> service.findItems(testedLotId));
 
         verifyNoInteractions(foodItemRepository);
     }
@@ -355,7 +378,9 @@ class LotItemServiceImplTest {
         given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("немає доступу")).when(lotAccess).requireView(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.getItem(lot.getId(), UUID.randomUUID()));
+        var testedLotId = lot.getId();
+        var unknownId = UUID.randomUUID();
+        assertThrows(ForbiddenActionException.class, () -> service.getItem(testedLotId, unknownId));
 
         verifyNoInteractions(foodItemRepository);
     }

@@ -55,7 +55,8 @@ class LotAccessTest {
     void requireOwner_ForeignLot_ShouldThrowForbidden() {
         login(AppRole.DONOR, ownProfile);
 
-        assertThatThrownBy(() -> access.requireOwner(lot(UUID.randomUUID(), LotStatus.DRAFT)))
+        var testedLot = lot(UUID.randomUUID(), LotStatus.DRAFT);
+        assertThatThrownBy(() -> access.requireOwner(testedLot))
                 .isInstanceOf(ForbiddenActionException.class);
     }
 
@@ -63,7 +64,8 @@ class LotAccessTest {
     void requireOwnOrganization_OtherOrganization_ShouldThrowForbidden() {
         login(AppRole.DONOR, ownProfile);
 
-        assertThatThrownBy(() -> access.requireOwnOrganization(UUID.randomUUID()))
+        var unknownId = UUID.randomUUID();
+        assertThatThrownBy(() -> access.requireOwnOrganization(unknownId))
                 .isInstanceOf(ForbiddenActionException.class);
         assertThatCode(() -> access.requireOwnOrganization(ownProfile)).doesNotThrowAnyException();
     }
@@ -123,7 +125,8 @@ class LotAccessTest {
     void requireView_Denied_ShouldThrowForbidden() {
         login(AppRole.DONOR, ownProfile);
 
-        assertThatThrownBy(() -> access.requireView(lot(UUID.randomUUID(), LotStatus.DRAFT)))
+        var testedLot = lot(UUID.randomUUID(), LotStatus.DRAFT);
+        assertThatThrownBy(() -> access.requireView(testedLot))
                 .isInstanceOf(ForbiddenActionException.class);
     }
 

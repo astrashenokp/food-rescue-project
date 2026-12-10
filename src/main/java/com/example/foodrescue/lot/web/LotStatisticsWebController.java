@@ -56,7 +56,7 @@ public class LotStatisticsWebController {
             UUID id = UUID.fromString(donorOrgId.trim());
             model.addAttribute("donorOrgId", id);
             return statisticsService.getFor(id);
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException _) {
             model.addAttribute(ERROR, "Некоректний ідентифікатор донора.");
             return null;
         }

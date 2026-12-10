@@ -159,7 +159,8 @@ class LotServiceImplTest {
     void create_foreignOrganization_throwsForbiddenAndDoesNotSave() {
         doThrow(new ForbiddenActionException("чужа організація")).when(lotAccess).requireOwnOrganization(DONOR);
 
-        assertThrows(ForbiddenActionException.class, () -> service.create(validRequest()));
+        var testedRequest = validRequest();
+        assertThrows(ForbiddenActionException.class, () -> service.create(testedRequest));
 
         verifyNoInteractions(lotRepository, statusChanger);
     }
@@ -196,8 +197,9 @@ class LotServiceImplTest {
     void create_pickupToNotAfterPickupFrom_throwsAndDoesNotSave() {
         Instant from = NOW.plus(2, ChronoUnit.HOURS);
 
+        var testedRequest = request(FoodCategory.BAKERY, from, from);
         assertThrows(InvalidPickupWindowException.class,
-                () -> service.create(request(FoodCategory.BAKERY, from, from)));
+                () -> service.create(testedRequest));
 
         verify(lotRepository, never()).save(any());
         verifyNoMoreInteractions(lotRepository);
@@ -206,8 +208,9 @@ class LotServiceImplTest {
 
     @Test
     void create_pickupFromNotInFuture_throwsAndDoesNotSave() {
+        var testedRequest = request(FoodCategory.BAKERY, NOW, NOW.plus(3, ChronoUnit.HOURS));
         assertThrows(InvalidPickupWindowException.class,
-                () -> service.create(request(FoodCategory.BAKERY, NOW, NOW.plus(3, ChronoUnit.HOURS))));
+                () -> service.create(testedRequest));
 
         verify(lotRepository, never()).save(any());
         verifyNoMoreInteractions(lotRepository);
@@ -219,8 +222,9 @@ class LotServiceImplTest {
     void create_windowShorterThanCategoryMinimum_throwsAndDoesNotSave(FoodCategory category, int minMinutes) {
         Instant from = NOW.plus(1, ChronoUnit.HOURS);
 
+        var testedRequest = request(category, from, from.plus(minMinutes - 1, ChronoUnit.MINUTES));
         assertThrows(InvalidPickupWindowException.class,
-                () -> service.create(request(category, from, from.plus(minMinutes - 1, ChronoUnit.MINUTES))));
+                () -> service.create(testedRequest));
 
         verify(lotRepository, never()).save(any());
         verifyNoMoreInteractions(lotRepository);
@@ -340,7 +344,8 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("немає доступу")).when(lotAccess).requireView(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.getById(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(ForbiddenActionException.class, () -> service.getById(testedLotId));
     }
 
     @Test
@@ -393,7 +398,9 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.update(lot.getId(), validRequest()));
+        var testedLotId = lot.getId();
+        var testedRequest = validRequest();
+        assertThrows(ForbiddenActionException.class, () -> service.update(testedLotId, testedRequest));
 
         assertEquals("Старий заголовок", lot.getTitle());
         verify(lotRepository, never()).save(any());
@@ -405,7 +412,9 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужа організація")).when(lotAccess).requireOwnOrganization(DONOR);
 
-        assertThrows(ForbiddenActionException.class, () -> service.update(lot.getId(), validRequest()));
+        var testedLotId = lot.getId();
+        var testedRequest = validRequest();
+        assertThrows(ForbiddenActionException.class, () -> service.update(testedLotId, testedRequest));
 
         assertEquals(DONOR, lot.getDonorOrgId());
         verify(lotRepository, never()).save(any());
@@ -416,7 +425,9 @@ class LotServiceImplTest {
         FoodLot lot = lot(LotStatus.PUBLISHED);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
 
-        assertThrows(LotNotDraftException.class, () -> service.update(lot.getId(), validRequest()));
+        var testedLotId = lot.getId();
+        var testedRequest = validRequest();
+        assertThrows(LotNotDraftException.class, () -> service.update(testedLotId, testedRequest));
 
         verify(lotRepository).findByIdWithItems(lot.getId());
         verify(lotRepository, never()).save(any());
@@ -429,7 +440,8 @@ class LotServiceImplTest {
         UUID id = UUID.randomUUID();
         given(lotRepository.findByIdWithItems(id)).willReturn(Optional.empty());
 
-        assertThrows(LotNotFoundException.class, () -> service.update(id, validRequest()));
+        var testedRequest = validRequest();
+        assertThrows(LotNotFoundException.class, () -> service.update(id, testedRequest));
 
         verify(lotRepository).findByIdWithItems(id);
         verifyNoMoreInteractions(lotRepository);
@@ -442,8 +454,10 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         Instant from = NOW.plus(2, ChronoUnit.HOURS);
 
+        var testedLotId = lot.getId();
+        var testedRequest = request(FoodCategory.BAKERY, from, from.plus(10, ChronoUnit.MINUTES));
         assertThrows(InvalidPickupWindowException.class,
-                () -> service.update(lot.getId(), request(FoodCategory.BAKERY, from, from.plus(10, ChronoUnit.MINUTES))));
+                () -> service.update(testedLotId, testedRequest));
 
         assertEquals("Старий заголовок", lot.getTitle());
         verify(lotRepository).findByIdWithItems(lot.getId());
@@ -471,7 +485,8 @@ class LotServiceImplTest {
         given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.delete(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(ForbiddenActionException.class, () -> service.delete(testedLotId));
 
         verify(lotRepository, never()).delete(any());
     }
@@ -482,7 +497,8 @@ class LotServiceImplTest {
         FoodLot lot = lot(status);
         given(lotRepository.findById(lot.getId())).willReturn(Optional.of(lot));
 
-        assertThrows(LotNotDraftException.class, () -> service.delete(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(LotNotDraftException.class, () -> service.delete(testedLotId));
 
         verify(lotRepository).findById(lot.getId());
         verify(lotRepository, never()).delete(any());
@@ -541,7 +557,8 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(false);
 
-        assertThrows(DonorNotVerifiedException.class, () -> service.publish(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(DonorNotVerifiedException.class, () -> service.publish(testedLotId));
 
         verify(lotRepository, never()).save(any());
         verifyNoInteractions(statusChanger, moderationPolicy);
@@ -553,7 +570,8 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.publish(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(ForbiddenActionException.class, () -> service.publish(testedLotId));
 
         verifyNoInteractions(statusChanger, moderationPolicy, organizationAccess);
         verify(lotRepository, never()).save(any());
@@ -568,7 +586,8 @@ class LotServiceImplTest {
         doThrow(new InvalidLotStateException("перехід заборонено"))
                 .when(statusChanger).transition(lot, LotStatus.PUBLISHED, "Публікація лоту");
 
-        assertThrows(InvalidLotStateException.class, () -> service.publish(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(InvalidLotStateException.class, () -> service.publish(testedLotId));
 
         assertNull(lot.getPublishedAt());
         verify(lotRepository, never()).save(any());
@@ -606,7 +625,8 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         doThrow(new ForbiddenActionException("чужий лот")).when(lotAccess).requireOwner(lot);
 
-        assertThrows(ForbiddenActionException.class, () -> service.cancel(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(ForbiddenActionException.class, () -> service.cancel(testedLotId));
 
         verifyNoInteractions(statusChanger);
         verify(lotRepository, never()).save(any());
@@ -619,7 +639,8 @@ class LotServiceImplTest {
         doThrow(new InvalidLotStateException("перехід заборонено"))
                 .when(statusChanger).transition(lot, LotStatus.CANCELLED, "Скасовано донором");
 
-        assertThrows(InvalidLotStateException.class, () -> service.cancel(lot.getId()));
+        var testedLotId = lot.getId();
+        assertThrows(InvalidLotStateException.class, () -> service.cancel(testedLotId));
 
         verify(lotRepository).findByIdWithItems(lot.getId());
         verify(lotRepository, never()).save(any());
@@ -687,8 +708,10 @@ class LotServiceImplTest {
         FoodLot lot = lot(LotStatus.CANCELLED);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
 
+        var testedLotId = lot.getId();
+        var testedRequest = new ApprovalRequest(true, "Ок");
         assertThrows(InvalidLotStateException.class,
-                () -> service.approve(lot.getId(), new ApprovalRequest(true, "Ок")));
+                () -> service.approve(testedLotId, testedRequest));
 
         verifyNoInteractions(statusChanger);
         verify(lotRepository, never()).save(any());
@@ -699,8 +722,10 @@ class LotServiceImplTest {
         FoodLot lot = lot(LotStatus.DRAFT);
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
 
+        var testedLotId = lot.getId();
+        var testedRequest = new ApprovalRequest(true, "Ок");
         assertThrows(InvalidLotStateException.class,
-                () -> service.approve(lot.getId(), new ApprovalRequest(true, "Ок")));
+                () -> service.approve(testedLotId, testedRequest));
 
         verifyNoInteractions(statusChanger);
     }
@@ -711,8 +736,10 @@ class LotServiceImplTest {
         given(lotRepository.findByIdWithItems(lot.getId())).willReturn(Optional.of(lot));
         given(organizationAccess.isVerifiedDonor(DONOR)).willReturn(false);
 
+        var testedLotId = lot.getId();
+        var testedRequest = new ApprovalRequest(true, "Ок");
         assertThrows(DonorNotVerifiedException.class,
-                () -> service.approve(lot.getId(), new ApprovalRequest(true, "Ок")));
+                () -> service.approve(testedLotId, testedRequest));
 
         verifyNoInteractions(statusChanger);
     }
@@ -733,7 +760,8 @@ class LotServiceImplTest {
         UUID id = UUID.randomUUID();
         given(lotRepository.findByIdWithItems(id)).willReturn(Optional.empty());
 
-        assertThrows(LotNotFoundException.class, () -> service.approve(id, new ApprovalRequest(true, null)));
+        var testedRequest = new ApprovalRequest(true, null);
+        assertThrows(LotNotFoundException.class, () -> service.approve(id, testedRequest));
 
         verify(lotRepository).findByIdWithItems(id);
         verifyNoMoreInteractions(lotRepository);
