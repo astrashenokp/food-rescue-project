@@ -15,7 +15,7 @@ public class ReservationIncidentListener implements CommandLineRunner {
   private final Clock clock;
 
   public ReservationIncidentListener(
-      ReservationIncidentRecorder recorder, JdbcClient jdbc, Clock clock) {
+          ReservationIncidentRecorder recorder, JdbcClient jdbc, Clock clock) {
     this.recorder = recorder;
     this.jdbc = jdbc;
     this.clock = clock;
@@ -26,21 +26,21 @@ public class ReservationIncidentListener implements CommandLineRunner {
     // A persisted collection start lets reports honestly flag months with incomplete history.
     try {
       jdbc.sql(
-              """
-              INSERT INTO delivery_incident_coverage (id, starts_at)
-              SELECT 1, :startedAt WHERE NOT EXISTS
-                  (SELECT 1 FROM delivery_incident_coverage WHERE id = 1)
-              """)
-          .param(
-              "startedAt",
-              clock.instant().atOffset(java.time.ZoneOffset.UTC),
-              java.sql.Types.TIMESTAMP_WITH_TIMEZONE)
-          .update();
+                      """
+                      INSERT INTO delivery_incident_coverage (id, starts_at)
+                      SELECT 1, :startedAt WHERE NOT EXISTS
+                          (SELECT 1 FROM delivery_incident_coverage WHERE id = 1)
+                      """)
+              .param(
+                      "startedAt",
+                      clock.instant().atOffset(java.time.ZoneOffset.UTC),
+                      java.sql.Types.TIMESTAMP_WITH_TIMEZONE)
+              .update();
     } catch (DataIntegrityViolationException ex) {
       if (jdbc.sql("SELECT COUNT(*) FROM delivery_incident_coverage WHERE id = 1")
               .query(Long.class)
               .single()
-          == 0L) throw ex;
+              == 0L) throw ex;
     }
   }
 
@@ -48,7 +48,7 @@ public class ReservationIncidentListener implements CommandLineRunner {
   public void on(ReservationExpiredEvent event) {
     // The recorder is a separate bean: its failed transaction rolls back before this check.
     try {
-      recorder.record(event);
+      recorder.recordIncident(event);
     } catch (DataIntegrityViolationException ex) {
       if (!recorder.exists(event)) throw ex;
     }

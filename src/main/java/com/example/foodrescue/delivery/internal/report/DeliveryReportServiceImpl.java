@@ -18,9 +18,9 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class DeliveryReportServiceImpl implements DeliveryReportService {
-    private static final String ROLE_ADMIN = "ADMIN";
-    private static final String ROLE_DONOR = "DONOR";
-    private static final String ROLE_COORDINATOR = "COORDINATOR";
+  private static final String ROLE_ADMIN = "ADMIN";
+  private static final String ROLE_DONOR = "DONOR";
+  private static final String ROLE_COORDINATOR = "COORDINATOR";
 
   private final MonthlyReportRepository repository;
   private final MonthlyReportLauncher launcher;
@@ -62,6 +62,10 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
   @Override
   @Transactional(readOnly = true)
   public MonthlyReportResponse getReport(UUID id) {
+    return loadAuthorizedReport(id);
+  }
+
+  private MonthlyReportResponse loadAuthorizedReport(UUID id) {
     MonthlyReport report =
             repository.findById(id).orElseThrow(() -> new NotFoundException("Звіт не знайдено"));
     access.require(
@@ -81,7 +85,7 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
   @Override
   @Transactional(readOnly = true)
   public byte[] exportCsv(UUID id) {
-    MonthlyReportResponse report = getReport(id);
+    MonthlyReportResponse report = loadAuthorizedReport(id);
     StringBuilder out =
             new StringBuilder(
                     "\uFEFFperiod,type,organization,confirmed,received_kg,disputed,failed,average_acceptance_seconds,cancellation_percent,cohort_history_complete,incident_history_complete,delivery_history_complete\r\n");
@@ -100,9 +104,7 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
             d.cohortHistoryComplete(),
             d.incidentHistoryComplete(),
             d.deliveryHistoryComplete());
-    out.append(
-            "\r\n"
-                    + "lot_id,volunteer_id,donor_id,fund_id,status,pickup_utc,delivery_utc,confirmation_utc,received_kg,transit_seconds,acceptance_seconds\r\n");
+    out.append("\r\nlot_id,volunteer_id,donor_id,fund_id,status,pickup_utc,delivery_utc,confirmation_utc,received_kg,transit_seconds,acceptance_seconds\r\n");
     for (ReportDeliveryLine l : d.deliveries())
       append(
               out,

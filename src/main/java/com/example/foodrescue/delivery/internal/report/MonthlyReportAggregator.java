@@ -68,10 +68,11 @@ public class MonthlyReportAggregator {
                     .stream()
                     .map(this::line)
                     .toList();
-    long confirmed = lines.stream().filter(l -> l.status() == LotStatus.CONFIRMED).count();
+    List<ReportDeliveryLine> confirmedLines = lines.stream()
+            .filter(l -> l.status() == LotStatus.CONFIRMED).toList();
+    long confirmed = confirmedLines.size();
     BigDecimal weight =
-            lines.stream()
-                    .filter(l -> l.status() == LotStatus.CONFIRMED)
+            confirmedLines.stream()
                     .map(ReportDeliveryLine::receivedWeightKg)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -92,25 +93,11 @@ public class MonthlyReportAggregator {
                                             .compareTo(transitTimeout)
                                             <= 0)
                     .count();
-    long late =
-            lines.stream()
-                    .filter(
-                            l ->
-                                    l.transitSeconds() != null
-                                            && Duration.between(l.pickedUpAt(), l.deliveredAt())
-                                            .compareTo(transitTimeout)
-                                            > 0)
-                    .count();
+    long transitCount = lines.stream().filter(l -> l.transitSeconds() != null).count();
+    long late = transitCount - onTime;
     Cohort cohort =
             scope.type() == ReportType.FUND ? new Cohort(0, 0, true) : cohort(start, end, donor);
-    BigDecimal percent =
-            cohort.complete()
-                    ? (cohort.total() == 0
-                    ? BigDecimal.ZERO
-                    : BigDecimal.valueOf(cohort.cancelled())
-                    .multiply(BigDecimal.valueOf(100))
-                    .divide(BigDecimal.valueOf(cohort.total()), 2, RoundingMode.HALF_UP))
-                    : null;
+    BigDecimal percent = cancellationPercent(cohort);
     boolean incidentComplete =
             jdbc.sql("SELECT starts_at FROM delivery_incident_coverage WHERE id = 1")
                     .query((rs, row) -> rs.getTimestamp("starts_at").toInstant())
@@ -149,7 +136,8 @@ public class MonthlyReportAggregator {
   }
 
   private Cohort cohort(Instant start, Instant end, UUID donor) {
-    long total = 0, cancelled = 0;
+    long total = 0;
+    long cancelled = 0;
     boolean complete = true;
     int page = 0;
     org.springframework.data.domain.Page<FoodLot> lots;
@@ -163,32 +151,47 @@ public class MonthlyReportAggregator {
                       PageRequest.of(page++, 100, Sort.by("id")));
       for (FoodLot lot : lots) {
         total++;
-        List<LotStatusHistory> changes =
-                history.findByLot(lot.getId()).stream()
-                        .filter(
-                                h ->
-                                        !h.getChangedAt().isBefore(lot.getCreatedAt())
-                                                && h.getChangedAt().isBefore(end))
-                        .sorted(
-                                Comparator.comparing(LotStatusHistory::getChangedAt)
-                                        .thenComparing(h -> h.getId() == null ? Long.MIN_VALUE : h.getId()))
-                        .toList();
-        LotStatus state = LotStatus.DRAFT;
-        boolean chainComplete =
-                !changes.isEmpty()
-                        && changes.getFirst().getFromStatus() == null
-                        && changes.getFirst().getToStatus() == LotStatus.DRAFT;
-        for (int i = 0; i < changes.size(); i++) {
-          LotStatusHistory change = changes.get(i);
-          if (i > 0 && change.getFromStatus() != state) chainComplete = false;
-          state = change.getToStatus();
-        }
-        complete &= chainComplete;
-        if (chainComplete && state == LotStatus.CANCELLED) cancelled++;
+        LotHistoryState state = stateAtMonthEnd(lot, end);
+        complete &= state.complete();
+        if (state.complete() && state.status() == LotStatus.CANCELLED) cancelled++;
       }
     } while (lots.hasNext());
     return new Cohort(total, cancelled, complete);
   }
+
+  private static BigDecimal cancellationPercent(Cohort cohort) {
+    if (!cohort.complete()) return null;
+    if (cohort.total() == 0) return BigDecimal.ZERO;
+    return BigDecimal.valueOf(cohort.cancelled())
+            .multiply(BigDecimal.valueOf(100))
+            .divide(BigDecimal.valueOf(cohort.total()), 2, RoundingMode.HALF_UP);
+  }
+
+  private LotHistoryState stateAtMonthEnd(FoodLot lot, Instant end) {
+    List<LotStatusHistory> changes =
+            history.findByLot(lot.getId()).stream()
+                    .filter(
+                            h ->
+                                    !h.getChangedAt().isBefore(lot.getCreatedAt())
+                                            && h.getChangedAt().isBefore(end))
+                    .sorted(
+                            Comparator.comparing(LotStatusHistory::getChangedAt)
+                                    .thenComparing(h -> h.getId() == null ? Long.MIN_VALUE : h.getId()))
+                    .toList();
+    if (changes.isEmpty() || changes.getFirst().getFromStatus() != null
+            || changes.getFirst().getToStatus() != LotStatus.DRAFT) {
+      return new LotHistoryState(LotStatus.DRAFT, false);
+    }
+    LotStatus state = LotStatus.DRAFT;
+    for (int i = 1; i < changes.size(); i++) {
+      LotStatusHistory change = changes.get(i);
+      if (change.getFromStatus() != state) return new LotHistoryState(state, false);
+      state = change.getToStatus();
+    }
+    return new LotHistoryState(state, true);
+  }
+
+  private record LotHistoryState(LotStatus status, boolean complete) {}
 
   private ReportDeliveryLine line(Delivery d) {
     return new ReportDeliveryLine(
