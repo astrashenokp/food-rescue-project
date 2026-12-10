@@ -91,6 +91,10 @@ final class DeliveryTestFixtures {
 
     UUID reserveLot() throws Exception {
         ensureDemoVolunteer(jdbc);
+        jdbc.sql("update food_lots set status = 'PUBLISHED', reserved_by_volunteer_id = null, reserved_until = null"
+                        + " where reserved_by_volunteer_id = :id and status = 'RESERVED'")
+                .param("id", DemoData.DEMO_VOLUNTEER)
+                .update();
         UUID id = createPublishedLot();
         assign(id, createPoint("BAKERY"));
         mvc.perform(
