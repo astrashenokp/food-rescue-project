@@ -19,6 +19,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -45,7 +46,7 @@ public class SecurityConfig {
     @Bean
     @Order(0)
     @SuppressWarnings("java:S4502")
-    public SecurityFilterChain actuatorFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain actuatorFilterChain(HttpSecurity http) {
         return http
                 .securityMatcher(EndpointRequest.toAnyEndpoint())
                 .authorizeHttpRequests(auth -> auth
@@ -67,7 +68,7 @@ public class SecurityConfig {
             UserDetailsService userDetailsService,
             AuthenticationEntryPoint authenticationEntryPoint,
             AccessDeniedHandler accessDeniedHandler,
-            ObjectMapper objectMapper) throws Exception {
+            ObjectMapper objectMapper) {
         http
                 .securityMatcher("/api/**")
                 .csrf(AbstractHttpConfigurer::disable)
@@ -89,7 +90,7 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    public SecurityFilterChain webFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain webFilterChain(HttpSecurity http) {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/css/**", "/error").permitAll()
@@ -97,7 +98,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").successHandler((request, response, authentication) -> {
                     String destination = authentication.getAuthorities().stream()
-                            .map(authority -> authority.getAuthority())
+                            .map(GrantedAuthority::getAuthority)
                             .filter(role -> role.equals("ROLE_VOLUNTEER") || role.equals("ROLE_COORDINATOR"))
                             .findFirst()
                             .map(role -> role.equals("ROLE_VOLUNTEER") ? "/reservations" : "/deliveries")
