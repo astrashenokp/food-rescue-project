@@ -30,6 +30,8 @@ public interface LotRepository extends JpaRepository<FoodLot, UUID> {
 
     boolean existsByReservedByVolunteerIdAndStatusIn(UUID volunteerId, Collection<LotStatus> statuses);
 
+    boolean existsByDestinationPointIdAndStatusIn(UUID destinationPointId, Collection<LotStatus> statuses);
+
     @Query("SELECT DISTINCT l FROM FoodLot l LEFT JOIN FETCH l.items ORDER BY l.createdAt DESC")
     List<FoodLot> findAllWithItems();
 

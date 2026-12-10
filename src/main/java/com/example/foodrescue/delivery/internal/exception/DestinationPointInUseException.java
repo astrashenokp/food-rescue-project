@@ -7,6 +7,6 @@ import java.util.UUID;
 public class DestinationPointInUseException extends ConflictException {
 
     public DestinationPointInUseException(UUID id) {
-        super("Пункт призначення " + id + " використовується у доставці");
+        super("Пункт призначення " + id + " використовується у призначеному лоті або доставці");
     }
 }

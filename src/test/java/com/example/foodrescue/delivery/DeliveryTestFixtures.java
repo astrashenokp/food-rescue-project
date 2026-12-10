@@ -92,6 +92,7 @@ final class DeliveryTestFixtures {
     UUID reserveLot() throws Exception {
         ensureDemoVolunteer(jdbc);
         UUID id = createPublishedLot();
+        assign(id, createPoint("BAKERY"));
         mvc.perform(
                         post(API + "/lots/" + id + "/reservation")
                                 .with(user(users.loadUserByUsername("volunteer1"))))
@@ -129,6 +130,21 @@ final class DeliveryTestFixtures {
         return UUID.fromString(result.getResponse().getHeader("Location").replaceAll("^.*/", ""));
     }
 
+    void assign(UUID lotId, UUID pointId) throws Exception {
+        mvc.perform(post(API + "/lots/" + lotId + "/destination")
+                        .with(user(DeliveryPrincipal.coordinator()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destinationPointId\":\"" + pointId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.destinationPointId")
+                        .value(pointId.toString()));
+    }
+
+    UUID assignedPoint(UUID lotId) {
+        return jdbc.sql("select destination_point_id from food_lots where id = :id")
+                .param("id", lotId).query(UUID.class).single();
+    }
+
     MvcResult pickup(UUID id) throws Exception {
         // Move the test clock's business window without sleeping; publication/reservation were already
         // checked.
@@ -163,7 +179,7 @@ final class DeliveryTestFixtures {
     UUID createDeliveredLot() throws Exception {
         UUID id = reserveLot();
         pickup(id);
-        deliver(id, createPoint("BAKERY"));
+        deliver(id, assignedPoint(id));
         return id;
     }
 

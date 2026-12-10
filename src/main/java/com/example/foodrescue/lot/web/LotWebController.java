@@ -97,7 +97,8 @@ public class LotWebController {
         model.addAttribute("canPublish", owner && lot.status() == LotStatus.DRAFT);
         model.addAttribute("canDelete", owner && lot.status() == LotStatus.DRAFT);
         model.addAttribute("canCancel", owner && lot.status().canTransitionTo(LotStatus.CANCELLED));
-        model.addAttribute("canOpenDelivery", owner && lot.status() == LotStatus.RESERVED);
+        model.addAttribute("canOpenDelivery", owner && (lot.status() == LotStatus.RESERVED
+                || lot.status() == LotStatus.PUBLISHED && lot.destinationPointId() != null));
         model.addAttribute("canComplain", currentUser.hasRole("COORDINATOR") && RECEIVED.contains(lot.status()));
         return "lot/details";
     }

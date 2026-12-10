@@ -136,6 +136,7 @@ class DeliveryServiceImplTest {
         lot.setDonorOrgId(DONOR_ID);
         lot.setReservedByVolunteerId(VOLUNTEER_ID);
         lot.setCategory(category);
+        lot.assignDestination(POINT_ID, NOW);
         lot.setTotalWeightKg(new BigDecimal("10"));
         lot.setPickupFrom(NOW.minusSeconds(60));
         lot.setPickupTo(NOW.plusSeconds(3600));
@@ -187,7 +188,7 @@ class DeliveryServiceImplTest {
         DestinationPointRequest request =
                 new DestinationPointRequest(
                         FUND_ID, "Інший центр", "вул. Нова, 1", "10:00-19:00", Set.of(FoodCategory.GROCERY));
-        given(destinationPointRepository.findByIdWithCategories(POINT_ID))
+        given(destinationPointRepository.findForUpdate(POINT_ID))
                 .willReturn(Optional.of(existing));
         given(destinationPointRepository.existsByNameAndIdNot(request.name(), POINT_ID))
                 .willReturn(true);
@@ -203,13 +204,29 @@ class DeliveryServiceImplTest {
     void deleteDestinationPoint_usedByDelivery_throwsAndDoesNotDelete() {
         asCoordinator();
         DestinationPoint existing = point(Set.of(FoodCategory.BAKERY));
-        given(destinationPointRepository.findById(POINT_ID)).willReturn(Optional.of(existing));
+        given(destinationPointRepository.findForUpdate(POINT_ID)).willReturn(Optional.of(existing));
         given(deliveryRepository.existsByDestinationPointId(POINT_ID)).willReturn(true);
 
         assertThrows(
                 DestinationPointInUseException.class, () -> service.deleteDestinationPoint(POINT_ID));
 
         verify(destinationPointRepository, never()).delete(any());
+        verify(deliveryRepository, never()).existsByDestinationPointIdAndLotStatusIn(any(), any());
+    }
+
+    @Test
+    void deleteDestinationPoint_usedByActiveLot_throwsAndDoesNotDelete() {
+        asCoordinator();
+        given(destinationPointRepository.findForUpdate(POINT_ID))
+                .willReturn(Optional.of(point(Set.of(FoodCategory.BAKERY))));
+        given(lotRepository.existsByDestinationPointIdAndStatusIn(POINT_ID,
+                Set.of(LotStatus.PUBLISHED, LotStatus.RESERVED, LotStatus.PICKED_UP, LotStatus.DELIVERED)))
+                .willReturn(true);
+
+        assertThrows(DestinationPointInUseException.class, () -> service.deleteDestinationPoint(POINT_ID));
+
+        verify(destinationPointRepository, never()).delete(any());
+        verifyNoInteractions(deliveryRepository);
     }
 
     @Test
@@ -217,6 +234,8 @@ class DeliveryServiceImplTest {
         asDonor(DONOR_ID);
         FoodLot lot = lot(LotStatus.RESERVED, FoodCategory.BAKERY);
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        given(destinationPointRepository.findByIdWithCategories(POINT_ID))
+                .willReturn(Optional.of(point(Set.of(FoodCategory.BAKERY))));
         doAnswer(
                 invocation -> {
                     lot.setStatus(LotStatus.PICKED_UP);
@@ -231,6 +250,7 @@ class DeliveryServiceImplTest {
         verify(deliveryRepository).save(captor.capture());
         assertEquals(lot, captor.getValue().getLot());
         assertEquals(VOLUNTEER_ID, captor.getValue().getVolunteerId());
+        assertEquals(POINT_ID, captor.getValue().getDestinationPoint().getId());
         assertEquals(LotStatus.PICKED_UP, response.lotStatus());
         verify(lotRepository).save(lot);
     }
@@ -240,10 +260,7 @@ class DeliveryServiceImplTest {
         asVolunteer(VOLUNTEER_ID);
         FoodLot lot = lot(LotStatus.PICKED_UP, FoodCategory.BAKERY);
         Delivery delivery = delivery(lot);
-        DestinationPoint point = point(Set.of(FoodCategory.BAKERY));
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
-        given(destinationPointRepository.findByIdWithCategories(POINT_ID))
-                .willReturn(Optional.of(point));
         doAnswer(
                 invocation -> {
                     lot.setStatus(LotStatus.DELIVERED);
@@ -402,8 +419,6 @@ class DeliveryServiceImplTest {
         FoodLot lot = lot(LotStatus.PICKED_UP, FoodCategory.BAKERY);
         Delivery delivery = delivery(lot);
         given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
-        given(destinationPointRepository.findByIdWithCategories(POINT_ID))
-                .willReturn(Optional.of(point(Set.of(FoodCategory.BAKERY))));
         doAnswer(
                 invocation -> {
                     lot.setStatus(LotStatus.DELIVERED);
@@ -520,10 +535,52 @@ class DeliveryServiceImplTest {
         FoodLot lot = lot(LotStatus.RESERVED, FoodCategory.BAKERY);
         lot.setPickupTargetAt(NOW.minusSeconds(1));
         given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        given(destinationPointRepository.findByIdWithCategories(POINT_ID))
+                .willReturn(Optional.of(point(Set.of(FoodCategory.BAKERY))));
         service.pickup(LOT_ID, new PickupRequest(BigDecimal.TEN));
         ArgumentCaptor<Delivery> captor = ArgumentCaptor.forClass(Delivery.class);
         verify(deliveryRepository).save(captor.capture());
         assertTrue(captor.getValue().isLatePickup());
+    }
+
+    @Test
+    void pickup_withoutAssignedPointDoesNotCreateDelivery() {
+        asDonor(DONOR_ID);
+        FoodLot lot = lot(LotStatus.RESERVED, FoodCategory.BAKERY);
+        lot.clearDestination();
+        given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        var request = new PickupRequest(BigDecimal.TEN);
+        assertThrows(ConflictException.class, () -> service.pickup(LOT_ID, request));
+        verifyNoInteractions(deliveryRepository, statusChanger);
+    }
+
+    @Test
+    void deliver_cannotReplaceAssignedPoint() {
+        asVolunteer(VOLUNTEER_ID);
+        Delivery delivery = delivery(lot(LotStatus.PICKED_UP, FoodCategory.BAKERY));
+        given(deliveryRepository.findByLotIdWithLot(LOT_ID)).willReturn(Optional.of(delivery));
+        var request = new DeliveryRequest(UUID.randomUUID());
+        assertThrows(ConflictException.class, () -> service.deliver(LOT_ID, request));
+        assertEquals(POINT_ID, delivery.getDestinationPoint().getId());
+        verifyNoInteractions(statusChanger, eventPublisher, destinationPointRepository);
+        verify(deliveryRepository, never()).save(any());
+    }
+
+    @Test
+    void assignDestination_usesOnlyOwnCompatiblePoint() {
+        asCoordinator();
+        FoodLot lot = lot(LotStatus.PUBLISHED, FoodCategory.BAKERY);
+        lot.clearDestination();
+        var request = new DeliveryRequest(POINT_ID);
+        given(destinationPointRepository.findForUpdate(POINT_ID))
+                .willReturn(Optional.of(point(Set.of(FoodCategory.BAKERY))));
+        given(lotRepository.findByIdWithItems(LOT_ID)).willReturn(Optional.of(lot));
+        given(organizationAccess.isVerifiedDonor(DONOR_ID)).willReturn(true);
+        given(lotRepository.saveAndFlush(lot)).willReturn(lot);
+        assertEquals(POINT_ID, service.assignDestination(LOT_ID, request).destinationPointId());
+        assertEquals(LotStatus.PUBLISHED, lot.getStatus());
+        assertThrows(ConflictException.class, () -> service.assignDestination(LOT_ID, request));
+        verify(lotRepository, times(1)).saveAndFlush(lot);
     }
 
 }

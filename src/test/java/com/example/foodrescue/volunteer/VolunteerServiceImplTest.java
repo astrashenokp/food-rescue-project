@@ -78,6 +78,13 @@ class VolunteerServiceImplTest {
                 currentUser,
                 incidents, organizationAccess);
         org.mockito.Mockito.lenient().when(organizationAccess.isVerifiedDonor(any())).thenReturn(true);
+        DestinationPoint assigned = new DestinationPoint(POINT_ID, DemoData.FUND,
+                "Тестовий пункт", "Київ", "09:00-18:00", Set.of(FoodCategory.values()));
+        org.mockito.Mockito.lenient().when(destinationPointRepository.findByIdWithCategories(POINT_ID))
+                .thenReturn(Optional.of(assigned));
+        org.mockito.Mockito.lenient().when(destinationPointRepository.findAllWithCategories())
+                .thenReturn(List.of(assigned));
+        org.mockito.Mockito.lenient().when(organizationAccess.isVerifiedFund(DemoData.FUND)).thenReturn(true);
     }
 
     private void asVolunteer(UUID profileId) {
@@ -112,6 +119,7 @@ class VolunteerServiceImplTest {
     private FoodLot publishedLot(FoodCategory category, BigDecimal weight, Instant publishedAt) {
         FoodLot lot = new FoodLot(LOT_ID);
         lot.setCategory(category);
+        lot.assignDestination(POINT_ID, publishedAt);
         lot.setTotalWeightKg(weight);
         lot.setStatus(LotStatus.PUBLISHED);
         lot.setPublishedAt(publishedAt);
@@ -683,6 +691,18 @@ class VolunteerServiceImplTest {
     @Test
     void newVolunteerDoesNotReceiveEarlyAccessTier() {
         assertEquals(VolunteerTier.STANDARD, volunteer(0, 0, 0).getTier());
+    }
+
+    @Test
+    void reserve_unassignedPublishedLotIsDenied() {
+        asVolunteer(VOLUNTEER_ID);
+        FoodLot lot = publishedLot(FoodCategory.BAKERY, BigDecimal.ONE, NOW.minusSeconds(60));
+        lot.clearDestination();
+        given(lotRepository.findById(LOT_ID)).willReturn(Optional.of(lot));
+        given(volunteerRepository.findForUpdate(VOLUNTEER_ID)).willReturn(Optional.of(trustedVolunteer()));
+        assertThrows(ReservationDeniedException.class, () -> service.reserve(LOT_ID));
+        verifyNoInteractions(statusChanger);
+        verify(lotRepository, never()).saveAndFlush(any());
     }
 
 }

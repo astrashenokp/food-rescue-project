@@ -12,6 +12,14 @@
     <p><strong>Вага лоту:</strong> <span th:text="${lot.totalWeightKg}">8</span> кг</p>
     <p><strong>Адреса отримання:</strong> <span th:text="${lot.pickupAddress}">Київ</span></p>
     <p><strong>Статус:</strong> <span th:text="${lot.status}">RESERVED</span></p>
+    <section th:if="${assignedPoint != null}">
+        <h2>Призначений пункт доставки</h2>
+        <p><strong th:text="${assignedPoint.name}">Пункт</strong> — <span th:text="${assignedPoint.address}">Адреса</span></p>
+        <p>Години роботи: <span th:text="${assignedPoint.workingHours}">09:00-18:00</span></p>
+    </section>
+    <p th:if="${(lot.status.name() == 'RESERVED' or lot.status.name() == 'PICKED_UP') and assignedPoint == null}" class="alert alert-danger">
+        Очікується призначення пункту координатором. Наступний етап доставки поки недоступний.
+    </p>
     <section th:if="${delivery != null}">
         <h2>Інформація про доставку</h2>
         <p><strong>ID волонтера:</strong> <span th:text="${delivery.volunteerId}">UUID</span></p>
@@ -31,7 +39,7 @@
         </form>
     </section>
 
-    <section sec:authorize="hasRole('DONOR')" th:if="${lot.status.name() == 'RESERVED'}">
+    <section sec:authorize="hasRole('DONOR')" th:if="${lot.status.name() == 'RESERVED' and assignedPoint != null}">
         <h2>Підтвердити передачу волонтеру</h2>
         <form th:action="@{/deliveries/{id}/pickup(id=${lot.id})}" method="post" th:object="${pickupForm}" novalidate>
             <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
@@ -42,18 +50,13 @@
         </form>
     </section>
 
-    <section sec:authorize="hasRole('VOLUNTEER')" th:if="${lot.status.name() == 'PICKED_UP'}">
+    <section sec:authorize="hasRole('VOLUNTEER')" th:if="${lot.status.name() == 'PICKED_UP' and assignedPoint != null}">
         <h2>Передати лот до пункту призначення</h2>
         <form th:action="@{/deliveries/{id}/deliver(id=${lot.id})}" method="post" th:object="${deliverForm}" novalidate>
             <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
-            <label for="destinationPointId">Пункт призначення</label>
-            <select id="destinationPointId" th:field="*{destinationPointId}">
-                <option value="">Оберіть пункт</option>
-                <option th:each="point : ${points}" th:if="${point.acceptedCategories.contains(lot.category)}"
-                        th:value="${point.id}" th:text="${point.name + ' — ' + point.address}">Їдальня</option>
-            </select>
-            <div class="error" th:if="${#fields.hasErrors('destinationPointId')}" th:errors="*{destinationPointId}">Помилка</div>
-            <p>Доступні лише пункти, які приймають категорію продуктів цього лоту.</p>
+            <input type="hidden" name="destinationPointId" th:value="${assignedPoint.id}"/>
+            <div class="error" th:if="${#fields.hasErrors('destinationPointId')}" th:errors="*{destinationPointId}"></div>
+            <p>Передача фіксується тільки для призначеного координатором пункту.</p>
             <button type="submit" class="btn btn-success">Зафіксувати передачу</button>
         </form>
     </section>

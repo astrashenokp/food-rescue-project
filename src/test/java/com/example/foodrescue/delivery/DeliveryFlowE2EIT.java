@@ -128,6 +128,11 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                 .expectStatus()
                 .isOk();
         assertThat(statusOf(lotId)).isEqualTo("PUBLISHED");
+        client.post().uri("/api/v1/lots/{id}/destination", lotId)
+                .headers(headers -> headers.setBearerAuth(coordinator))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"destinationPointId\":\"" + pointId + "\"}")
+                .exchange().expectStatus().isOk();
 
         client
                 .post()

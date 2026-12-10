@@ -25,6 +25,18 @@ public interface DeliveryService {
     @PreAuthorize("hasRole('COORDINATOR')")
     void deleteDestinationPoint(UUID id);
 
+    @PreAuthorize("hasRole('COORDINATOR')")
+    List<LotResponse> getLotsForAssignment();
+
+    @PreAuthorize("hasRole('COORDINATOR')")
+    LotResponse assignDestination(UUID lotId, @NotNull @Valid DeliveryRequest request);
+
+    @PreAuthorize("hasRole('COORDINATOR')")
+    void releaseDestination(UUID lotId);
+
+    @PreAuthorize("hasAnyRole('DONOR', 'VOLUNTEER', 'COORDINATOR', 'ADMIN')")
+    DestinationPointResponse getAssignedDestination(UUID lotId);
+
     @PreAuthorize("hasAnyRole('DONOR', 'VOLUNTEER', 'COORDINATOR', 'ADMIN')")
     List<LotResponse> getReservedLots();
 

@@ -1,6 +1,7 @@
 package com.example.foodrescue.delivery.api;
 
 import com.example.foodrescue.delivery.*;
+import com.example.foodrescue.common.LotResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -83,13 +84,39 @@ public class DeliveryController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Лоти для призначення пункту фондом")
+    @GetMapping("/lots/destination-assignments")
+    public List<LotResponse> getLotsForAssignment() {
+        return deliveryService.getLotsForAssignment();
+    }
+
+    @Operation(summary = "Призначити пункт власного фонду до самовивозу")
+    @PostMapping("/lots/{id}/destination")
+    public LotResponse assignDestination(
+            @PathVariable UUID id, @Valid @RequestBody DeliveryRequest request) {
+        return deliveryService.assignDestination(id, request);
+    }
+
+    @Operation(summary = "Зняти призначення до резервування")
+    @DeleteMapping("/lots/{id}/destination")
+    public ResponseEntity<Void> releaseDestination(@PathVariable UUID id) {
+        deliveryService.releaseDestination(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Отримати призначений пункт лота")
+    @GetMapping("/lots/{id}/destination")
+    public DestinationPointResponse getAssignedDestination(@PathVariable UUID id) {
+        return deliveryService.getAssignedDestination(id);
+    }
+
     @Operation(summary = "Зафіксувати самовивіз лота")
     @PostMapping("/lots/{id}/pickup")
     public DeliveryResponse pickup(@PathVariable UUID id, @Valid @RequestBody PickupRequest request) {
         return deliveryService.pickup(id, request);
     }
 
-    @Operation(summary = "Зафіксувати доставку лота")
+    @Operation(summary = "Зафіксувати доставку до раніше призначеного пункту")
     @PostMapping("/lots/{id}/delivery")
     public DeliveryResponse deliver(
             @PathVariable UUID id, @Valid @RequestBody DeliveryRequest request) {

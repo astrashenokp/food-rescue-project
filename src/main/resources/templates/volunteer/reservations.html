@@ -51,7 +51,7 @@
         <select id="lotId" th:field="*{lotId}">
             <option value="">Оберіть</option>
             <option th:each="entry : ${lots}" th:with="lot=${entry.lot}" th:value="${lot.id}"
-                    th:text="|${lot.title} · ${lot.category} · ${lot.totalWeightKg} кг · до ${#temporals.format(lot.pickupTo, 'dd.MM HH:mm', 'UTC')} UTC${entry.distanceKm == null ? '' : ' · ' + #numbers.formatDecimal(entry.distanceKm, 1, 1) + ' км'}|">Хліб</option>
+                    th:text="|${lot.title} · ${lot.category} · ${lot.totalWeightKg} кг · до ${entry.destination.name}, ${entry.destination.address} · самовивіз до ${#temporals.format(lot.pickupTo, 'dd.MM HH:mm', 'UTC')} UTC${entry.distanceKm == null ? '' : ' · ' + #numbers.formatDecimal(entry.distanceKm, 1, 1) + ' км'}|">Хліб</option>
         </select>
         <div class="error" role="alert" th:if="${#fields.hasErrors('lotId')}" th:errors="*{lotId}">Помилка</div>
 

@@ -90,7 +90,7 @@ class DeliveryAuditIntegrationTest {
         restoreTestAuthentication();
         fixtures().pickup(lotId);
         restoreTestAuthentication();
-        UUID pointId = fixtures().createPoint("BAKERY");
+        UUID pointId = fixtures().assignedPoint(lotId);
         restoreTestAuthentication();
 
         DeliveryResponse result = deliveryService.deliver(lotId, new DeliveryRequest(pointId));

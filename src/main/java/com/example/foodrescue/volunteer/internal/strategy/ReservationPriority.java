@@ -15,8 +15,9 @@ final class ReservationPriority {
     }
 
     static boolean isReservedForTrusted(FoodLot lot, Instant now) {
+        Instant availableAt = lot.getDestinationAssignedAt() != null
+                ? lot.getDestinationAssignedAt() : lot.getPublishedAt();
         return lot.getTotalWeightKg().compareTo(BIG_LOT_THRESHOLD_KG) >= 0
-                && lot.getPublishedAt() != null
-                && now.isBefore(lot.getPublishedAt().plus(EARLY_ACCESS_WINDOW));
+                && availableAt != null && now.isBefore(availableAt.plus(EARLY_ACCESS_WINDOW));
     }
 }

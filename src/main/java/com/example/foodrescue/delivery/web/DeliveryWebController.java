@@ -23,7 +23,6 @@ import static com.example.foodrescue.common.FlashAttributes.SUCCESS;
 public class DeliveryWebController {
     private static final String DETAILS_VIEW = "delivery/details";
     private static final String BUSINESS_ERROR = "business";
-    private static final String SUCCESS_MESSAGE = SUCCESS;
     private static final String REDIRECT_DELIVERIES = "redirect:/deliveries/";
 
     private final DeliveryService deliveryService;
@@ -39,7 +38,40 @@ public class DeliveryWebController {
     public String list(Model model) {
         model.addAttribute("reservedLots", deliveryService.getReservedLots());
         model.addAttribute("deliveries", deliveryService.getDeliveries());
+        if (currentUser.hasRole("COORDINATOR")) {
+            model.addAttribute("assignmentLots", deliveryService.getLotsForAssignment());
+            model.addAttribute("points", deliveryService.getDestinationPoints());
+        }
         return "delivery/deliveries";
+    }
+
+    @PostMapping("/{lotId}/destination")
+    @PreAuthorize("hasRole('COORDINATOR')")
+    public String assignDestination(@PathVariable UUID lotId, @RequestParam UUID destinationPointId,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            deliveryService.assignDestination(lotId, new DeliveryRequest(destinationPointId));
+            redirectAttributes.addFlashAttribute(SUCCESS, "Пункт призначено. Лот доступний для волонтера.");
+        } catch (ForbiddenActionException | NotFoundException ex) {
+            throw ex;
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
+        }
+        return "redirect:/deliveries";
+    }
+
+    @PostMapping("/{lotId}/destination/release")
+    @PreAuthorize("hasRole('COORDINATOR')")
+    public String releaseDestination(@PathVariable UUID lotId, RedirectAttributes redirectAttributes) {
+        try {
+            deliveryService.releaseDestination(lotId);
+            redirectAttributes.addFlashAttribute(SUCCESS, "Призначення знято.");
+        } catch (ForbiddenActionException | NotFoundException ex) {
+            throw ex;
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute(ERROR, ex.getMessage());
+        }
+        return "redirect:/deliveries";
     }
 
     @GetMapping("/{lotId}")
@@ -65,7 +97,7 @@ public class DeliveryWebController {
     public String resetConfirmationCode(@PathVariable UUID lotId, RedirectAttributes redirectAttributes) {
         try {
             deliveryService.resetConfirmationCode(lotId);
-            redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Код перевипущено.");
+            redirectAttributes.addFlashAttribute(SUCCESS, "Код перевипущено.");
         } catch (ForbiddenActionException | NotFoundException ex) {
             throw ex;
         } catch (BusinessException ex) {
@@ -95,7 +127,7 @@ public class DeliveryWebController {
             addDetails(model, lotId);
             return DETAILS_VIEW;
         }
-        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Отримання лоту зафіксовано.");
+        redirectAttributes.addFlashAttribute(SUCCESS, "Отримання лоту зафіксовано.");
         return REDIRECT_DELIVERIES + lotId;
     }
 
@@ -121,7 +153,7 @@ public class DeliveryWebController {
             return DETAILS_VIEW;
         }
         redirectAttributes.addFlashAttribute(
-                SUCCESS_MESSAGE, "Передачу в пункт призначення зафіксовано.");
+                SUCCESS, "Передачу в пункт призначення зафіксовано.");
         return REDIRECT_DELIVERIES + lotId;
     }
 
@@ -146,7 +178,7 @@ public class DeliveryWebController {
             addDetails(model, lotId);
             return DETAILS_VIEW;
         }
-        redirectAttributes.addFlashAttribute(SUCCESS_MESSAGE, "Результат підтвердження збережено.");
+        redirectAttributes.addFlashAttribute(SUCCESS, "Результат підтвердження збережено.");
         return REDIRECT_DELIVERIES + lotId;
     }
 
@@ -154,21 +186,26 @@ public class DeliveryWebController {
         LotResponse lot = deliveryService.getLotOverview(lotId);
         model.addAttribute("lot", lot);
         model.addAttribute("history", deliveryService.getHistory(lotId));
-        boolean volunteer = currentUser.hasRole("VOLUNTEER");
-        model.addAttribute(
-                "points", volunteer ? deliveryService.getDestinationPoints() : java.util.List.of());
+        UUID destinationId = lot.destinationPointId();
         if (lot.status() == LotStatus.PICKED_UP
                 || lot.status() == LotStatus.DELIVERED
                 || lot.status() == LotStatus.CONFIRMED
                 || lot.status() == LotStatus.DISPUTED
                 || lot.status() == LotStatus.FAILED) {
-            model.addAttribute("delivery", deliveryService.getDelivery(lotId));
+            var delivery = deliveryService.getDelivery(lotId);
+            model.addAttribute("delivery", delivery);
+            if (destinationId == null) {
+                destinationId = delivery.destinationPointId();
+            }
+        }
+        if (destinationId != null) {
+            model.addAttribute("assignedPoint", deliveryService.getAssignedDestination(lotId));
         }
         if (!model.containsAttribute("pickupForm")) {
             model.addAttribute("pickupForm", new PickupRequest(null));
         }
         if (!model.containsAttribute("deliverForm")) {
-            model.addAttribute("deliverForm", new DeliveryRequest(null));
+            model.addAttribute("deliverForm", new DeliveryRequest(destinationId));
         }
         if (!model.containsAttribute("confirmationForm")) {
             model.addAttribute("confirmationForm", new ConfirmationRequest("", null));

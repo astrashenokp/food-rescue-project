@@ -4,6 +4,7 @@ import com.example.foodrescue.common.*;
 import com.example.foodrescue.delivery.DeliveryOutcome;
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.delivery.DestinationPointRepository;
+import com.example.foodrescue.delivery.DestinationPointResponse;
 import com.example.foodrescue.volunteer.*;
 import com.example.foodrescue.volunteer.internal.exception.DuplicateVolunteerException;
 import com.example.foodrescue.volunteer.internal.exception.ReservationDeniedException;
@@ -20,6 +21,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Validated
@@ -169,7 +172,7 @@ public class VolunteerServiceImpl implements VolunteerService {
         if (hasActiveReservation(volunteerId)) {
             throw new ReservationDeniedException("Спочатку завершіть або скасуйте поточне резервування");
         }
-        if (!canReserve(volunteer, lot, now)) {
+        if (!canReserve(volunteer, lot, now) || !isEligibleDestination(lot, findAssignedPoint(lot))) {
             if (volunteer.isSuspendedAt(now)) {
                 throw new ReservationDeniedException("Нові резервування призупинено до "
                         + volunteer.getSuspendedUntil());
@@ -221,7 +224,9 @@ public class VolunteerServiceImpl implements VolunteerService {
                         Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
         for (FoodLot lot : overdue) {
-            incidents.recordExpiredReservation(lot, now);
+            if (isEligibleDestination(lot, findAssignedPoint(lot))) {
+                incidents.recordExpiredReservation(lot, now);
+            }
             release(lot, now, "Термін резервування минув");
         }
         lotRepository.saveAll(overdue);
@@ -244,12 +249,17 @@ public class VolunteerServiceImpl implements VolunteerService {
         }
         boolean filterByDistance = volunteer.getRadiusKm() != null
                 && volunteer.getCenterLatitude() != null && volunteer.getCenterLongitude() != null;
+        Map<UUID, DestinationPoint> points = destinationPointRepository.findAllWithCategories().stream()
+                .collect(Collectors.toMap(DestinationPoint::getId, Function.identity()));
         return lotRepository.findAllByStatusWithItems(LotStatus.PUBLISHED).stream()
                 .filter(lot -> canReserve(volunteer, lot, now))
+                .filter(lot -> lot.getDestinationPointId() != null
+                        && isEligibleDestination(lot, points.get(lot.getDestinationPointId())))
                 .filter(lot -> !filterByDistance
                         || (lot.getPickupLatitude() != null && lot.getPickupLongitude() != null))
                 .map(lot -> new AvailableLotResponse(LotResponse.from(lot),
-                        filterByDistance ? distanceKm(volunteer, lot) : null))
+                        filterByDistance ? distanceKm(volunteer, lot) : null,
+                        DestinationPointResponse.from(points.get(lot.getDestinationPointId()))))
                 .filter(result -> !filterByDistance || result.distanceKm() <= volunteer.getRadiusKm())
                 .sorted(Comparator.comparing(AvailableLotResponse::distanceKm,
                         Comparator.nullsLast(Comparator.naturalOrder())))
@@ -364,6 +374,16 @@ public class VolunteerServiceImpl implements VolunteerService {
                 && !lot.hasExpiredItemsAt(lot.getPickupTo())
                 && accessStrategies.get(volunteer.getTier()).canReserve(lot, now)
                 && organizationAccess.isVerifiedDonor(lot.getDonorOrgId());
+    }
+
+    private DestinationPoint findAssignedPoint(FoodLot lot) {
+        return lot.getDestinationPointId() == null ? null : destinationPointRepository
+                .findByIdWithCategories(lot.getDestinationPointId()).orElse(null);
+    }
+
+    private boolean isEligibleDestination(FoodLot lot, DestinationPoint point) {
+        return point != null && point.getAcceptedCategories().contains(lot.getCategory())
+                && organizationAccess.isVerifiedFund(point.getOrganizationId());
     }
 
     private void release(FoodLot lot, Instant now, String reason) {

@@ -1,6 +1,8 @@
 package com.example.foodrescue.volunteer;
 
 import com.example.foodrescue.common.DemoData;
+import com.example.foodrescue.common.FoodCategory;
+import com.example.foodrescue.TestOrganizations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.sql.Timestamp;
@@ -43,12 +45,27 @@ final class VolunteerTestFixtures {
                          reserved_by_volunteer_id, reserved_until, status)
                         values (?, 0, ?, ?, 'BAKERY', 5, 'ROOM', 'Київ, вул. Тестова, 1', 50.45, 30.52, ?, ?, ?, ?, ?, ?, ?)
                         """)
-                .params(id, UUID.randomUUID(), title,
+                .params(id, DemoData.DONOR, title,
                         Timestamp.from(now.minus(5, ChronoUnit.MINUTES)), Timestamp.from(now.plus(2, ChronoUnit.HOURS)),
                         Timestamp.from(now.minus(2, ChronoUnit.HOURS)), Timestamp.from(now.minus(1, ChronoUnit.HOURS)),
                         reservedBy, reservedUntil, status)
                 .update();
+        if ("PUBLISHED".equals(status) || "RESERVED".equals(status)) {
+            assignTestPoint(jdbc, id);
+        }
         return id;
+    }
+
+    static void assignTestPoint(JdbcClient jdbc, UUID lotId) {
+        TestOrganizations.put(jdbc, DemoData.FUND, "FUND", true);
+        UUID pointId = UUID.randomUUID();
+        jdbc.sql("insert into destination_points (id, version, organization_id, name, address, working_hours) values (?, 0, ?, ?, 'Київ', '09:00-18:00')")
+                .params(pointId, DemoData.FUND, "Пункт " + pointId).update();
+        for (FoodCategory category : FoodCategory.values()) {
+            jdbc.sql("insert into destination_point_categories (point_id, category) values (?, ?)")
+                    .params(pointId, category.name()).update();
+        }
+        jdbc.sql("update food_lots set destination_point_id = ? where id = ?").params(pointId, lotId).update();
     }
 
     static String uniqueTitle() {

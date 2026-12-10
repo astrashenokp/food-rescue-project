@@ -65,6 +65,10 @@ public class FoodLot {
 
     private Instant pickupTargetAt;
 
+    private UUID destinationPointId;
+
+    private Instant destinationAssignedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private LotStatus status;
@@ -229,6 +233,24 @@ public class FoodLot {
         reservedByVolunteerId = null;
         reservedUntil = null;
         pickupTargetAt = null;
+    }
+
+    public UUID getDestinationPointId() {
+        return destinationPointId;
+    }
+
+    public void assignDestination(UUID destinationPointId, Instant assignedAt) {
+        this.destinationPointId = Objects.requireNonNull(destinationPointId);
+        this.destinationAssignedAt = Objects.requireNonNull(assignedAt);
+    }
+
+    public void clearDestination() {
+        destinationPointId = null;
+        destinationAssignedAt = null;
+    }
+
+    public Instant getDestinationAssignedAt() {
+        return destinationAssignedAt;
     }
 
     public LotStatus getStatus() {

@@ -143,4 +143,13 @@ class ReservationAccessStrategiesTest {
         FoodLot bigLot = lot(FoodCategory.BAKERY, BigDecimal.valueOf(20), null);
         assertTrue(strategy.canReserve(bigLot, NOW));
     }
+    @Test
+    void earlyAccessStartsWhenDestinationIsAssignedNotAtPublication() {
+        FoodLot lot = lot(FoodCategory.BAKERY, BigDecimal.valueOf(25), NOW.minus(1, ChronoUnit.HOURS));
+        lot.assignDestination(UUID.randomUUID(), NOW.minus(5, ChronoUnit.MINUTES));
+        assertFalse(new StandardAccess().canReserve(lot, NOW));
+        assertTrue(new TrustedAccess().canReserve(lot, NOW));
+        assertTrue(new StandardAccess().canReserve(lot, NOW.plus(5, ChronoUnit.MINUTES)));
+    }
+
 }

@@ -7,22 +7,38 @@
   "auth": {
     "type": "bearer",
     "bearer": [
-      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
     ]
   },
   "item": [
     {
       "name": "Вхід: координатор",
       "request": {
-        "auth": { "type": "noauth" },
+        "auth": {
+          "type": "noauth"
+        },
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/auth/login",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "auth", "login"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -41,13 +57,9 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-
               "pm.test(\"Є accessToken\", function () {",
-
               "    const token = pm.response.json().accessToken;",
-
               "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
-
               "    pm.environment.set(\"accessToken\", token);",
               "    pm.environment.set(\"coordinatorToken\", token);",
               "});"
@@ -61,12 +73,21 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/destination-points",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "destination-points"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "destination-points"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -115,12 +136,21 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/volunteers",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "volunteers"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "volunteers"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -154,15 +184,27 @@
     {
       "name": "Вхід: донор",
       "request": {
-        "auth": { "type": "noauth" },
+        "auth": {
+          "type": "noauth"
+        },
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/auth/login",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "auth", "login"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -181,13 +223,9 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-
               "pm.test(\"Є accessToken\", function () {",
-
               "    const token = pm.response.json().accessToken;",
-
               "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
-
               "    pm.environment.set(\"accessToken\", token);",
               "    pm.environment.set(\"donorToken\", token);",
               "});"
@@ -201,12 +239,21 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/lots",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "lots"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -257,8 +304,16 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/publication",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "lots", "{{lotId}}", "publication"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots",
+            "{{lotId}}",
+            "publication"
+          ]
         }
       },
       "event": [
@@ -276,17 +331,86 @@
       ]
     },
     {
-      "name": "Вхід: волонтер",
+      "name": "4a. Координатор призначає пункт",
       "request": {
-        "auth": { "type": "noauth" },
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/destination",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots",
+            "{{lotId}}",
+            "destination"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destinationPointId\": \"{{destinationPointId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{coordinatorToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Є X-Trace-Id\", function () { pm.expect(pm.response.headers.get(\"X-Trace-Id\")).to.be.a(\"string\").and.not.empty; });",
+              "pm.test(\"Пункт призначено, лот PUBLISHED\", function () { const result = pm.response.json(); pm.expect(result.destinationPointId).to.eql(pm.environment.get(\"destinationPointId\")); pm.expect(result.status).to.eql(\"PUBLISHED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Вхід: волонтер",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/auth/login",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "auth", "login"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -305,15 +429,10 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-
               "pm.test(\"Є accessToken\", function () {",
-
               "    const token = pm.response.json().accessToken;",
-
               "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
-
               "    pm.environment.set(\"accessToken\", token);",
-
               "});"
             ]
           }
@@ -327,8 +446,16 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/reservation",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "lots", "{{lotId}}", "reservation"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots",
+            "{{lotId}}",
+            "reservation"
+          ]
         }
       },
       "event": [
@@ -347,15 +474,35 @@
     {
       "name": "6. Забрати лот",
       "request": {
-        "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{donorToken}}", "type": "string"}]},
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{donorToken}}",
+              "type": "string"
+            }
+          ]
+        },
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/pickup",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "lots", "{{lotId}}", "pickup"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots",
+            "{{lotId}}",
+            "pickup"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -394,16 +541,27 @@
       ]
     },
     {
-      "name": "7. Доставити лот",
+      "name": "7. Доставити лот до призначеного пункту",
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/delivery",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "lots", "{{lotId}}", "delivery"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots",
+            "{{lotId}}",
+            "delivery"
+          ]
         },
         "body": {
           "mode": "raw",
@@ -478,15 +636,35 @@
     {
       "name": "8. Підтвердити отримання",
       "request": {
-        "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{coordinatorToken}}", "type": "string"}]},
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{coordinatorToken}}",
+              "type": "string"
+            }
+          ]
+        },
         "method": "POST",
         "header": [
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/lots/{{lotId}}/confirmation",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "lots", "{{lotId}}", "confirmation"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "lots",
+            "{{lotId}}",
+            "confirmation"
+          ]
         },
         "body": {
           "mode": "raw",

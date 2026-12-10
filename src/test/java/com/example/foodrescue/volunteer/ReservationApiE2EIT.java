@@ -96,6 +96,7 @@ class ReservationApiE2EIT extends ApiE2ESupport {
                 .headers(h -> h.setBearerAuth(donor))
                 .exchange()
                 .expectStatus().isOk();
+        VolunteerTestFixtures.assignTestPoint(jdbc, id);
         return id;
     }
 

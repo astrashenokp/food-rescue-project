@@ -12,7 +12,7 @@ public record LotResponse(
         Instant pickupFrom, Instant pickupTo, LotStatus status,
         Instant createdAt, Instant publishedAt,
         UUID reservedByVolunteerId, Instant reservedUntil, Instant pickupTargetAt,
-        Double pickupLatitude, Double pickupLongitude) {
+        Double pickupLatitude, Double pickupLongitude, UUID destinationPointId) {
 
     public static LotResponse from(FoodLot lot) {
         List<FoodItemResponse> items = lot.getItems() == null
@@ -26,6 +26,6 @@ public record LotResponse(
                 lot.getPickupFrom(), lot.getPickupTo(), lot.getStatus(),
                 lot.getCreatedAt(), lot.getPublishedAt(),
                 lot.getReservedByVolunteerId(), lot.getReservedUntil(), lot.getPickupTargetAt(),
-                lot.getPickupLatitude(), lot.getPickupLongitude());
+                lot.getPickupLatitude(), lot.getPickupLongitude(), lot.getDestinationPointId());
     }
 }

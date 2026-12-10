@@ -102,6 +102,7 @@ class DeliveryFinalizationLocalIntegrationTest {
         lot.setReservedByVolunteerId(volunteer);
         lot.setCreatedAt(created);
         lot.setStatus(status);
+        lot.assignDestination(point, now);
         return lots.save(lot);
     }
 

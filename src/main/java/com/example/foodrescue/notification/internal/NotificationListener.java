@@ -45,10 +45,9 @@ class NotificationListener {
     @ApplicationModuleListener
     void on(DeliveryMetricsEvent event) {
         switch (event.status()) {
-            case DELIVERED, CONFIRMED, DISPUTED, FAILED -> {
-                send(event.eventId(), event.recipientOrgId(), UserDirectory.Role.COORDINATOR,
-                        DELIVERY_STATUS_CHANGED, describe(event.status()), event.lotId());
-            }
+            case PICKED_UP, DELIVERED, CONFIRMED, DISPUTED, FAILED ->
+                    send(event.eventId(), event.recipientOrgId(), UserDirectory.Role.COORDINATOR,
+                            DELIVERY_STATUS_CHANGED, describe(event.status()), event.lotId());
             default -> {
                 // Other lot statuses do not require a recipient notification.
             }
@@ -73,7 +72,7 @@ class NotificationListener {
         return switch (status) {
             case DRAFT -> "Чернетка";
             case PENDING_MODERATION -> "Лот очікує модерації";
-            case PUBLISHED -> "Лот доступний для резервування";
+            case PUBLISHED -> "Лот опубліковано";
             case RESERVED -> "Лот зарезервовано";
             case PICKED_UP -> "Лот передано волонтеру";
             case DELIVERED -> "Лот доставлено";

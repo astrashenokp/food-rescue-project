@@ -34,6 +34,9 @@ public class LotStatusChangerImpl implements LotStatusChanger {
                     "Лот " + lot.getId() + ": перехід " + current + " → " + next + " заборонено");
         }
         lot.setStatus(next);
+        if (next == LotStatus.CANCELLED || next == LotStatus.EXPIRED) {
+            lot.clearDestination();
+        }
         statusHistoryRecorder.recordTransition(lot.getId(), current, next, comment);
         publish(lot, current, next);
     }

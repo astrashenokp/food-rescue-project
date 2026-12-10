@@ -32,7 +32,8 @@
             <td th:text="${lot.title}">Назва</td>
             <td th:text="${lot.category}">BAKERY</td>
             <td th:text="${lot.totalWeightKg}">5</td>
-            <td th:text="${lot.status}">DRAFT</td>
+            <td><span th:text="${lot.status}">DRAFT</span>
+                <small th:if="${lot.status.name() == 'PUBLISHED' and lot.destinationPointId == null}"> — очікує пункту</small></td>
             <td>
                 <a th:href="@{/lots/{id}(id=${lot.id})}">Відкрити</a>
                 <span sec:authorize="hasRole('DONOR')">

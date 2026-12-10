@@ -275,7 +275,7 @@ class VolunteerFinalizationIntegrationTest {
                 .andExpect(jsonPath("$[*].payload").value(org.hamcrest.Matchers.hasItem(
                         "Резерв знято · лот " + ended.getId())))
                 .andExpect(jsonPath("$[*].payload").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(
-                        "Лот доступний для резервування · лот " + ended.getId())))));
+                        "Лот опубліковано · лот " + ended.getId())))));
 
         mvc.perform(post("/api/v1/lots/{id}/reservation", readyLot().getId()).with(user(volunteer)))
                 .andExpect(status().isForbidden());
@@ -501,7 +501,9 @@ class VolunteerFinalizationIntegrationTest {
         lot.setCreatedAt(clock.instant());
         lot.setPublishedAt(clock.instant());
         lot.setStatus(LotStatus.PUBLISHED);
-        return lots.save(lot);
+        lots.save(lot);
+        VolunteerTestFixtures.assignTestPoint(jdbc, lot.getId());
+        return lots.findById(lot.getId()).orElseThrow();
     }
 
     private void reserveAndExpire(FoodLot lot) throws Exception {

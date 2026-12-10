@@ -19,9 +19,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Service
 @Validated
@@ -32,6 +35,9 @@ public class DeliveryServiceImpl implements DeliveryService {
     private static final String ROLE_VOLUNTEER = "VOLUNTEER";
 
     private static final Logger log = LoggerFactory.getLogger(DeliveryServiceImpl.class);
+
+    private static final Set<LotStatus> ACTIVE_ASSIGNMENT_STATUSES =
+            EnumSet.of(LotStatus.PUBLISHED, LotStatus.RESERVED, LotStatus.PICKED_UP, LotStatus.DELIVERED);
 
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private static final SecureRandom CODE_RANDOM = new SecureRandom();
@@ -121,10 +127,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Override
     @Transactional
     public DestinationPointResponse updateDestinationPoint(UUID id, DestinationPointRequest request) {
-        DestinationPoint point =
-                destinationPointRepository
-                        .findByIdWithCategories(id)
-                        .orElseThrow(() -> new DestinationPointNotFoundException(id));
+        DestinationPoint point = lockPoint(id);
 
         access.requireFundOwner(point);
         access.require(point.getOrganizationId().equals(request.organizationId()));
@@ -133,6 +136,7 @@ public class DeliveryServiceImpl implements DeliveryService {
             throw new DuplicateDestinationPointException(request.name());
         }
 
+        requireNoActiveAssignment(id);
         point.setName(request.name());
         point.setAddress(request.address());
         point.setWorkingHours(request.workingHours());
@@ -145,13 +149,9 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Override
     @Transactional
     public void deleteDestinationPoint(UUID id) {
-        DestinationPoint point =
-                destinationPointRepository
-                        .findById(id)
-                        .orElseThrow(() -> new DestinationPointNotFoundException(id));
-
+        DestinationPoint point = lockPoint(id);
         access.requireFundOwner(point);
-        if (deliveryRepository.existsByDestinationPointId(id)) {
+        if (hasActiveLotAssignment(id) || deliveryRepository.existsByDestinationPointId(id)) {
             throw new DestinationPointInUseException(id);
         }
 
@@ -160,9 +160,81 @@ public class DeliveryServiceImpl implements DeliveryService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<LotResponse> getLotsForAssignment() {
+        access.require(access.hasRole(ROLE_COORDINATOR) && access.profileId() != null);
+        List<DestinationPoint> points = destinationPointRepository.findAllWithCategories().stream()
+                .filter(point -> access.owns(point.getOrganizationId()))
+                .toList();
+        Instant now = clock.instant();
+        boolean verifiedFund = isVerifiedFund(access.profileId());
+        return Stream.of(LotStatus.PUBLISHED, LotStatus.RESERVED, LotStatus.PICKED_UP)
+                .flatMap(status -> lotRepository.findAllByStatusWithItems(status).stream())
+                .filter(lot -> lot.getDestinationPointId() == null
+                        ? verifiedFund && hasVerifiedDonor(lot) && isAssignable(lot, now)
+                        && points.stream().anyMatch(point -> point.getAcceptedCategories().contains(lot.getCategory()))
+                        : lot.getStatus() == LotStatus.PUBLISHED && points.stream()
+                        .anyMatch(point -> point.getId().equals(lot.getDestinationPointId())))
+                .map(LotResponse::from)
+                .toList();
+    }
+
+    @Override
+    @AuditAction(action = "ASSIGN_DESTINATION")
+    @Transactional
+    public LotResponse assignDestination(UUID lotId, DeliveryRequest request) {
+        DestinationPoint point = lockPoint(request.destinationPointId());
+        access.requireFundOwner(point);
+        FoodLot lot = lotRepository.findByIdWithItems(lotId)
+                .orElseThrow(() -> new LotNotFoundException(lotId));
+        if (lot.getDestinationPointId() != null) {
+            throw new ConflictException("Лот уже має призначений пункт");
+        }
+        Instant now = clock.instant();
+        if (!isAssignable(lot, now)) {
+            throw new ConflictException("Лот більше не доступний для призначення пункту");
+        }
+        if (!hasVerifiedDonor(lot)) {
+            throw new BusinessRuleException("Донора не верифіковано");
+        }
+        validateDestination(lot, point);
+        lot.assignDestination(point.getId(), now);
+        // Compatibility with a pickup recorded before destination assignment was mandatory.
+        if (lot.getStatus() == LotStatus.PICKED_UP) {
+            Delivery delivery = deliveryRepository.findByLotIdWithLot(lotId)
+                    .orElseThrow(() -> new DeliveryNotFoundException(lotId));
+            delivery.setDestinationPoint(point);
+        }
+        return LotResponse.from(lotRepository.saveAndFlush(lot));
+    }
+
+    @Override
+    @AuditAction(action = "RELEASE_DESTINATION")
+    @Transactional
+    public void releaseDestination(UUID lotId) {
+        FoodLot lot = lotRepository.findById(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
+        requireStatus(lot, LotStatus.PUBLISHED);
+        DestinationPoint point = assignedPoint(lot);
+        access.requireFundOwner(point);
+        lot.clearDestination();
+        lotRepository.saveAndFlush(lot);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DestinationPointResponse getAssignedDestination(UUID lotId) {
+        FoodLot lot = lotRepository.findById(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
+        Delivery delivery = deliveryRepository.findByLotIdWithLot(lotId).orElse(null);
+        access.require(canReadLot(lot, delivery));
+        DestinationPoint point = delivery != null && delivery.getDestinationPoint() != null
+                ? delivery.getDestinationPoint() : assignedPoint(lot);
+        return DestinationPointResponse.from(point);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<LotResponse> getReservedLots() {
         return lotRepository.findAllByStatusWithItems(LotStatus.RESERVED).stream()
-                .filter(lot -> access.canRead(lot, null))
+                .filter(lot -> canReadLot(lot, null))
                 .map(LotResponse::from)
                 .toList();
     }
@@ -172,7 +244,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     public LotResponse getLotOverview(UUID lotId) {
         FoodLot lot =
                 lotRepository.findByIdWithItems(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
-        access.require(access.canRead(lot, deliveryRepository.findByLotIdWithLot(lotId).orElse(null)));
+        access.require(canReadLot(lot, deliveryRepository.findByLotIdWithLot(lotId).orElse(null)));
         return LotResponse.from(lot);
     }
 
@@ -227,6 +299,8 @@ public class DeliveryServiceImpl implements DeliveryService {
         if (lot.hasExpiredItemsAt(now)) {
             throw new BusinessRuleException("Строк придатності продуктів минув");
         }
+        DestinationPoint point = assignedPoint(lot);
+        validateDestination(lot, point);
         boolean latePickup = lot.getPickupTargetAt() != null && now.isAfter(lot.getPickupTargetAt());
 
         statusChanger.transition(lot, LotStatus.PICKED_UP, "Лот передано волонтеру");
@@ -239,6 +313,7 @@ public class DeliveryServiceImpl implements DeliveryService {
                         now,
                         request.actualWeightKg(),
                         latePickup);
+        delivery.setDestinationPoint(point);
 
         deliveryRepository.save(delivery);
         lotRepository.save(lot);
@@ -266,19 +341,13 @@ public class DeliveryServiceImpl implements DeliveryService {
             throw new BusinessRuleException("Строк придатності продуктів минув");
         }
 
-        DestinationPoint point =
-                destinationPointRepository
-                        .findByIdWithCategories(request.destinationPointId())
-                        .orElseThrow(() -> new DestinationPointNotFoundException(request.destinationPointId()));
-
-        requireVerifiedFund(point.getOrganizationId());
-        if (!point.getAcceptedCategories().contains(lot.getCategory())) {
-            throw new CategoryNotAcceptedException(point.getId(), lot.getCategory());
+        DestinationPoint point = delivery.getDestinationPoint();
+        if (point == null || !point.getId().equals(request.destinationPointId())) {
+            throw new ConflictException("Доставка можлива лише до заздалегідь призначеного пункту");
         }
+        validateDestination(lot, point);
 
         statusChanger.transition(lot, LotStatus.DELIVERED, "Доставлено до пункту призначення");
-
-        delivery.setDestinationPoint(point);
         delivery.setDeliveredAt(now);
         delivery.setConfirmationCode(generateConfirmationCode());
 
@@ -419,7 +488,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Transactional(readOnly = true)
     public List<StatusHistoryResponse> getHistory(UUID lotId) {
         FoodLot lot = lotRepository.findById(lotId).orElseThrow(() -> new LotNotFoundException(lotId));
-        access.require(access.canRead(lot, deliveryRepository.findByLotIdWithLot(lotId).orElse(null)));
+        access.require(canReadLot(lot, deliveryRepository.findByLotIdWithLot(lotId).orElse(null)));
 
         return historyRecorder.findByLot(lotId).stream().map(this::toHistoryResponse).toList();
     }
@@ -441,9 +510,72 @@ public class DeliveryServiceImpl implements DeliveryService {
         return differenceTimesHundred.compareTo(allowedDifferenceTimesHundred) > 0;
     }
 
-    private void requireVerifiedFund(UUID organizationId) {
+    private boolean isAssignable(FoodLot lot, Instant now) {
+        if (lot.getStatus() == LotStatus.PICKED_UP) {
+            return !lot.hasExpiredItemsAt(now) && deliveryRepository.findByLotIdWithLot(lot.getId())
+                    .filter(delivery -> delivery.getDestinationPoint() == null
+                            && !TransitTiming.isLate(delivery.getPickedUpAt(), now, transitTimeout))
+                    .isPresent();
+        }
+        if (lot.getStatus() != LotStatus.PUBLISHED && lot.getStatus() != LotStatus.RESERVED) {
+            return false;
+        }
+        return lot.getPickupTo().isAfter(now) && !lot.hasExpiredItemsAt(lot.getPickupTo())
+                && (lot.getStatus() != LotStatus.RESERVED || lot.getReservedUntil() != null
+                && now.isBefore(lot.getReservedUntil()));
+    }
+
+    private boolean hasVerifiedDonor(FoodLot lot) {
         OrganizationAccess port = organizations.getIfAvailable();
-        if (port == null || !port.isVerifiedFund(organizationId)) {
+        return port != null && port.isVerifiedDonor(lot.getDonorOrgId());
+    }
+
+    private boolean isVerifiedFund(UUID organizationId) {
+        OrganizationAccess port = organizations.getIfAvailable();
+        return port != null && port.isVerifiedFund(organizationId);
+    }
+
+    private boolean canReadLot(FoodLot lot, Delivery delivery) {
+        return access.canRead(lot, delivery) || (access.hasRole(ROLE_COORDINATOR)
+                && lot.getDestinationPointId() != null
+                && destinationPointRepository.findById(lot.getDestinationPointId())
+                .map(point -> access.owns(point.getOrganizationId())).orElse(false));
+    }
+
+    private DestinationPoint assignedPoint(FoodLot lot) {
+        UUID id = lot.getDestinationPointId();
+        if (id == null) {
+            throw new ConflictException("Координатор ще не призначив пункт доставки");
+        }
+        return destinationPointRepository.findByIdWithCategories(id)
+                .orElseThrow(() -> new DestinationPointNotFoundException(id));
+    }
+
+    private DestinationPoint lockPoint(UUID id) {
+        return destinationPointRepository.findForUpdate(id)
+                .orElseThrow(() -> new DestinationPointNotFoundException(id));
+    }
+
+    private boolean hasActiveLotAssignment(UUID id) {
+        return lotRepository.existsByDestinationPointIdAndStatusIn(id, ACTIVE_ASSIGNMENT_STATUSES);
+    }
+
+    private void requireNoActiveAssignment(UUID id) {
+        if (hasActiveLotAssignment(id)
+                || deliveryRepository.existsByDestinationPointIdAndLotStatusIn(id, ACTIVE_ASSIGNMENT_STATUSES)) {
+            throw new DestinationPointInUseException(id);
+        }
+    }
+
+    private void validateDestination(FoodLot lot, DestinationPoint point) {
+        requireVerifiedFund(point.getOrganizationId());
+        if (!point.getAcceptedCategories().contains(lot.getCategory())) {
+            throw new CategoryNotAcceptedException(point.getId(), lot.getCategory());
+        }
+    }
+
+    private void requireVerifiedFund(UUID organizationId) {
+        if (!isVerifiedFund(organizationId)) {
             throw new BusinessRuleException(
                     "Фонд не верифіковано або сервіс організацій ще не підключено");
         }

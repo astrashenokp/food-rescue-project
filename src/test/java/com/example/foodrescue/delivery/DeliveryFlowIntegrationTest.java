@@ -43,7 +43,7 @@ class DeliveryFlowIntegrationTest {
                         .single())
                 .isEqualByComparingTo("5");
 
-        UUID point = fixtures().createPoint("BAKERY");
+        UUID point = fixtures().assignedPoint(id);
         fixtures().deliver(id, point);
         assertThat(statusOf(id)).isEqualTo("DELIVERED");
         assertThat(
@@ -159,38 +159,49 @@ class DeliveryFlowIntegrationTest {
     }
 
     @Test
-    void deliver_UnsupportedCategory_ShouldReturn422WithoutChangingDelivery() throws Exception {
-        UUID id = fixtures().reserveLot();
-        fixtures().pickup(id);
+    void assign_UnsupportedCategory_ShouldReturn422WithoutAssigningPoint() throws Exception {
+        UUID id = fixtures().createPublishedLot();
         UUID point = fixtures().createPoint("VEGETABLES");
-        mvc.perform(
-                        post("/api/v1/lots/" + id + "/delivery")
-                                .with(user(users.loadUserByUsername("volunteer1")))
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"destinationPointId\":\"" + point + "\"}"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.status").value(422));
-        assertThat(statusOf(id)).isEqualTo("PICKED_UP");
-        assertThat(
-                jdbc.sql("select destination_point_id from deliveries where lot_id = :id")
-                        .param("id", id)
-                        .query(UUID.class)
-                        .optional())
-                .isEmpty();
+        mvc.perform(post("/api/v1/lots/" + id + "/destination")
+                        .with(user(DeliveryPrincipal.coordinator()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destinationPointId\":\"" + point + "\"}"))
+                .andExpect(status().isUnprocessableContent());
+        assertThat(statusOf(id)).isEqualTo("PUBLISHED");
+        assertThat(countDeliveries(id)).isZero();
     }
 
     @Test
-    void deliver_UnknownPoint_ShouldReturn404AndKeepPickedUp() throws Exception {
+    void deliver_OtherPoint_ShouldReturn409AndKeepAssignedPoint() throws Exception {
         UUID id = fixtures().reserveLot();
+        UUID assigned = fixtures().assignedPoint(id);
         fixtures().pickup(id);
-        mvc.perform(
-                        post("/api/v1/lots/" + id + "/delivery")
-                                .with(user(users.loadUserByUsername("volunteer1")))
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"destinationPointId\":\"" + UUID.randomUUID() + "\"}"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404));
+        UUID otherPoint = fixtures().createPoint("BAKERY");
+        mvc.perform(post("/api/v1/lots/" + id + "/delivery")
+                        .with(user(users.loadUserByUsername("volunteer1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destinationPointId\":\"" + otherPoint + "\"}"))
+                .andExpect(status().isConflict());
         assertThat(statusOf(id)).isEqualTo("PICKED_UP");
+        assertThat(jdbc.sql("select destination_point_id from deliveries where lot_id = :id")
+                .param("id", id).query(UUID.class).single()).isEqualTo(assigned);
+    }
+
+    @Test
+    void volunteerCannotAssignPointOrReserveBeforeAssignment() throws Exception {
+        DeliveryTestFixtures.ensureDemoVolunteer(jdbc);
+        UUID id = fixtures().createPublishedLot();
+        UUID point = fixtures().createPoint("BAKERY");
+        var volunteer = user(users.loadUserByUsername("volunteer1"));
+        mvc.perform(post("/api/v1/lots/" + id + "/destination").with(volunteer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destinationPointId\":\"" + point + "\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/lots/" + id + "/reservation").with(volunteer))
+                .andExpect(status().isForbidden());
+        fixtures().assign(id, point);
+        mvc.perform(post("/api/v1/lots/" + id + "/reservation").with(volunteer))
+                .andExpect(status().isCreated());
     }
 
     @Test

@@ -7,6 +7,7 @@
     <div th:replace="~{lot/lot-menu :: messages}"></div>
     <h1 th:text="${lot.title}">Назва</h1>
     <p>Статус: <strong th:text="${lot.status}">DRAFT</strong></p>
+    <p th:if="${lot.status.name() == 'PUBLISHED' and lot.destinationPointId == null}">Очікується призначення пункту фондом; резервування ще недоступне.</p>
     <p>Категорія: <span th:text="${lot.category}">BAKERY</span>; зберігання: <span th:text="${lot.storageCondition}">ROOM</span></p>
     <p>Загальна вага: <span th:text="${lot.totalWeightKg}">5</span> кг</p>
     <p>Адреса самовивозу: <span th:text="${lot.pickupAddress}">адреса</span>
@@ -38,7 +39,7 @@
         <form th:if="${canDelete}" th:action="@{/lots/{id}/deletion(id=${lot.id})}" method="post" class="inline">
             <button type="submit" class="btn btn-secondary">Видалити чернетку</button>
         </form>
-        <a th:if="${canOpenDelivery}" th:href="@{/deliveries/{id}(id=${lot.id})}" class="btn btn-primary">Перейти до видачі</a>
+        <a th:if="${canOpenDelivery}" th:href="@{/deliveries/{id}(id=${lot.id})}" class="btn btn-primary">Переглянути доставку</a>
         <a th:href="@{/lots}" class="btn btn-secondary">До списку</a>
     </div>
 
