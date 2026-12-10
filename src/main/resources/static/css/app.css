@@ -9,11 +9,11 @@ label { display: block; margin-top: 12px; font-weight: 600; }
 input, select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
 .btn { display: inline-block; padding: 8px 16px; margin-top: 16px; border: 0; border-radius: 4px; cursor: pointer; text-decoration: none; }
 .btn-primary { background: #1f6f43; color: #fff; }
-.btn-success { background: #2f9e44; color: #fff; }
+.btn-success { background: #237a35; color: #fff; }
 .btn-secondary { background: #e4e7eb; color: #1f2933; }
-.alert { padding: 10px 14px; border-radius: 4px; margin-bottom: 12px; }
+.alert { display: block; padding: 10px 14px; border-radius: 4px; margin-bottom: 12px; }
 .alert-danger { background: #ffe3e3; color: #c92a2a; }
-.alert-success { background: #d3f9d8; color: #2b8a3e; }
+.alert-success { background: #d3f9d8; color: #206a30; }
 .alert-info { background: #d0ebff; color: #1864ab; }
 .error { color: #c92a2a; font-size: .85rem; }
 table { width: 100%; border-collapse: collapse; margin-top: 16px; }

@@ -7,7 +7,7 @@
     <link rel="stylesheet" th:href="@{/css/app.css}"/>
 </head>
 <body>
-<nav th:fragment="nav" class="nav">
+<nav th:fragment="nav" class="nav" aria-label="Головна навігація">
     <a class="brand" th:href="@{/lots}">Food Rescue</a>
     <a sec:authorize="isAuthenticated()" th:href="@{/lots}">Лоти</a>
     <a sec:authorize="hasRole('VOLUNTEER')" th:href="@{/reservations}">Резервування</a>
