@@ -18,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @IntegrationTest
 class ActuatorSecurityIntegrationTest extends ActuatorTestSupport {
 
+    private static final String INFO_PATH = "/actuator/info";
+    private static final String METRICS_PATH = "/actuator/metrics";
     private static final String LOT_LOGGER = "com.example.foodrescue.lot";
     private static final String LOT_LOGGER_PATH = LOGGERS_PATH + "/" + LOT_LOGGER;
     private static final String DONOR_USER = "donor1";
@@ -45,6 +47,47 @@ class ActuatorSecurityIntegrationTest extends ActuatorTestSupport {
         mvc.perform(get(HEALTH_PATH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.components.ping.status").value("UP"));
+    }
+
+    @Test
+    void info_WhenAnonymous_ShouldReturnUnauthorized() throws Exception {
+        mvc.perform(get(INFO_PATH)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = DONOR_ROLE)
+    void info_WhenDonor_ShouldReturnForbidden() throws Exception {
+        mvc.perform(get(INFO_PATH)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void info_WhenAdmin_ShouldDescribeApplicationAndRuntime() throws Exception {
+        mvc.perform(get(INFO_PATH).with(httpBasic(ADMIN_USER, adminPassword)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.app.name").value("Food Rescue"))
+                .andExpect(jsonPath("$.app.version").isNotEmpty())
+                .andExpect(jsonPath("$.java.version").isNotEmpty());
+    }
+
+    @Test
+    void metrics_WhenAnonymous_ShouldReturnUnauthorized() throws Exception {
+        mvc.perform(get(METRICS_PATH)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = DONOR_ROLE)
+    void metrics_WhenDonor_ShouldReturnForbidden() throws Exception {
+        mvc.perform(get(METRICS_PATH)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void metrics_WhenAdmin_ShouldListMeterNamesAndReadOneMeter() throws Exception {
+        mvc.perform(get(METRICS_PATH).with(httpBasic(ADMIN_USER, adminPassword)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.names").isArray());
+        mvc.perform(get(METRICS_PATH + "/jvm.memory.used").with(httpBasic(ADMIN_USER, adminPassword)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("jvm.memory.used"));
     }
 
     @Test
