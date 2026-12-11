@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Реєстрація')}"><title>Реєстрація</title></head>
+<body class="auth-page">
+<main class="card auth-card registration-card">
+    <a class="auth-brand" th:href="@{/login}">Food Rescue</a>
+    <h1>Приєднуйтеся до Food Rescue</h1>
+    <p class="muted">Оберіть, як хочете допомагати рятувати продукти.</p>
+    <nav class="auth-tabs" aria-label="Вхід та реєстрація">
+        <a th:href="@{/login}">Вхід</a><a th:href="@{/register}" aria-current="page">Реєстрація</a>
+    </nav>
+    <div class="role-grid">
+        <a class="role-card" th:href="@{/register(role='volunteer')}" th:attr="aria-current=${registrationRole == 'volunteer' ? 'page' : null}"><strong>Волонтер</strong><span>Забираю та доставляю продукти.</span><span class="role-link">Створити акаунт</span></a>
+        <a class="role-card" th:href="@{/register(role='donor')}" th:attr="aria-current=${registrationRole == 'donor' ? 'page' : null}"><strong>Донор</strong><span>Передаю надлишки продуктів.</span><span class="role-link">Зв’язатися з адміністратором</span></a>
+        <a class="role-card" th:href="@{/register(role='coordinator')}" th:attr="aria-current=${registrationRole == 'coordinator' ? 'page' : null}"><strong>Координатор</strong><span>Організовую приймання у фонді.</span><span class="role-link">Зв’язатися з адміністратором</span></a>
+    </div>
+    <section id="volunteer-registration" th:if="${registrationRole == 'volunteer'}" aria-labelledby="volunteer-heading">
+        <h2 id="volunteer-heading">Реєстрація волонтера</h2>
+        <p class="muted">Заповніть усі поля. Після реєстрації увійдіть під своїм логіном.</p>
+        <form th:action="@{/register}" th:object="${form}" method="post">
+            <ul class="alert alert-danger form-errors" th:if="${#fields.hasAnyErrors()}" role="alert">
+                <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+            </ul>
+            <fieldset>
+                <legend>Особисті дані</legend>
+                <label for="fullName">Ім’я та прізвище</label>
+                <input id="fullName" type="text" th:field="*{fullName}" autocomplete="name" minlength="2" maxlength="100" required/>
+                <div class="form-grid">
+                    <div><label for="email">Email</label><input id="email" type="email" th:field="*{email}" autocomplete="email" maxlength="254" required/></div>
+                    <div><label for="phone">Телефон</label><input id="phone" type="tel" th:field="*{phone}" autocomplete="tel" placeholder="+380XXXXXXXXX" pattern="\+380[0-9]{9}" required/></div>
+                </div>
+                <div class="form-grid">
+                    <div><label for="transportType">Транспорт</label>
+                        <select id="transportType" th:field="*{transportType}" required>
+                            <option value="">Оберіть транспорт</option>
+                            <option th:each="type : ${transportTypes}" th:value="${type}" th:text="${#messages.msg('ui.transport.' + type)}"></option>
+                        </select></div>
+                    <div><label for="activityZone">Зона активності</label><input id="activityZone" type="text" th:field="*{activityZone}" placeholder="Наприклад, Оболонь" maxlength="100" required/></div>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Дані для входу</legend>
+                <label for="username">Ім’я користувача (логін)</label>
+                <input id="username" type="text" th:field="*{username}" autocomplete="username" minlength="3" maxlength="50" pattern="[a-zA-Z0-9._\-]{3,50}" required/>
+                <p class="hint">Латинські літери, цифри та символи . _ -</p>
+                <div class="form-grid">
+                    <div><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required/></div>
+                    <div><label for="passwordConfirmation">Повторіть пароль</label><input id="passwordConfirmation" name="passwordConfirmation" type="password" autocomplete="new-password" maxlength="128" required/></div>
+                </div>
+                <p class="hint">Щонайменше 8 символів. Не використовуйте пароль від інших сервісів.</p>
+            </fieldset>
+            <div class="actions"><button class="btn btn-primary" type="submit">Зареєструватися як волонтер</button></div>
+        </form>
+    </section>
+    <section id="admin-registration" class="info-panel" th:if="${registrationRole != 'volunteer'}" aria-labelledby="admin-heading">
+        <h2 id="admin-heading" th:text="${registrationRole == 'donor'} ? 'Реєстрація донора' : 'Реєстрація координатора'">Реєстрація організації</h2>
+        <p>Ці облікові записи створює адміністратор після перевірки організації. Зв’яжіться з ним для реєстрації.</p>
+        <p th:if="${!#strings.isEmpty(adminPhone)}"><strong>Телефон адміністратора:</strong> <a class="contact-phone" th:href="|tel:${adminPhone}|" th:text="${adminPhone}"></a></p>
+        <p class="muted" th:if="${#strings.isEmpty(adminPhone)}">Контактний номер адміністратора ще не налаштовано.</p>
+    </section>
+    <p class="auth-footer">Вже є акаунт? <a th:href="@{/login}">Увійти</a></p>
+</main>
+</body>
+</html>

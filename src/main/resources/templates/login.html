@@ -1,18 +1,25 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
 <head th:replace="~{fragments/layout :: head('Вхід')}"><title>Вхід</title></head>
-<body>
-<main class="card">
+<body class="auth-page">
+<main class="card auth-card">
+    <a class="auth-brand" th:href="@{/login}">Food Rescue</a>
     <h1>Вхід</h1>
+    <p class="muted">Рятуємо продукти разом: від донора до тих, хто потребує допомоги.</p>
+    <nav class="auth-tabs" aria-label="Вхід та реєстрація">
+        <a th:href="@{/login}" aria-current="page">Вхід</a><a th:href="@{/register}">Реєстрація</a>
+    </nav>
     <div th:if="${param.error}" class="alert alert-danger" role="alert">Невірне ім’я користувача або пароль.</div>
     <div th:if="${param.logout}" class="alert alert-info">Ви вийшли із системи.</div>
+    <output th:if="${param.registered}" class="alert alert-success">Реєстрація успішна! Увійдіть під своїм логіном та паролем.</output>
     <form th:action="@{/login}" method="post">
         <label for="username">Ім’я користувача</label>
         <input type="text" id="username" name="username" autocomplete="username" required/>
         <label for="password">Пароль</label>
         <input type="password" id="password" name="password" autocomplete="current-password" required/>
-        <button type="submit" class="btn btn-primary">Увійти</button>
+        <div class="actions"><button type="submit" class="btn btn-primary">Увійти</button></div>
     </form>
+    <p class="auth-footer">Ще немає акаунта? <a th:href="@{/register}">Зареєструватися</a></p>
 </main>
 </body>
 </html>
