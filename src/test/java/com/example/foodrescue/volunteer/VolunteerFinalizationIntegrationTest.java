@@ -144,6 +144,8 @@ class VolunteerFinalizationIntegrationTest {
         FoodLot lot = readyLot();
         UUID lotId = lot.getId();
         UUID point = lot.getDestinationPointId();
+        assertThat(jdbc.sql("select organization_id from destination_points where id = ?")
+                .param(point).query(UUID.class).single()).isEqualTo(fundCoordinator.getProfileId());
 
         mvc.perform(post("/api/v1/lots/{id}/reservation", lotId).with(user(volunteer)))
                 .andExpect(status().isCreated());
@@ -230,7 +232,7 @@ class VolunteerFinalizationIntegrationTest {
         mvc.perform(get("/api/v1/lots").param("view", "available").with(user(otherVolunteer)))
                 .andExpect(jsonPath("$[*].lot.id").value(org.hamcrest.Matchers.hasItems(
                         near.getId().toString(), far.getId().toString(), noCoordinates.getId().toString())));
-        for (FoodLot unavailable : List.of(tooEarly, ended, large)) {
+        for (FoodLot unavailable : List.of(tooEarly, ended, large, far, noCoordinates)) {
             mvc.perform(post("/api/v1/lots/{id}/reservation", unavailable.getId()).with(user(volunteer)))
                     .andExpect(status().isForbidden());
         }
@@ -240,6 +242,12 @@ class VolunteerFinalizationIntegrationTest {
                                 {"transportType":"BIKE","activityZone":"Київ","centerLatitude":91,"radiusKm":5}
                                 """))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.searchAreaValid").exists());
+        mvc.perform(get("/reservations").with(user(volunteer)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(near.getId().toString())))
+                .andExpect(content().string(not(containsString(far.getId().toString()))));
+        mvc.perform(post("/api/v1/lots/{id}/reservation", near.getId()).with(user(volunteer)))
+                .andExpect(status().isCreated());
         mvc.perform(get("/volunteer/profile").with(user(volunteer)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Радіус")))

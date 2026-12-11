@@ -12,7 +12,7 @@
         <tbody>
         <tr th:each="org : ${organizations}">
             <td><a th:href="@{/organizations/{id}(id=${org.id})}" th:text="${org.name}">Назва</a></td>
-            <td th:text="${org.type}">DONOR</td>
+            <td th:text="${#messages.msg('ui.organization.' + org.type)}">Донор</td>
             <td th:text="${org.taxId}">12345678</td>
             <td th:text="${org.verified} ? 'Верифіковано' : 'Не верифіковано'">—</td>
         </tr>

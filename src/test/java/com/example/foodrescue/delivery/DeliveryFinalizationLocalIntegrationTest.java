@@ -394,6 +394,55 @@ class DeliveryFinalizationLocalIntegrationTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void currentMonthPreviewIsLiveScopedAndDoesNotPersistSnapshots() throws Exception {
+        Instant now = clock.instant();
+        String period = java.time.YearMonth.from(now.atOffset(java.time.ZoneOffset.UTC)).toString();
+        Instant start = java.time.YearMonth.parse(period).atDay(1)
+                .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        // If the test runs precisely at the month boundary, use the earliest instant in that month.
+        Instant confirmedAt = now.minusSeconds(1).isBefore(start) ? start : now.minusSeconds(1);
+        saveFinished(confirmedAt, LotStatus.CONFIRMED);
+        long count = reports.count();
+        mvc.perform(get("/deliveries/reports").param("period", period)
+                        .with(user(principal("DONOR", donor))))
+                .andExpect(status().isOk())
+                .andExpect(view().name("delivery/reports"))
+                .andExpect(model().attribute("preview", true))
+                .andExpect(result -> {
+                    var rows = (List<?>) result.getModelAndView().getModel().get("reports");
+                    assertThat(rows).hasSize(1);
+                    var row = (MonthlyReportResponse) rows.getFirst();
+                    assertThat(row.id()).isNull();
+                    assertThat(row.organizationId()).isEqualTo(donor);
+                    assertThat(row.data().confirmedCount()).isEqualTo(1);
+                    assertThat(row.data().receivedWeightKg()).isEqualByComparingTo("10");
+                });
+        mvc.perform(get("/deliveries/reports/preview").param("period", period)
+                        .param("type", "DONOR").param("organizationId", donor.toString())
+                        .with(user(principal("DONOR", donor))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/deliveries/reports/preview").param("period", period)
+                        .param("type", "DONOR").param("organizationId", donor.toString())
+                        .with(user(principal("DONOR", UUID.randomUUID()))))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/deliveries/reports").param("period", period)
+                        .with(user("admin-test").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("preview", true));
+        assertThat(reports.count()).isEqualTo(count);
+    }
+
+    @Test
+    void invalidReportPeriodRendersHtmlInsteadOfProblemJson() throws Exception {
+        mvc.perform(get("/deliveries/reports").param("period", "invalid")
+                        .with(user("admin-test").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(view().name("delivery/reports"))
+                .andExpect(model().attributeExists("errorMessage"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML));
+    }
+
     @Autowired
     jakarta.persistence.EntityManager entityManager;
     @Autowired

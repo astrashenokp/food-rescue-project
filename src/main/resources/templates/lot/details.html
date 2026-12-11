@@ -6,28 +6,31 @@
 <main class="card">
     <div th:replace="~{lot/lot-menu :: messages}"></div>
     <h1 th:text="${lot.title}">Назва</h1>
-    <p>Статус: <strong th:text="${lot.status}">DRAFT</strong></p>
-    <p th:if="${lot.status.name() == 'PUBLISHED' and lot.destinationPointId == null}">Очікується призначення пункту фондом; резервування ще недоступне.</p>
-    <p>Категорія: <span th:text="${lot.category}">BAKERY</span>; зберігання: <span th:text="${lot.storageCondition}">ROOM</span></p>
-    <p>Загальна вага: <span th:text="${lot.totalWeightKg}">5</span> кг</p>
-    <p>Адреса самовивозу: <span th:text="${lot.pickupAddress}">адреса</span>
+    <p>Статус: <strong class="status-label" th:text="${#messages.msg('ui.status.' + lot.status)}">Чернетка</strong></p>
+    <p class="alert alert-info" th:if="${lot.status.name() == 'PUBLISHED' and lot.destinationPointId == null}">Очікується призначення пункту фондом; резервування ще недоступне.</p>
+    <p><strong>Категорія:</strong> <span th:text="${#messages.msg('ui.category.' + lot.category)}">Випічка</span>; <strong>зберігання:</strong> <span th:text="${#messages.msg('ui.storage.' + lot.storageCondition)}">Кімнатна температура</span></p>
+    <p><strong>Загальна вага:</strong> <span th:text="${lot.totalWeightKg}">5</span> кг</p>
+    <p><strong>Адреса самовивозу:</strong> <span th:text="${lot.pickupAddress}">адреса</span>
         <span th:if="${lot.pickupLatitude != null}" th:text="'(' + ${lot.pickupLatitude} + ', ' + ${lot.pickupLongitude} + ')'">(0, 0)</span></p>
-    <p>Вікно самовивозу (за Києвом): <span th:text="${#temporals.format(lot.pickupFrom, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">з</span> — <span th:text="${#temporals.format(lot.pickupTo, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">до</span></p>
+    <p class="alert alert-info" th:if="${lot.pickupLatitude == null or lot.pickupLongitude == null}">Місце самовивозу не позначено на карті. Волонтерам із налаштованим радіусом цей лот недоступний.</p>
+    <p><strong>Вікно самовивозу (за Києвом):</strong> <span th:text="${#temporals.format(lot.pickupFrom, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">з</span> — <span th:text="${#temporals.format(lot.pickupTo, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">до</span></p>
 
     <h2>Позиції</h2>
-    <table>
-        <thead><tr><th>Продукт</th><th>Кількість</th><th>Одиниця</th><th>Вжити до</th></tr></thead>
-        <tbody>
-        <tr th:each="item : ${lot.items}">
-            <td th:text="${item.name}">Хліб</td>
-            <td th:text="${item.quantity}">5</td>
-            <td th:text="${item.unit}">KG</td>
-            <td th:text="${item.bestBefore}">—</td>
-        </tr>
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Продукт</th><th>Кількість</th><th>Одиниця</th><th>Вжити до</th></tr></thead>
+            <tbody>
+            <tr th:each="item : ${lot.items}">
+                <td th:text="${item.name}">Хліб</td>
+                <td th:text="${item.quantity}">5</td>
+                <td th:text="${#messages.msg('ui.unit.' + item.unit)}">кг</td>
+                <td th:text="${item.bestBefore}">—</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 
-    <div>
+    <div class="actions">
         <a th:if="${canEdit}" th:href="@{/lots/{id}/edit(id=${lot.id})}" class="btn btn-primary">Редагувати</a>
         <form th:if="${canPublish}" th:action="@{/lots/{id}/publication(id=${lot.id})}" method="post" class="inline">
             <button type="submit" class="btn btn-success">Опублікувати</button>
@@ -51,18 +54,20 @@
     </form>
 
     <h2>Історія статусів</h2>
-    <table>
-        <thead><tr><th>Час</th><th>З</th><th>До</th><th>Автор</th><th>Коментар</th></tr></thead>
-        <tbody>
-        <tr th:each="row : ${history}">
-            <td th:text="${row.at}">час</td>
-            <td th:text="${row.from} ?: '—'">—</td>
-            <td th:text="${row.to}">DRAFT</td>
-            <td th:text="${row.author}">Система</td>
-            <td th:text="${row.comment}">коментар</td>
-        </tr>
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Час (за Києвом)</th><th>З</th><th>До</th><th>Автор</th><th>Коментар</th></tr></thead>
+            <tbody>
+            <tr th:each="row : ${history}">
+                <td th:text="${#temporals.format(row.at, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">час</td>
+                <td th:text="${row.from == null ? '—' : #messages.msg('ui.status.' + row.from)}">—</td>
+                <td th:text="${#messages.msg('ui.status.' + row.to)}">Чернетка</td>
+                <td th:text="${row.author}">Система</td>
+                <td th:text="${row.comment}">коментар</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 </body>
 </html>

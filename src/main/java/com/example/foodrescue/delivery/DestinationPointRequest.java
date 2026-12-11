@@ -27,5 +27,5 @@ public record DestinationPointRequest(
         @NotEmpty(message = "Потрібна хоча б одна категорія")
         Set<FoodCategory> acceptedCategories) {
 
-    public static final String WORKING_HOURS_PATTERN = "^(?:[01][0-9]|2[0-3]):[0-5][0-9]-(?:[01][0-9]|2[0-3]):[0-5][0-9]$";
+        public static final String WORKING_HOURS_PATTERN = "^(?:[01][0-9]|2[0-3]):[0-5][0-9]-(?:[01][0-9]|2[0-3]):[0-5][0-9]$";
 }

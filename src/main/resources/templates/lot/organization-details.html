@@ -7,7 +7,7 @@
     <div th:replace="~{lot/lot-menu :: messages}"></div>
     <h1 th:text="${organization.name}">Назва</h1>
     <div th:replace="~{lot/lot-menu :: menu}"></div>
-    <p>Тип: <span th:text="${organization.type}">DONOR</span></p>
+    <p>Тип: <span th:text="${#messages.msg('ui.organization.' + organization.type)}">Донор</span></p>
     <p>Статус: <strong th:text="${organization.verified} ? 'Верифіковано' : 'Не верифіковано'">—</strong></p>
     <p>Податковий код: <span th:text="${organization.taxId}">12345678</span></p>
     <p>Телефон: <span th:text="${organization.contactPhone}">+380</span></p>

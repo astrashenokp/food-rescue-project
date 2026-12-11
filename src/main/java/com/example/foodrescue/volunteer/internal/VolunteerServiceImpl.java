@@ -34,6 +34,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     private static final int PICKUP_TARGET_MINUTES = 15;
 
     private final VolunteerRepository volunteerRepository;
+    private final VolunteerProfileCreator profileCreator;
     private final LotRepository lotRepository;
     private final LotStatusChanger statusChanger;
     private final DestinationPointRepository destinationPointRepository;
@@ -50,8 +51,10 @@ public class VolunteerServiceImpl implements VolunteerService {
                                 List<ReservationAccessStrategy> accessStrategies,
                                 Clock clock,
                                 CurrentUser currentUser,
-                                VolunteerIncidents incidents, OrganizationAccess organizationAccess) {
+                                VolunteerIncidents incidents, OrganizationAccess organizationAccess,
+                                VolunteerProfileCreator profileCreator) {
         this.volunteerRepository = volunteerRepository;
+        this.profileCreator = profileCreator;
         this.lotRepository = lotRepository;
         this.statusChanger = statusChanger;
         this.destinationPointRepository = destinationPointRepository;
@@ -66,17 +69,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     @Transactional
     public VolunteerResponse create(VolunteerRequest request) {
         requireCoordinatorProfile();
-        if (volunteerRepository.existsByEmail(request.email())) {
-            throw new DuplicateVolunteerException(request.email());
-        }
-
-        VolunteerProfile profile = new VolunteerProfile(UUID.randomUUID());
-        profile.setFullName(request.fullName());
-        profile.setEmail(request.email());
-        profile.setPhone(request.phone());
-        profile.setTransportType(request.transportType());
-        profile.setActivityZone(request.activityZone());
-        VolunteerResponse response = VolunteerResponse.from(volunteerRepository.save(profile));
+        VolunteerResponse response = VolunteerResponse.from(profileCreator.create(request));
         if (log.isInfoEnabled()) {
             log.info("Зареєстровано волонтера {} з email {}", response.id(), SensitiveDataMasker.maskEmail(request.email()));
         }
@@ -111,11 +104,7 @@ public class VolunteerServiceImpl implements VolunteerService {
             throw new DuplicateVolunteerException(request.email());
         }
 
-        profile.setFullName(request.fullName());
-        profile.setEmail(request.email());
-        profile.setPhone(request.phone());
-        profile.setTransportType(request.transportType());
-        profile.setActivityZone(request.activityZone());
+        profile.applyRequest(request);
         VolunteerResponse response = VolunteerResponse.from(volunteerRepository.save(profile));
         log.info("Оновлено профіль волонтера {}", response.id());
         return response;
@@ -179,6 +168,10 @@ public class VolunteerServiceImpl implements VolunteerService {
             }
             throw new ReservationDeniedException(
                     "Лот недоступний для резервування зараз або для вашого рівня доступу");
+        }
+
+        if (!isWithinSearchArea(volunteer, distanceKm(volunteer, lot))) {
+            throw new ReservationDeniedException("Місце самовивозу поза вашою зоною пошуку або не позначене на карті");
         }
 
         Instant start = now.isAfter(lot.getPickupFrom()) ? now : lot.getPickupFrom();
@@ -247,20 +240,16 @@ public class VolunteerServiceImpl implements VolunteerService {
         if (hasActiveReservation(volunteerId)) {
             return List.of();
         }
-        boolean filterByDistance = volunteer.getRadiusKm() != null
-                && volunteer.getCenterLatitude() != null && volunteer.getCenterLongitude() != null;
         Map<UUID, DestinationPoint> points = destinationPointRepository.findAllWithCategories().stream()
                 .collect(Collectors.toMap(DestinationPoint::getId, Function.identity()));
         return lotRepository.findAllByStatusWithItems(LotStatus.PUBLISHED).stream()
                 .filter(lot -> canReserve(volunteer, lot, now))
                 .filter(lot -> lot.getDestinationPointId() != null
                         && isEligibleDestination(lot, points.get(lot.getDestinationPointId())))
-                .filter(lot -> !filterByDistance
-                        || (lot.getPickupLatitude() != null && lot.getPickupLongitude() != null))
                 .map(lot -> new AvailableLotResponse(LotResponse.from(lot),
-                        filterByDistance ? distanceKm(volunteer, lot) : null,
+                        distanceKm(volunteer, lot),
                         DestinationPointResponse.from(points.get(lot.getDestinationPointId()))))
-                .filter(result -> !filterByDistance || result.distanceKm() <= volunteer.getRadiusKm())
+                .filter(result -> isWithinSearchArea(volunteer, result.distanceKm()))
                 .sorted(Comparator.comparing(AvailableLotResponse::distanceKm,
                         Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
@@ -394,7 +383,17 @@ public class VolunteerServiceImpl implements VolunteerService {
         }
     }
 
-    private static double distanceKm(VolunteerProfile volunteer, FoodLot lot) {
+    private static boolean isWithinSearchArea(VolunteerProfile volunteer, Double distance) {
+        return volunteer.getRadiusKm() == null
+                || (distance != null && distance <= volunteer.getRadiusKm());
+    }
+
+    private static Double distanceKm(VolunteerProfile volunteer, FoodLot lot) {
+        if (volunteer.getRadiusKm() == null || volunteer.getCenterLatitude() == null
+                || volunteer.getCenterLongitude() == null || lot.getPickupLatitude() == null
+                || lot.getPickupLongitude() == null) {
+            return null;
+        }
         double centerLatitude = Math.toRadians(volunteer.getCenterLatitude());
         double lotLatitude = Math.toRadians(lot.getPickupLatitude());
         double latitudeDelta = lotLatitude - centerLatitude;

@@ -57,8 +57,27 @@ public class MonthlyReportAggregator {
         if (reports.existsByPeriodAndOrganizationIdAndReportType(
                 period, scope.organizationId(), scope.type())) return null;
         YearMonth month = YearMonth.parse(period);
-        Instant start = month.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant end = month.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        MonthlyReportData data = calculate(month, scope, end);
+        return new MonthlyReport(period, scope, clock.instant(), mapper.writeValueAsString(data));
+    }
+
+    @Transactional(readOnly = true)
+    public MonthlyReportData preview(YearMonth month, ReportScope scope, Instant asOf) {
+        return calculate(month, scope, asOf);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReportScope> scopes() {
+        return jdbc.sql("SELECT organization_id, report_type " + MonthlyReportBatchConfiguration.REPORT_SCOPES_FROM
+                        + " ORDER BY scope_order, organization_id")
+                .query((rs, row) -> new ReportScope(rs.getObject("organization_id", UUID.class),
+                        ReportType.valueOf(rs.getString("report_type"))))
+                .list();
+    }
+
+    private MonthlyReportData calculate(YearMonth month, ReportScope scope, Instant end) {
+        Instant start = month.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         UUID donor = scope.type() == ReportType.DONOR ? scope.organizationId() : null;
         UUID fund = scope.type() == ReportType.FUND ? scope.organizationId() : null;
         List<ReportDeliveryLine> lines =
@@ -113,29 +132,27 @@ public class MonthlyReportAggregator {
                         .map(row -> new CriticalVolunteer((UUID) row[0], ((Number) row[1]).longValue()))
                         .toList()
                         : List.of();
-        MonthlyReportData data =
-                new MonthlyReportData(
-                        confirmed,
-                        weight,
-                        disputed,
-                        failed,
-                        average,
-                        onTime,
-                        late,
-                        cohort.total(),
-                        cohort.cancelled(),
-                        percent,
-                        cohort.complete(),
-                        incidentComplete,
-                        source.legacyFailures(
-                                donor == null ? ReportScope.GLOBAL : donor,
-                                fund == null ? ReportScope.GLOBAL : fund,
-                                donor != null,
-                                fund != null)
-                                == 0,
-                        critical,
-                        lines);
-        return new MonthlyReport(period, scope, clock.instant(), mapper.writeValueAsString(data));
+        return new MonthlyReportData(
+                confirmed,
+                weight,
+                disputed,
+                failed,
+                average,
+                onTime,
+                late,
+                cohort.total(),
+                cohort.cancelled(),
+                percent,
+                cohort.complete(),
+                incidentComplete,
+                source.legacyFailures(
+                        donor == null ? ReportScope.GLOBAL : donor,
+                        fund == null ? ReportScope.GLOBAL : fund,
+                        donor != null,
+                        fund != null)
+                        == 0,
+                critical,
+                lines);
     }
 
     private Cohort cohort(Instant start, Instant end, UUID donor) {

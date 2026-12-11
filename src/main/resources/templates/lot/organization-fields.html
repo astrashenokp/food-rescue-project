@@ -9,8 +9,8 @@
     <div class="error" role="alert" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Помилка</div>
     <label for="type">Тип</label>
     <select id="type" th:field="*{type}">
-        <option value="DONOR">DONOR</option>
-        <option value="FUND">FUND</option>
+        <option value="DONOR">Донор</option>
+        <option value="FUND">Фонд</option>
     </select>
     <div class="error" role="alert" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Помилка</div>
     <label for="taxId">Податковий код</label>
@@ -28,12 +28,6 @@
     <label for="building">Будинок</label>
     <input type="text" id="building" th:field="*{building}"/>
     <div class="error" role="alert" th:if="${#fields.hasErrors('building')}" th:errors="*{building}">Помилка</div>
-    <label for="latitude">Широта</label>
-    <input type="text" id="latitude" th:field="*{latitude}"/>
-    <div class="error" role="alert" th:if="${#fields.hasErrors('latitude')}" th:errors="*{latitude}">Помилка</div>
-    <label for="longitude">Довгота</label>
-    <input type="text" id="longitude" th:field="*{longitude}"/>
-    <div class="error" role="alert" th:if="${#fields.hasErrors('longitude')}" th:errors="*{longitude}">Помилка</div>
 </div>
 </body>
 </html>

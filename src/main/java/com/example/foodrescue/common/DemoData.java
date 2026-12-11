@@ -16,6 +16,7 @@ public class DemoData implements CommandLineRunner {
     public static final UUID DONOR = UUID.fromString("00000000-0000-0000-0000-00000000d001");
     public static final UUID FUND = UUID.fromString("00000000-0000-0000-0000-00000000f001");
     public static final UUID FUND_B = UUID.fromString("00000000-0000-0000-0000-00000000f002");
+    public static final UUID DEMO_DESTINATION_POINT = UUID.fromString("00000000-0000-0000-0000-00000000f101");
     public static final UUID LOT_DRAFT = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     public static final UUID LOT_PUBLISHED = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
     public static final UUID LOT_PUBLISHED_BIG = UUID.fromString("00000000-0000-0000-0000-0000000000a3");
@@ -112,6 +113,7 @@ public class DemoData implements CommandLineRunner {
         lot.setPickupTo(now.plus(3, ChronoUnit.HOURS));
         lot.setCreatedAt(now.minus(2, ChronoUnit.HOURS));
         lot.setPublishedAt(now.minus(2, ChronoUnit.HOURS));
+        lot.assignDestination(DEMO_DESTINATION_POINT, now.minus(1, ChronoUnit.HOURS));
         lot.setStatus(LotStatus.RESERVED);
         lot.setReservedByVolunteerId(DEMO_VOLUNTEER);
         lot.setReservedUntil(now.plus(30, ChronoUnit.MINUTES));

@@ -41,8 +41,8 @@ class AnalysisWebIntegrationTest extends AnalysisTestSupport {
                 .andReturn();
         mvc.perform(get(WEB_URL).flashAttrs(response.getFlashMap()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("AI-аналіз виконано моделлю")))
-                .andExpect(content().string(containsString("BAKERY")))
+                .andExpect(content().string(containsString("Аналіз фото виконано моделлю")))
+                .andExpect(content().string(containsString("Випічка")))
                 .andExpect(content().string(containsString(FILE_NAME)));
         assertThat(repository.count()).isEqualTo(1);
     }

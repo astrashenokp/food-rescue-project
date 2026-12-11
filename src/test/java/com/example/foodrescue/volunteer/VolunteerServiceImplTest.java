@@ -6,6 +6,7 @@ import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.delivery.DestinationPointRepository;
 import com.example.foodrescue.volunteer.internal.VolunteerIncidents;
 import com.example.foodrescue.volunteer.internal.VolunteerProfile;
+import com.example.foodrescue.volunteer.internal.VolunteerProfileCreator;
 import com.example.foodrescue.volunteer.internal.VolunteerRepository;
 import com.example.foodrescue.volunteer.internal.VolunteerServiceImpl;
 import com.example.foodrescue.volunteer.internal.exception.DuplicateVolunteerException;
@@ -76,7 +77,7 @@ class VolunteerServiceImplTest {
                 List.of(new TrustedAccess(), new StandardAccess(), new RestrictedAccess()),
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 currentUser,
-                incidents, organizationAccess);
+                incidents, organizationAccess, new VolunteerProfileCreator(volunteerRepository));
         org.mockito.Mockito.lenient().when(organizationAccess.isVerifiedDonor(any())).thenReturn(true);
         DestinationPoint assigned = new DestinationPoint(POINT_ID, DemoData.FUND,
                 "Тестовий пункт", "Київ", "09:00-18:00", Set.of(FoodCategory.values()));

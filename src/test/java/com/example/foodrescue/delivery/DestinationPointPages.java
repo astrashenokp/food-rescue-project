@@ -22,7 +22,7 @@ final class DestinationPointPages {
     void fillForm(String name) {
         page.getByLabel("Назва").fill(name);
         page.getByLabel("Адреса").fill("Київ, Шкільна 1");
-        page.getByLabel("Години роботи (HH:mm-HH:mm)").fill("09:00-18:00");
+        page.getByLabel("Години роботи (год:хв–год:хв)").fill("09:00-18:00");
         page.getByLabel("Категорії продуктів (можна обрати кілька)").selectOption("BAKERY");
     }
 

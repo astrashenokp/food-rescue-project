@@ -35,10 +35,12 @@ public class LotForm {
     @Size(max = 200, message = "Адреса має містити до 200 символів")
     private String pickupAddress = "";
 
+    @NotNull(message = "Позначте місце самовивозу на карті (широта)")
     @DecimalMin(value = "-90.0", message = "Широта від -90 до 90")
     @DecimalMax(value = "90.0", message = "Широта від -90 до 90")
     private Double pickupLatitude;
 
+    @NotNull(message = "Позначте місце самовивозу на карті (довгота)")
     @DecimalMin(value = "-180.0", message = "Довгота від -180 до 180")
     @DecimalMax(value = "180.0", message = "Довгота від -180 до 180")
     private Double pickupLongitude;

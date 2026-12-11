@@ -5,6 +5,8 @@ import com.example.foodrescue.delivery.ConfirmationRequest;
 import com.example.foodrescue.delivery.DeliveryRequest;
 import com.example.foodrescue.delivery.DeliveryService;
 import com.example.foodrescue.delivery.PickupRequest;
+import com.example.foodrescue.delivery.StatusHistoryResponse;
+import com.example.foodrescue.security.UserDirectory;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -27,10 +29,12 @@ public class DeliveryWebController {
 
     private final DeliveryService deliveryService;
     private final CurrentUser currentUser;
+    private final UserDirectory users;
 
-    public DeliveryWebController(DeliveryService deliveryService, CurrentUser currentUser) {
+    public DeliveryWebController(DeliveryService deliveryService, CurrentUser currentUser, UserDirectory users) {
         this.deliveryService = deliveryService;
         this.currentUser = currentUser;
+        this.users = users;
     }
 
     @GetMapping
@@ -51,7 +55,7 @@ public class DeliveryWebController {
                                     RedirectAttributes redirectAttributes) {
         try {
             deliveryService.assignDestination(lotId, new DeliveryRequest(destinationPointId));
-            redirectAttributes.addFlashAttribute(SUCCESS, "Пункт призначено. Лот доступний для волонтера.");
+            redirectAttributes.addFlashAttribute(SUCCESS, "Пункт призначено. Лот доступний для волонтерів, які відповідають умовам резервування.");
         } catch (ForbiddenActionException | NotFoundException ex) {
             throw ex;
         } catch (BusinessException ex) {
@@ -185,7 +189,10 @@ public class DeliveryWebController {
     private void addDetails(Model model, UUID lotId) {
         LotResponse lot = deliveryService.getLotOverview(lotId);
         model.addAttribute("lot", lot);
-        model.addAttribute("history", deliveryService.getHistory(lotId));
+        var history = deliveryService.getHistory(lotId);
+        model.addAttribute("history", history);
+        model.addAttribute("historyAuthors", users.authorLabels(
+                history.stream().map(StatusHistoryResponse::changedByUserId).toList(), currentUser.userId()));
         UUID destinationId = lot.destinationPointId();
         if (lot.status() == LotStatus.PICKED_UP
                 || lot.status() == LotStatus.DELIVERED

@@ -7,70 +7,78 @@
     <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
     <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
     <h1>Доставки</h1>
-    <p>Донор підтверджує передачу, волонтер доставляє, координатор свого фонду приймає. Час — UTC.</p>
-    <a sec:authorize="hasAnyRole('DONOR','COORDINATOR','ADMIN')" th:href="@{/deliveries/reports}" class="btn btn-primary">Місячні звіти</a>
-    <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/deliveries/statistics}" class="btn btn-secondary">Статистика приймання</a>
-    <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/destination-points}" class="btn btn-secondary">Пункти фонду</a>
+    <p class="muted">Донор підтверджує передачу, волонтер доставляє, координатор свого фонду приймає. Час — за Києвом.</p>
+    <div class="actions">
+        <a sec:authorize="hasAnyRole('DONOR','COORDINATOR','ADMIN')" th:href="@{/deliveries/reports}" class="btn btn-primary">Місячні звіти</a>
+        <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/deliveries/statistics}" class="btn btn-secondary">Статистика приймання</a>
+        <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/destination-points}" class="btn btn-secondary">Пункти фонду</a>
+    </div>
     <section sec:authorize="hasRole('COORDINATOR')">
         <h2>Призначення пунктів приймання</h2>
-        <p>Оберіть пункт свого фонду, який готовий прийняти лот у потрібний час. До призначення волонтер не може резервувати новий лот.</p>
+        <p class="info-panel">Оберіть пункт свого фонду, який готовий прийняти лот у потрібний час. <strong>До призначення волонтер не може резервувати новий лот.</strong></p>
         <p th:if="${#lists.isEmpty(assignmentLots)}">Немає лотів для призначення.</p>
-        <table th:unless="${#lists.isEmpty(assignmentLots)}">
-            <thead><tr><th>Лот</th><th>Категорія / вага</th><th>Самовивіз (UTC)</th><th>Пункт</th></tr></thead>
-            <tbody>
-            <tr th:each="lot : ${assignmentLots}">
-                <td><span th:text="${lot.title}"></span><br/><small th:text="${lot.status}"></small></td>
-                <td th:text="|${lot.category} · ${lot.totalWeightKg} кг|"></td>
-                <td><span th:text="${lot.pickupAddress}"></span><br/>
-                    <span th:text="${#temporals.format(lot.pickupFrom, 'dd.MM HH:mm', 'UTC')}"></span> –
-                    <span th:text="${#temporals.format(lot.pickupTo, 'dd.MM HH:mm', 'UTC')}"></span></td>
-                <td>
-                    <form th:if="${lot.destinationPointId == null}" th:action="@{/deliveries/{id}/destination(id=${lot.id})}" method="post">
-                        <select name="destinationPointId" required aria-label="Пункт приймання">
-                            <option value="">Оберіть пункт</option>
-                            <option th:each="point : ${points}" th:if="${point.acceptedCategories.contains(lot.category)}"
-                                    th:value="${point.id}" th:text="|${point.name} — ${point.address} (${point.workingHours})|"></option>
-                        </select>
-                        <button class="btn btn-primary" type="submit">Призначити</button>
-                    </form>
-                    <form th:if="${lot.destinationPointId != null}" th:action="@{/deliveries/{id}/destination/release(id=${lot.id})}" method="post">
-                        <a th:href="@{/deliveries/{id}(id=${lot.id})}">Призначений пункт</a>
-                        <button class="btn btn-secondary" type="submit">Зняти призначення</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+        <div class="table-scroll" th:unless="${#lists.isEmpty(assignmentLots)}">
+            <table>
+                <thead><tr><th>Лот</th><th>Категорія / вага</th><th>Самовивіз (за Києвом)</th><th>Пункт</th></tr></thead>
+                <tbody>
+                <tr th:each="lot : ${assignmentLots}">
+                    <td><span th:text="${lot.title}"></span><br/><small th:text="${#messages.msg('ui.status.' + lot.status)}"></small></td>
+                    <td th:text="|${#messages.msg('ui.category.' + lot.category)} · ${lot.totalWeightKg} кг|"></td>
+                    <td><span th:text="${lot.pickupAddress}"></span><br/>
+                        <span th:text="${#temporals.format(lot.pickupFrom, 'dd.MM HH:mm', 'Europe/Kyiv')}"></span> –
+                        <span th:text="${#temporals.format(lot.pickupTo, 'dd.MM HH:mm', 'Europe/Kyiv')}"></span></td>
+                    <td>
+                        <form th:if="${lot.destinationPointId == null}" th:action="@{/deliveries/{id}/destination(id=${lot.id})}" method="post">
+                            <select name="destinationPointId" required aria-label="Пункт приймання">
+                                <option value="">Оберіть пункт</option>
+                                <option th:each="point : ${points}" th:if="${point.acceptedCategories.contains(lot.category)}"
+                                        th:value="${point.id}" th:text="|${point.name} — ${point.address} (${point.workingHours})|"></option>
+                            </select>
+                            <button class="btn btn-primary" type="submit">Призначити</button>
+                        </form>
+                        <form th:if="${lot.destinationPointId != null}" th:action="@{/deliveries/{id}/destination/release(id=${lot.id})}" method="post">
+                            <a th:href="@{/deliveries/{id}(id=${lot.id})}">Призначений пункт</a>
+                            <button class="btn btn-secondary" type="submit">Зняти призначення</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </section>
     <h2>Зарезервовані лоти (очікують отримання)</h2>
-    <table>
-        <thead><tr><th>Лот</th><th>Категорія</th><th>Вага, кг</th><th>Адреса отримання</th><th>Дія</th></tr></thead>
-        <tbody>
-        <tr th:each="lot : ${reservedLots}">
-            <td th:text="${lot.title}">Овочі</td>
-            <td th:text="${lot.category}">VEGETABLES</td>
-            <td th:text="${lot.totalWeightKg}">8</td>
-            <td th:text="${lot.pickupAddress}">Київ</td>
-            <td><a class="btn btn-primary" th:href="@{/deliveries/{id}(id=${lot.id})}">Деталі</a></td>
-        </tr>
-        <tr th:if="${#lists.isEmpty(reservedLots)}"><td colspan="5">Зарезервованих лотів немає.</td></tr>
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Лот</th><th>Категорія</th><th>Вага, кг</th><th>Адреса отримання</th><th>Дія</th></tr></thead>
+            <tbody>
+            <tr th:each="lot : ${reservedLots}">
+                <td th:text="${lot.title}">Овочі</td>
+                <td th:text="${#messages.msg('ui.category.' + lot.category)}">Овочі</td>
+                <td th:text="${lot.totalWeightKg}">8</td>
+                <td th:text="${lot.pickupAddress}">Київ</td>
+                <td><a class="btn btn-primary" th:href="@{/deliveries/{id}(id=${lot.id})}">Деталі</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(reservedLots)}"><td colspan="5">Зарезервованих лотів немає.</td></tr>
+            </tbody>
+        </table>
+    </div>
 
     <h2>Створені доставки</h2>
-    <table>
-        <thead><tr><th>ID лоту</th><th>Статус</th><th>Вага при отриманні, кг</th><th>Час отримання</th><th>Дія</th></tr></thead>
-        <tbody>
-        <tr th:each="delivery : ${deliveries}">
-            <td th:text="${delivery.lotId}">UUID</td>
-            <td th:text="${delivery.lotStatus}">PICKED_UP</td>
-            <td th:text="${delivery.pickupWeightKg}">8</td>
-            <td th:text="${delivery.pickedUpAt == null ? '—' : #temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</td>
-            <td><a class="btn btn-primary" th:href="@{/deliveries/{id}(id=${delivery.lotId})}">Деталі</a></td>
-        </tr>
-        <tr th:if="${#lists.isEmpty(deliveries)}"><td colspan="5">Доставок поки немає.</td></tr>
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Ідентифікатор лота</th><th>Статус</th><th>Вага при отриманні, кг</th><th>Час отримання</th><th>Дія</th></tr></thead>
+            <tbody>
+            <tr th:each="delivery : ${deliveries}">
+                <td th:text="${delivery.lotId}">UUID</td>
+                <td><span class="status-label" th:text="${#messages.msg('ui.status.' + delivery.lotStatus)}">Отримано волонтером</span></td>
+                <td th:text="${delivery.pickupWeightKg}">8</td>
+                <td th:text="${delivery.pickedUpAt == null ? '—' : #temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</td>
+                <td><a class="btn btn-primary" th:href="@{/deliveries/{id}(id=${delivery.lotId})}">Деталі</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(deliveries)}"><td colspan="5">Доставок поки немає.</td></tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 </body>
 </html>

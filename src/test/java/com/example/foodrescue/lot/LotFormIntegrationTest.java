@@ -119,6 +119,7 @@ class LotFormIntegrationTest {
                 .param("totalWeightKg", "5")
                 .param("storageCondition", "ROOM")
                 .param("pickupAddress", "Київ, вул. Хлібна, 1")
+                .param("pickupLatitude", "50.45").param("pickupLongitude", "30.52")
                 .param("pickupFrom", from.truncatedTo(ChronoUnit.MINUTES).toString())
                 .param("pickupTo", to.truncatedTo(ChronoUnit.MINUTES).toString());
     }

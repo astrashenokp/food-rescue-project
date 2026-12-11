@@ -11,7 +11,7 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ValidPickupWindow {
 
-    String message() default "pickupTo має бути пізніше за pickupFrom";
+    String message() default "Кінець вікна самовивозу має бути пізніше за початок";
 
     Class<?>[] groups() default {};
 

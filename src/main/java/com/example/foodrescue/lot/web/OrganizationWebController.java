@@ -57,7 +57,7 @@ public class OrganizationWebController {
             return LIST_VIEW;
         }
         try {
-            OrganizationResponse created = organizationService.create(form);
+            OrganizationResponse created = organizationService.create(withCoordinates(form, null, null));
             redirectAttributes.addFlashAttribute(SUCCESS, "Організацію створено. Верифікуйте її перед публікацією лотів.");
             return ORGANIZATION_REDIRECT + created.id();
         } catch (BusinessException ex) {
@@ -88,7 +88,11 @@ public class OrganizationWebController {
             return detailsAfterError(id, model);
         }
         try {
-            organizationService.update(id, form);
+            OrganizationResponse existing = organizationService.getById(id);
+            boolean sameAddress = existing.city().equals(form.city())
+                    && existing.street().equals(form.street()) && existing.building().equals(form.building());
+            organizationService.update(id, withCoordinates(form,
+                    sameAddress ? existing.latitude() : null, sameAddress ? existing.longitude() : null));
             redirectAttributes.addFlashAttribute(SUCCESS, "Дані організації збережено.");
             return ORGANIZATION_REDIRECT + id;
         } catch (BusinessException ex) {
@@ -121,6 +125,11 @@ public class OrganizationWebController {
     private void fillList(Model model) {
         model.addAttribute("organizations", organizationService.findAll());
         model.addAttribute("types", OrganizationType.values());
+    }
+
+    private OrganizationRequest withCoordinates(OrganizationRequest form, Double latitude, Double longitude) {
+        return new OrganizationRequest(form.name(), form.type(), form.taxId(), form.contactPhone(),
+                form.city(), form.street(), form.building(), latitude, longitude);
     }
 
     private OrganizationRequest toRequest(OrganizationResponse organization) {

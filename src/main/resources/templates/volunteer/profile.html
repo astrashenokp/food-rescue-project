@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="uk">
-<head th:replace="~{fragments/layout :: head('Мій профіль')}"><title>Мій профіль</title></head>
+<head th:replace="~{fragments/map :: mapHead('Мій профіль')}"><title>Мій профіль</title></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
@@ -11,7 +11,7 @@
     <output th:if="${suspended}" class="alert alert-info">
         <strong>Резервування призупинено</strong> до
         <time th:datetime="${profile.suspendedUntil}"
-              th:text="|${#temporals.format(profile.suspendedUntil, 'dd.MM.yyyy HH:mm', 'UTC')} UTC|"></time>.
+              th:text="|${#temporals.format(profile.suspendedUntil, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')} (за Києвом)|"></time>.
     </output>
 
     <section aria-labelledby="stats">
@@ -43,25 +43,28 @@
             </ul>
             <label for="transportType">Транспорт</label>
             <select id="transportType" th:field="*{transportType}">
-                <option th:each="type : ${transportTypes}" th:value="${type}" th:text="${type}"></option>
+                <option th:each="type : ${transportTypes}" th:value="${type}" th:text="${#messages.msg('ui.transport.' + type)}"></option>
             </select>
             <label for="activityZone">Назва зони</label>
             <input id="activityZone" th:field="*{activityZone}" maxlength="100" required>
-            <p id="area-help">Заповніть усі три поля для пошуку за відстанню. Очистьте їх, щоб переглядати лоти в усіх зонах.</p>
-            <div class="form-grid" aria-describedby="area-help">
-                <div>
-                    <label for="centerLatitude">Широта</label>
-                    <input id="centerLatitude" type="number" step="any" min="-90" max="90" th:field="*{centerLatitude}">
-                </div>
-                <div>
-                    <label for="centerLongitude">Довгота</label>
-                    <input id="centerLongitude" type="number" step="any" min="-180" max="180" th:field="*{centerLongitude}">
-                </div>
-                <div>
-                    <label for="radiusKm">Радіус, км</label>
-                    <input id="radiusKm" type="number" step="any" min="0" th:field="*{radiusKm}">
-                </div>
-            </div>
+            <p id="area-help">Позначте центр своєї зони роботи та вкажіть радіус у кілометрах. Лоти поза зоною не можна зарезервувати. Відстань обчислюється по прямій.</p>
+            <fieldset class="location-fields" aria-describedby="area-help">
+                <legend>Зона роботи на карті</legend>
+                <label for="radiusKm">Радіус, км</label>
+                <input id="radiusKm" type="number" step="any" min="0" th:field="*{radiusKm}">
+                <div th:replace="~{fragments/map :: picker('centerLatitude', 'centerLongitude', 'radiusKm')}"></div>
+                <details class="coordinate-fields">
+                    <summary>Ввести координати вручну (якщо карта недоступна)</summary>
+                    <div class="form-grid">
+                        <div><label for="centerLatitude">Широта</label>
+                            <input id="centerLatitude" type="number" step="any" min="-90" max="90" th:field="*{centerLatitude}"></div>
+                        <div><label for="centerLongitude">Довгота</label>
+                            <input id="centerLongitude" type="number" step="any" min="-180" max="180" th:field="*{centerLongitude}"></div>
+                    </div>
+                </details>
+                <p>Щоб працювати без географічного обмеження, очистьте всі три поля.</p>
+                <button type="button" class="btn btn-secondary clear-area" hidden>Очистити зону</button>
+            </fieldset>
             <button class="btn btn-primary" type="submit">Зберегти налаштування</button>
         </form>
     </section>

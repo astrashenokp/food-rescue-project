@@ -5,6 +5,7 @@ import com.example.foodrescue.infrastructure.config.JacksonConfig;
 import com.example.foodrescue.infrastructure.config.WebConfig;
 import com.example.foodrescue.lot.LotService;
 import com.example.foodrescue.lot.QualityComplaintService;
+import com.example.foodrescue.security.UserDirectory;
 import com.example.foodrescue.security.config.SecurityConfig;
 import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
@@ -50,6 +51,8 @@ class LotWebControllerSecurityTest {
     @Autowired
     private WebApplicationContext context;
 
+    @MockitoBean
+    UserDirectory userDirectory;
     @MockitoBean
     private LotService lotService;
 
@@ -131,6 +134,7 @@ class LotWebControllerSecurityTest {
                         .param("totalWeightKg", "5")
                         .param("storageCondition", "ROOM")
                         .param("pickupAddress", "Kyiv")
+                        .param("pickupLatitude", "50.45").param("pickupLongitude", "30.52")
                         .param("pickupFrom", "2030-01-01T10:00")
                         .param("pickupTo", "2030-01-01T12:00"))
                 .andExpect(redirectedUrl("/lots/" + id));

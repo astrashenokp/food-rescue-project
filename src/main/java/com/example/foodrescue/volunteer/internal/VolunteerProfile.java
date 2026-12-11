@@ -3,6 +3,7 @@ package com.example.foodrescue.volunteer.internal;
 import com.example.foodrescue.delivery.DestinationPoint;
 import com.example.foodrescue.volunteer.TransportType;
 import com.example.foodrescue.volunteer.VolunteerTier;
+import com.example.foodrescue.volunteer.VolunteerRequest;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -67,6 +68,20 @@ public class VolunteerProfile {
 
     public VolunteerProfile(UUID id) {
         this.id = id;
+    }
+
+    static VolunteerProfile fromRequest(VolunteerRequest request) {
+        VolunteerProfile profile = new VolunteerProfile(UUID.randomUUID());
+        profile.applyRequest(request);
+        return profile;
+    }
+
+    void applyRequest(VolunteerRequest request) {
+        setFullName(request.fullName());
+        setEmail(request.email());
+        setPhone(request.phone());
+        setTransportType(request.transportType());
+        setActivityZone(request.activityZone());
     }
 
     public UUID getId() {

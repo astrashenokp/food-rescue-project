@@ -10,7 +10,8 @@
              th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
 
         <input type="hidden" th:field="*{organizationId}"/>
-        <p>Пункт належатиме вашому верифікованому фонду.</p>
+        <p class="hint">Пункт належатиме вашому верифікованому фонду.</p>
+        <h2>Основна інформація</h2>
 
         <label for="name">Назва</label>
         <input type="text" id="name" th:field="*{name}"/>
@@ -20,7 +21,8 @@
         <input type="text" id="address" th:field="*{address}"/>
         <div class="error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}">Помилка</div>
 
-        <label for="workingHours">Години роботи (HH:mm-HH:mm)</label>
+        <h2>Умови приймання</h2>
+        <label for="workingHours">Години роботи (год:хв–год:хв)</label>
         <input type="text" id="workingHours" th:field="*{workingHours}" placeholder="09:00-18:00"/>
         <div class="error" th:if="${#fields.hasErrors('workingHours')}"
              th:errors="*{workingHours}">Помилка</div>
@@ -28,14 +30,16 @@
         <label for="acceptedCategories">Категорії продуктів (можна обрати кілька)</label>
         <select id="acceptedCategories" th:field="*{acceptedCategories}" multiple size="4">
             <option th:each="category : ${categories}" th:value="${category}"
-                    th:text="${category}">BAKERY</option>
+                    th:text="${#messages.msg('ui.category.' + category)}">Випічка</option>
         </select>
         <div class="error" th:if="${#fields.hasErrors('acceptedCategories')}"
              th:errors="*{acceptedCategories}">Помилка</div>
         <p>Для вибору кількох категорій утримуйте Ctrl.</p>
 
-        <button type="submit" class="btn btn-success" th:text="${editing} ? 'Зберегти' : 'Створити'">Створити</button>
-        <a th:href="@{/destination-points}" class="btn btn-secondary">Скасувати</a>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary" th:text="${editing} ? 'Зберегти' : 'Створити'">Створити</button>
+            <a th:href="@{/destination-points}" class="btn btn-secondary">Скасувати</a>
+        </div>
     </form>
 </main>
 </body>

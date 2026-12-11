@@ -7,28 +7,28 @@
     <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
     <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
     <h1 th:text="${lot.title}">Деталі лоту</h1>
-    <p><strong>ID лоту:</strong> <span th:text="${lot.id}">UUID</span></p>
-    <p><strong>Категорія:</strong> <span th:text="${lot.category}">BAKERY</span></p>
+    <p><strong>Ідентифікатор лота:</strong> <span th:text="${lot.id}">UUID</span></p>
+    <p><strong>Категорія:</strong> <span th:text="${#messages.msg('ui.category.' + lot.category)}">Випічка</span></p>
     <p><strong>Вага лоту:</strong> <span th:text="${lot.totalWeightKg}">8</span> кг</p>
     <p><strong>Адреса отримання:</strong> <span th:text="${lot.pickupAddress}">Київ</span></p>
-    <p><strong>Статус:</strong> <span th:text="${lot.status}">RESERVED</span></p>
-    <section th:if="${assignedPoint != null}">
+    <p><strong>Статус:</strong> <span class="status-label" th:text="${#messages.msg('ui.status.' + lot.status)}">Зарезервовано</span></p>
+    <section class="info-panel" th:if="${assignedPoint != null}">
         <h2>Призначений пункт доставки</h2>
         <p><strong th:text="${assignedPoint.name}">Пункт</strong> — <span th:text="${assignedPoint.address}">Адреса</span></p>
-        <p>Години роботи: <span th:text="${assignedPoint.workingHours}">09:00-18:00</span></p>
+        <p><strong>Години роботи:</strong> <span th:text="${assignedPoint.workingHours}">09:00-18:00</span></p>
     </section>
     <p th:if="${(lot.status.name() == 'RESERVED' or lot.status.name() == 'PICKED_UP') and assignedPoint == null}" class="alert alert-danger">
         Очікується призначення пункту координатором. Наступний етап доставки поки недоступний.
     </p>
     <section th:if="${delivery != null}">
         <h2>Інформація про доставку</h2>
-        <p><strong>ID волонтера:</strong> <span th:text="${delivery.volunteerId}">UUID</span></p>
+        <p><strong>Ідентифікатор волонтера:</strong> <span th:text="${delivery.volunteerId}">UUID</span></p>
         <p><strong>Фактична вага:</strong> <span th:text="${delivery.pickupWeightKg}">8</span> кг</p>
-        <p><strong>Час отримання:</strong> <span th:text="${#temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
-        <p th:if="${delivery.destinationPointId != null}"><strong>ID пункту:</strong> <span th:text="${delivery.destinationPointId}">UUID</span></p>
-        <p th:if="${delivery.deliveredAt != null}"><strong>Час передачі:</strong> <span th:text="${#temporals.format(delivery.deliveredAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
+        <p><strong>Час отримання:</strong> <span th:text="${#temporals.format(delivery.pickedUpAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</span></p>
+        <p th:if="${delivery.destinationPointId != null}"><strong>Ідентифікатор пункту:</strong> <span th:text="${delivery.destinationPointId}">UUID</span></p>
+        <p th:if="${delivery.deliveredAt != null}"><strong>Час передачі:</strong> <span th:text="${#temporals.format(delivery.deliveredAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</span></p>
         <p th:if="${delivery.receivedWeightKg != null}"><strong>Підтверджена вага:</strong> <span th:text="${delivery.receivedWeightKg}">8</span> кг</p>
-        <p th:if="${delivery.confirmedAt != null}"><strong>Час підтвердження:</strong> <span th:text="${#temporals.format(delivery.confirmedAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</span></p>
+        <p th:if="${delivery.confirmedAt != null}"><strong>Час підтвердження:</strong> <span th:text="${#temporals.format(delivery.confirmedAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</span></p>
         <div sec:authorize="hasRole('VOLUNTEER')" th:if="${lot.status.name() == 'DELIVERED'}">
             <a th:if="${!delivery.confirmationLocked}" class="btn btn-secondary" th:href="@{/deliveries/{id}/confirmation-code(id=${lot.id})}">Показати код для координатора</a>
             <p th:if="${recipientCode != null}">Код приймання: <strong th:text="${recipientCode}"></strong></p>
@@ -76,21 +76,23 @@
         </form>
     </section>
 
-    <p>Усі часові позначки — UTC.</p>
+    <p>Усі часові позначки — за Києвом.</p>
     <h2>Історія статусів лоту</h2>
-    <table>
-        <thead><tr><th>Було</th><th>Стало</th><th>Час зміни</th><th>Причина</th><th>Автор (UUID)</th></tr></thead>
-        <tbody>
-        <tr th:each="item : ${history}">
-            <td th:text="${item.fromStatus}">PUBLISHED</td>
-            <td th:text="${item.toStatus}">RESERVED</td>
-            <td th:text="${#temporals.format(item.changedAt, 'dd.MM.yyyy HH:mm', 'UTC')}">20.10.2026</td>
-            <td th:text="${item.comment}">Резервування</td>
-            <td th:text="${item.changedByUserId == null ? 'Система' : item.changedByUserId}"></td>
-        </tr>
-        <tr th:if="${#lists.isEmpty(history)}"><td colspan="5">Переходів статусу ще немає.</td></tr>
-        </tbody>
-    </table>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Було</th><th>Стало</th><th>Час зміни</th><th>Причина</th><th>Автор</th></tr></thead>
+            <tbody>
+            <tr th:each="item : ${history}">
+                <td th:text="${item.fromStatus == null ? '—' : #messages.msg('ui.status.' + item.fromStatus)}">Опубліковано</td>
+                <td th:text="${#messages.msg('ui.status.' + item.toStatus)}">Зарезервовано</td>
+                <td th:text="${#temporals.format(item.changedAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}">20.10.2026</td>
+                <td th:text="${item.comment}">Резервування</td>
+                <td th:text="${item.changedByUserId == null ? 'Система' : (historyAuthors[item.changedByUserId] ?: 'Невідомий користувач')}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(history)}"><td colspan="5">Переходів статусу ще немає.</td></tr>
+            </tbody>
+        </table>
+    </div>
     <a th:href="@{/deliveries}" class="btn btn-secondary">До списку доставок</a>
 </main>
 </body>

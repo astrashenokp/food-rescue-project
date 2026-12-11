@@ -2,6 +2,7 @@ package com.example.foodrescue.lot.web;
 
 import com.example.foodrescue.common.*;
 import com.example.foodrescue.lot.*;
+import com.example.foodrescue.security.UserDirectory;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
@@ -35,16 +36,18 @@ public class LotWebController {
     private final StatusHistoryRecorder historyRecorder;
     private final CurrentUser currentUser;
     private final Validator validator;
+    private final UserDirectory users;
 
     public LotWebController(LotService lotService,
                             QualityComplaintService complaintService,
                             StatusHistoryRecorder historyRecorder,
-                            CurrentUser currentUser, Validator validator) {
+                            CurrentUser currentUser, Validator validator, UserDirectory users) {
         this.lotService = lotService;
         this.complaintService = complaintService;
         this.historyRecorder = historyRecorder;
         this.currentUser = currentUser;
         this.validator = validator;
+        this.users = users;
     }
 
     @GetMapping
@@ -98,7 +101,8 @@ public class LotWebController {
         model.addAttribute("canDelete", owner && lot.status() == LotStatus.DRAFT);
         model.addAttribute("canCancel", owner && lot.status().canTransitionTo(LotStatus.CANCELLED));
         model.addAttribute("canOpenDelivery", owner && (lot.status() == LotStatus.RESERVED
-                || lot.status() == LotStatus.PUBLISHED && lot.destinationPointId() != null));
+                || lot.status() == LotStatus.PUBLISHED && lot.destinationPointId() != null
+                || RECEIVED.contains(lot.status()) || lot.status() == LotStatus.PICKED_UP || lot.status() == LotStatus.FAILED));
         model.addAttribute("canComplain", currentUser.hasRole("COORDINATOR") && RECEIVED.contains(lot.status()));
         return "lot/details";
     }
@@ -260,21 +264,14 @@ public class LotWebController {
     }
 
     private List<HistoryRow> historyRows(UUID lotId) {
-        UUID me = currentUser.userId();
-        return historyRecorder.findByLot(lotId).stream()
+        var entries = historyRecorder.findByLot(lotId);
+        var authors = users.authorLabels(entries.stream().map(LotStatusHistoryEntry::changedByUserId).toList(),
+                currentUser.userId());
+        return entries.stream()
                 .map(entry -> new HistoryRow(entry.fromStatus(), entry.toStatus(), entry.changedAt(),
-                        author(entry.changedByUserId(), me), entry.comment()))
+                        entry.changedByUserId() == null ? "Система" : authors.getOrDefault(entry.changedByUserId(), "Невідомий користувач"),
+                        entry.comment()))
                 .toList();
-    }
-
-    private String author(UUID author, UUID me) {
-        if (author == null) {
-            return "Система";
-        }
-        if (author.equals(me)) {
-            return "Ви";
-        }
-        return author.toString().substring(0, 8);
     }
 
     private String backToForm(LotForm form, Model model, String view) {

@@ -233,10 +233,10 @@ public class LotServiceImpl implements LotService {
         Instant to = request.pickupTo();
 
         if (!to.isAfter(from)) {
-            throw new InvalidPickupWindowException("pickupTo має бути пізніше за pickupFrom");
+            throw new InvalidPickupWindowException("Кінець вікна самовивозу має бути пізніше за початок");
         }
         if (!from.isAfter(now)) {
-            throw new InvalidPickupWindowException("pickupFrom має бути в майбутньому");
+            throw new InvalidPickupWindowException("Початок вікна самовивозу має бути в майбутньому");
         }
 
         PickupWindowStrategy strategy = pickupWindowStrategies.get(request.category());
@@ -244,8 +244,7 @@ public class LotServiceImpl implements LotService {
             throw new IllegalStateException("Немає стратегії вікна самовивозу для категорії " + request.category());
         }
         if (Duration.between(from, to).compareTo(Duration.ofMinutes(strategy.minWindowMinutes())) < 0) {
-            throw new InvalidPickupWindowException("Вікно самовивозу для категорії " + request.category()
-                    + " має бути щонайменше " + strategy.minWindowMinutes() + " хв");
+            throw new InvalidPickupWindowException("Вікно самовивозу для обраної категорії має бути щонайменше " + strategy.minWindowMinutes() + " хв");
         }
     }
 

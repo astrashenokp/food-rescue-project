@@ -1,6 +1,8 @@
 package com.example.foodrescue.delivery.internal.report;
 
 import com.example.foodrescue.common.NotFoundException;
+import com.example.foodrescue.common.BusinessRuleException;
+import com.example.foodrescue.delivery.internal.report.MonthlyReportBatchConfiguration.ReportScope;
 import com.example.foodrescue.delivery.*;
 import com.example.foodrescue.delivery.internal.Delivery;
 import com.example.foodrescue.delivery.internal.DeliveryAccess;
@@ -10,6 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -26,18 +32,24 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
     private final ObjectMapper mapper;
     private final DeliveryAccess access;
     private final DeliveryRepository deliveries;
+    private final MonthlyReportAggregator aggregator;
+    private final Clock clock;
 
     public DeliveryReportServiceImpl(
             MonthlyReportRepository repository,
             MonthlyReportLauncher launcher,
             ObjectMapper mapper,
             DeliveryAccess access,
-            DeliveryRepository deliveries) {
+            DeliveryRepository deliveries,
+            MonthlyReportAggregator aggregator,
+            Clock clock) {
         this.repository = repository;
         this.launcher = launcher;
         this.mapper = mapper;
         this.access = access;
         this.deliveries = deliveries;
+        this.aggregator = aggregator;
+        this.clock = clock;
     }
 
     @Override
@@ -56,6 +68,48 @@ public class DeliveryReportServiceImpl implements DeliveryReportService {
                 .stream()
                 .map(this::response)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MonthlyReportResponse> previewReports(String period) {
+        Instant asOf = clock.instant();
+        YearMonth month = currentPreviewMonth(period, asOf);
+        return previewScopes().stream().map(scope -> preview(month, scope, asOf)).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MonthlyReportResponse previewReport(String period, ReportType type, UUID organizationId) {
+        Instant asOf = clock.instant();
+        YearMonth month = currentPreviewMonth(period, asOf);
+        ReportScope scope = new ReportScope(organizationId, type);
+        if (!previewScopes().contains(scope)) {
+            throw new NotFoundException("Звіт не знайдено");
+        }
+        return preview(month, scope, asOf);
+    }
+
+    private static YearMonth currentPreviewMonth(String period, Instant asOf) {
+        YearMonth month = YearMonth.from(asOf.atOffset(ZoneOffset.UTC));
+        if (!month.toString().equals(period)) {
+            throw new BusinessRuleException("Попередній звіт доступний лише за поточний місяць");
+        }
+        return month;
+    }
+
+    private List<ReportScope> previewScopes() {
+        if (access.hasRole(ROLE_ADMIN)) {
+            return aggregator.scopes();
+        }
+        access.require(access.profileId() != null && (access.hasRole(ROLE_DONOR) || access.hasRole(ROLE_COORDINATOR)));
+        ReportType type = access.hasRole(ROLE_DONOR) ? ReportType.DONOR : ReportType.FUND;
+        return List.of(new ReportScope(access.profileId(), type));
+    }
+
+    private MonthlyReportResponse preview(YearMonth month, ReportScope scope, Instant asOf) {
+        return new MonthlyReportResponse(null, month.toString(), scope.organizationId(), scope.type(), asOf,
+                aggregator.preview(month, scope, asOf));
     }
 
     @Override

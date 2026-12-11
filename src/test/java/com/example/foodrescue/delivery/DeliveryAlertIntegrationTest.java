@@ -66,7 +66,7 @@ class DeliveryAlertIntegrationTest {
 
     private UUID confirmDelivery() throws Exception {
         DeliveryTestFixtures fixtures = new DeliveryTestFixtures(mvc, jdbc, users);
-        UUID id = fixtures.createDeliveredLot();
+        UUID id = fixtures.createDeliveredLotWithFreshVolunteer();
         fixtures.confirm(id);
         return id;
     }

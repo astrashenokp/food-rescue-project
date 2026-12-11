@@ -6,6 +6,7 @@ import com.example.foodrescue.infrastructure.config.JacksonConfig;
 import com.example.foodrescue.infrastructure.config.WebConfig;
 import com.example.foodrescue.infrastructure.error.GlobalExceptionHandler;
 import com.example.foodrescue.infrastructure.error.WebBusinessErrorAdvice;
+import com.example.foodrescue.security.UserDirectory;
 import com.example.foodrescue.security.config.SecurityConfig;
 import com.example.foodrescue.security.error.ProblemDetailAccessDeniedHandler;
 import com.example.foodrescue.security.error.ProblemDetailAuthenticationEntryPoint;
@@ -58,6 +59,8 @@ class DeliveryWebControllerSecurityTest {
 
     @Autowired
     WebApplicationContext context;
+    @MockitoBean
+    UserDirectory userDirectory;
     @MockitoBean
     DeliveryService deliveryService;
     @MockitoBean

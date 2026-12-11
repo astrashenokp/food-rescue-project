@@ -105,7 +105,7 @@ class DeliveryFlowE2EIT extends ApiE2ESupport {
                                         {"donorOrgId":"%s","title":"%s","category":"BAKERY",
                                          "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
                                          "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
-                                         "pickupFrom":"%s","pickupTo":"%s"}
+                                         "pickupLatitude":50.45,"pickupLongitude":30.52,"pickupFrom":"%s","pickupTo":"%s"}
                                         """
                                         .formatted(
                                                 DemoData.DONOR,

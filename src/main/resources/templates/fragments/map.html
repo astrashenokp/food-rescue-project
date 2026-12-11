@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:fragment="mapHead(title)">
+    <title th:text="${title}">Food Rescue</title>
+    <th:block th:replace="~{fragments/layout :: headAssets}"></th:block>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+    <script th:src="@{/js/location-picker.js}" defer></script>
+</head>
+<body>
+<div th:fragment="picker(latitudeId, longitudeId, radiusId)" class="location-picker"
+     th:attr="data-latitude=${latitudeId},data-longitude=${longitudeId},data-radius=${radiusId}">
+    <p class="map-help">Натисніть на карті або перемістіть позначку. Координати заповняться автоматично.</p>
+    <div class="location-map" aria-label="Карта вибору місця" hidden></div>
+    <button class="btn btn-secondary map-center" type="button" hidden>Обрати центр карти</button>
+    <output class="map-feedback">Якщо карта недоступна, введіть координати вручну нижче.</output>
+</div>
+</body>
+</html>

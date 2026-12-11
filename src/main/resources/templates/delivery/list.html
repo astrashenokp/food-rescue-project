@@ -6,30 +6,33 @@
 <main class="card">
     <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
     <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
-    <h1>Пункти призначення</h1>
-    <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/destination-points/new}"
-       class="btn btn-primary">Додати пункт</a>
-    <table>
-        <thead>
-        <tr><th>#</th><th>Назва</th><th>Адреса</th><th>Години роботи</th><th>Приймає категорії</th><th>Дії</th></tr>
-        </thead>
-        <tbody>
-        <tr th:each="point, stat : ${points}">
-            <td th:text="${stat.count}">1</td>
-            <td th:text="${point.name}">Їдальня</td>
-            <td th:text="${point.address}">Київ</td>
-            <td th:text="${point.workingHours}">09:00-18:00</td>
-            <td th:text="${#strings.setJoin(point.acceptedCategories, ', ')}">BAKERY</td>
-            <td>
-                <a th:href="@{/destination-points/{id}/edit(id=${point.id})}" class="btn btn-secondary">Редагувати</a>
-                <form th:action="@{/destination-points/{id}/delete(id=${point.id})}" method="post" class="inline">
-                    <button type="submit" class="btn btn-secondary">Видалити</button>
-                </form>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-    <p th:if="${#lists.isEmpty(points)}">Пунктів призначення поки немає.</p>
+    <header class="page-heading">
+        <div><h1>Пункти призначення</h1><p class="muted">Місця приймання продуктів вашого фонду.</p></div>
+        <a sec:authorize="hasRole('COORDINATOR')" th:href="@{/destination-points/new}" class="btn btn-primary">Додати пункт</a>
+    </header>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(points)}">
+        <table>
+            <thead>
+            <tr><th>#</th><th>Назва</th><th>Адреса</th><th>Години роботи</th><th>Приймає категорії</th><th>Дії</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="point, stat : ${points}">
+                <td th:text="${stat.count}">1</td>
+                <td><strong th:text="${point.name}">Їдальня</strong></td>
+                <td th:text="${point.address}">Київ</td>
+                <td th:text="${point.workingHours}">09:00-18:00</td>
+                <td><span th:each="category, stat : ${point.acceptedCategories}" th:text="${#messages.msg('ui.category.' + category) + (stat.last ? '' : ', ')}"></span></td>
+                <td><div class="row-actions">
+                    <a th:href="@{/destination-points/{id}/edit(id=${point.id})}" class="btn btn-secondary">Редагувати</a>
+                    <form th:action="@{/destination-points/{id}/delete(id=${point.id})}" method="post" class="inline">
+                        <button type="submit" class="btn btn-danger">Видалити</button>
+                    </form>
+                </div></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="empty-state" th:if="${#lists.isEmpty(points)}">Пунктів призначення поки немає.</p>
 </main>
 </body>
 </html>

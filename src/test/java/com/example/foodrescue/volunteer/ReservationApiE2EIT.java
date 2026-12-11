@@ -84,7 +84,7 @@ class ReservationApiE2EIT extends ApiE2ESupport {
                         {"donorOrgId":"%s","title":"%s","category":"BAKERY",
                         "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
                         "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, вул. Хлібна, 1",
-                        "pickupFrom":"%s","pickupTo":"%s"}
+                        "pickupLatitude":50.45,"pickupLongitude":30.52,"pickupFrom":"%s","pickupTo":"%s"}
                         """.formatted(DemoData.DONOR, VolunteerTestFixtures.uniqueTitle(),
                         now.plus(5, ChronoUnit.MINUTES), now.plus(125, ChronoUnit.MINUTES)))
                 .exchange()

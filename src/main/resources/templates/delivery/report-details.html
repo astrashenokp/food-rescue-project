@@ -2,17 +2,18 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="uk">
 <head th:replace="~{fragments/layout :: head('Деталі місячного звіту')}"><title>Деталі місячного звіту</title></head>
 <body><nav th:replace="~{fragments/layout :: nav}"></nav><main class="card"><h1>Деталі місячного звіту</h1>
-    <p><span th:text="${report.period}"></span> · <span th:text="${report.reportType}"></span> · <span th:text="${report.organizationId}"></span></p>
+    <p class="alert alert-info" th:if="${report.id == null}">Попередній звіт. Дані станом на <span th:text="${#temporals.format(report.generatedAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></span> за Києвом. Остаточний звіт буде доступний після завершення місяця.</p>
+    <p><span th:text="${report.period}"></span> · <span th:text="${#messages.msg('ui.report.' + report.reportType)}"></span> · <span th:text="${report.organizationId}"></span></p>
     <dl><dt>Підтверджені доставки</dt><dd th:text="${report.data.confirmedCount}"></dd><dt>Підтверджена вага, кг</dt><dd th:text="${report.data.receivedWeightKg}"></dd><dt>Спірні доставки</dt><dd th:text="${report.data.disputedCount}"></dd><dt>Невдалі доставки</dt><dd th:text="${report.data.failedCount}"></dd>
         <dt>Середній час приймання, с</dt><dd th:text="${report.data.averageAcceptanceSeconds == null ? 'Немає приймань' : report.data.averageAcceptanceSeconds}"></dd>
         <dt>Вчасний / пізній транзит</dt><dd><span th:text="${report.data.onTimeTransitCount}"></span> / <span th:text="${report.data.lateTransitCount}"></span></dd>
         <dt th:if="${report.reportType.name() != 'FUND'}">Частка скасувань когорти створених лотів</dt><dd th:if="${report.reportType.name() != 'FUND'}" th:text="${report.data.cancellationPercent == null ? 'Недоступно: неповна історія' : report.data.cancellationPercent + '%'}"></dd></dl>
     <p class="alert alert-info" th:unless="${report.data.incidentHistoryComplete}">Повна історія технічних зривів за цей місяць недоступна. Нижче наведені лише зафіксовані факти.</p>
-    <p class="alert alert-info" th:unless="${report.data.deliveryHistoryComplete}">Є старі FAILED без часу збою. Їх неможливо достовірно віднести до місяця; вони не включені в місячний лічильник.</p>
-    <table><thead><tr><th>Лот / волонтер</th><th>Статус</th><th>Pickup UTC</th><th>Delivery UTC</th><th>Confirm UTC</th><th>Вага, кг</th></tr></thead><tbody>
-    <tr th:each="l:${report.data.deliveries}"><td><span th:text="${l.lotId}"></span><br/><span th:text="${l.volunteerId}"></span></td><td th:text="${l.status}"></td><td th:text="${l.pickedUpAt}"></td><td th:text="${l.deliveredAt}"></td><td th:text="${l.confirmedAt}"></td><td th:text="${l.receivedWeightKg}"></td></tr></tbody></table>
+    <p class="alert alert-info" th:unless="${report.data.deliveryHistoryComplete}">Є старі невдалі доставки без часу збою. Їх неможливо достовірно віднести до місяця; вони не включені в місячний лічильник.</p>
+    <table><thead><tr><th>Лот / волонтер</th><th>Статус</th><th>Отримано (за Києвом)</th><th>Доставлено (за Києвом)</th><th>Підтверджено (за Києвом)</th><th>Вага, кг</th></tr></thead><tbody>
+    <tr th:each="l:${report.data.deliveries}"><td><span th:text="${l.lotId}"></span><br/><span th:text="${l.volunteerId}"></span></td><td th:text="${#messages.msg('ui.status.' + l.status)}"></td><td th:text="${l.pickedUpAt == null ? '—' : #temporals.format(l.pickedUpAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></td><td th:text="${l.deliveredAt == null ? '—' : #temporals.format(l.deliveredAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></td><td th:text="${l.confirmedAt == null ? '—' : #temporals.format(l.confirmedAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></td><td th:text="${l.receivedWeightKg}"></td></tr></tbody></table>
     <section th:if="${report.reportType.name() == 'ADMIN'}"><h2>Критичні технічні зриви (від 3 за місяць)</h2><p th:each="v:${report.data.criticalVolunteers}"><span th:text="${v.volunteerId}"></span>: <span th:text="${v.technicalNoShows}"></span></p></section>
-    <a class="btn btn-primary" th:href="@{/deliveries/reports/{id}/csv(id=${report.id})}">Завантажити CSV</a>
+    <a class="btn btn-primary" th:if="${report.id != null}" th:href="@{/deliveries/reports/{id}/csv(id=${report.id})}">Завантажити CSV</a>
     <a class="btn btn-secondary" th:href="@{/deliveries/reports(period=${report.period})}">До звітів</a>
 
     <p><a th:href="@{/deliveries}">Доставки</a></p></main></body></html>

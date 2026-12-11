@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="uk">
 <head th:fragment="head(title)">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Food Rescue</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}"/>
+    <th:block th:fragment="headAssets">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" th:href="@{/css/app.css}"/>
+    </th:block>
 </head>
 <body>
 <nav th:fragment="nav" class="nav" aria-label="Головна навігація">
@@ -16,7 +18,7 @@
     <a sec:authorize="hasAnyRole('DONOR', 'VOLUNTEER', 'COORDINATOR', 'ADMIN')" th:href="@{/deliveries}">Доставки</a>
     <a sec:authorize="hasRole('ADMIN')" th:href="@{/lots/moderation}">Модерація</a>
     <a sec:authorize="hasAnyRole('ADMIN', 'DONOR', 'COORDINATOR')" th:href="@{/deliveries/reports}">Звіти</a>
-    <a sec:authorize="isAuthenticated()" th:href="@{/analyses}">AI-аналіз</a>
+    <a sec:authorize="isAuthenticated()" th:href="@{/analyses}">Аналіз фото</a>
     <a sec:authorize="isAuthenticated()" th:href="@{/notifications}">Сповіщення</a>
     <span sec:authorize="isAuthenticated()" class="nav-user">
         <span sec:authentication="name">user</span>

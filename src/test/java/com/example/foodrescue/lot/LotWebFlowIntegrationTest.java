@@ -48,8 +48,7 @@ class LotWebFlowIntegrationTest {
 
         String location = mockMvc.perform(form("/lots", title).with(csrf())
                         .param("items[1].name", "Булочки").param("items[1].quantity", "12")
-                        .param("items[1].unit", "PIECE")
-                        .param("pickupLatitude", "50.45").param("pickupLongitude", "30.52"))
+                        .param("items[1].unit", "PIECE"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("successMessage"))
                 .andReturn().getResponse().getRedirectedUrl();
@@ -141,14 +140,24 @@ class LotWebFlowIntegrationTest {
 
     @Test
     @AsDonorA
-    void create_OnlyLatitude_ShouldShowBusinessErrorOnForm() throws Exception {
+    void create_OnlyLatitude_ShouldShowValidationErrorOnForm() throws Exception {
         String title = uniqueTitle();
 
-        mockMvc.perform(form("/lots", title).with(csrf()).param("pickupLatitude", "50.45"))
+        mockMvc.perform(formWithoutCoordinates("/lots", title, "Хліб").with(csrf()).param("pickupLatitude", "50.45"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("lot/create-form"))
-                .andExpect(model().attributeHasErrors("form"));
+                .andExpect(model().attributeHasFieldErrors("form", "pickupLongitude"));
 
+        assertThat(countByTitle(title)).isZero();
+    }
+
+    @Test
+    @AsDonorA
+    void create_WithoutMapPoint_ShouldRejectBothCoordinates() throws Exception {
+        String title = uniqueTitle();
+        mockMvc.perform(formWithoutCoordinates("/lots", title, "Хліб").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("form", "pickupLatitude", "pickupLongitude"));
         assertThat(countByTitle(title)).isZero();
     }
 
@@ -457,6 +466,11 @@ class LotWebFlowIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder form(String url, String title, String itemName) {
+        return formWithoutCoordinates(url, title, itemName)
+                .param("pickupLatitude", "50.45").param("pickupLongitude", "30.52");
+    }
+
+    private MockHttpServletRequestBuilder formWithoutCoordinates(String url, String title, String itemName) {
         return post(url)
                 .param("title", title)
                 .param("category", "BAKERY")

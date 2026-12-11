@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -317,15 +318,42 @@ class LotCrudIntegrationTest {
     }
 
     @Test
-    void cancellation_ReservedLotWithoutReason_ShouldBeRejectedAndKeepStatus() throws Exception {
+    void cancellation_ReservedLotWithoutReason_ShouldReturnUnprocessableContentAndKeepStatus() throws Exception {
         UUID id = createLot(uniqueTitle());
         jdbc.sql("update food_lots set status = 'RESERVED' where id = ?").param(id).update();
 
         mockMvc.perform(post(LOTS + "/" + id + "/cancellation"))
-                .andExpect(status().is(422))
-                .andExpect(jsonPath("$.status").value(422));
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(jsonPath("$.detail").value("Вкажіть причину скасування зарезервованого лота"));
 
         assertThat(statusOf(id)).isEqualTo("RESERVED");
+    }
+
+    @Test
+    void cancellation_ReservedLotWithReason_ShouldCancelAndClearReservation() throws Exception {
+        UUID id = createLot(uniqueTitle());
+        Instant now = Instant.now();
+        jdbc.sql("""
+                        update food_lots set status = 'RESERVED', reserved_by_volunteer_id = ?,
+                        reserved_until = ?, pickup_target_at = ? where id = ?
+                        """)
+                .params(TestProfiles.VOLUNTEER_A, Timestamp.from(now.plusSeconds(1800)),
+                        Timestamp.from(now.plusSeconds(900)), id)
+                .update();
+
+        mockMvc.perform(post(LOTS + "/" + id + "/cancellation")
+                        .param("reason", "Продукти пошкоджено"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        assertThat(statusOf(id)).isEqualTo("CANCELLED");
+        assertThat(jdbc.sql("""
+                        select count(*) from food_lots where id = ? and reserved_by_volunteer_id is null
+                        and reserved_until is null and pickup_target_at is null
+                        """).param(id).query(Long.class).single()).isEqualTo(1L);
+        assertThat(jdbc.sql("select comment from lot_status_history where lot_id = ? and to_status = 'CANCELLED'")
+                .param(id).query(String.class).single()).isEqualTo("Скасовано донором: Продукти пошкоджено");
     }
 
     @Test

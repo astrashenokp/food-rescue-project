@@ -20,7 +20,7 @@
                     <span th:text="${link.prefix}"></span><a th:href="@{${link.href}}" th:text="${link.label}"></a>
                 </p>
                 <time th:datetime="${notice.createdAt}"
-                      th:text="|${#temporals.format(notice.createdAt, 'dd.MM.yyyy HH:mm', 'UTC')} UTC|"></time>
+                      th:text="|${#temporals.format(notice.createdAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')} (за Києвом)|"></time>
             </div>
             <form th:unless="${notice.read}" th:action="@{/notifications/{id}/read(id=${notice.id})}" method="post">
                 <input type="hidden" name="unread" th:value="${unread}">

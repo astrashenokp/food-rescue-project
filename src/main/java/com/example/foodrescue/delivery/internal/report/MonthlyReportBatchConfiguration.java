@@ -31,6 +31,19 @@ import java.util.UUID;
 public class MonthlyReportBatchConfiguration {
     public static final int CHUNK_SIZE = 10;
 
+    static final String REPORT_SCOPES_FROM = """
+            FROM (
+                SELECT DISTINCT 1 AS scope_order, donor_org_id AS organization_id,
+                    'DONOR' AS report_type FROM food_lots
+                UNION ALL
+                SELECT DISTINCT 2 AS scope_order, organization_id,
+                    'FUND' AS report_type FROM destination_points
+                UNION ALL
+                SELECT 3 AS scope_order, CAST('00000000-0000-0000-0000-000000000001' AS UUID)
+                    AS organization_id, 'ADMIN' AS report_type
+            ) report_scopes
+            """;
+
     public record ReportScope(UUID organizationId, ReportType type) {
         public static final UUID GLOBAL = new UUID(0L, 1L);
     }
@@ -52,19 +65,7 @@ public class MonthlyReportBatchConfiguration {
                 .name("monthlyReportReader")
                 .dataSource(dataSource)
                 .selectClause("SELECT scope_order, organization_id, report_type")
-                .fromClause(
-                        """
-                                FROM (
-                                    SELECT DISTINCT 1 AS scope_order, donor_org_id AS organization_id,
-                                        'DONOR' AS report_type FROM food_lots
-                                    UNION ALL
-                                    SELECT DISTINCT 2 AS scope_order, organization_id,
-                                        'FUND' AS report_type FROM destination_points
-                                    UNION ALL
-                                    SELECT 3 AS scope_order, CAST('00000000-0000-0000-0000-000000000001' AS UUID)
-                                        AS organization_id, 'ADMIN' AS report_type
-                                ) report_scopes
-                                """)
+                .fromClause(REPORT_SCOPES_FROM)
                 .sortKeys(sortKeys)
                 .pageSize(CHUNK_SIZE)
                 .saveState(true)

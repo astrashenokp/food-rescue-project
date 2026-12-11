@@ -40,7 +40,7 @@
         <tr th:each="complaint : ${complaints}">
             <td th:text="${complaint.lotId}">лот</td>
             <td th:text="${complaint.description}">опис</td>
-            <td th:text="${complaint.status}">NEW</td>
+            <td th:text="${#messages.msg('ui.complaint.' + complaint.status)}">Нова</td>
             <td th:text="${complaint.reviewComment}">—</td>
         </tr>
         </tbody>

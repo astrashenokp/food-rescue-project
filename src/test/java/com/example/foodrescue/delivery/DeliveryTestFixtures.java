@@ -3,17 +3,21 @@ package com.example.foodrescue.delivery;
 import com.example.foodrescue.TestPrincipals;
 import com.example.foodrescue.TestProfiles;
 import com.example.foodrescue.common.DemoData;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultMatcher;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -41,20 +45,23 @@ final class DeliveryTestFixtures {
                 .query(Long.class)
                 .single()
                 == 0L) {
-            jdbc.sql(
-                            """
-                                    insert into volunteers
-                                    (id, version, full_name, email, phone, transport_type, activity_zone,
-                                     completed_deliveries, late_pickups, no_shows)
-                                    values (:id, 0, :name, :email, :phone, 'CAR', :zone, 0, 0, 0)
-                                    """)
-                    .param("id", DemoData.DEMO_VOLUNTEER)
-                    .param("name", "Тестовий волонтер")
-                    .param("email", "delivery-" + UUID.randomUUID() + "@example.test")
-                    .param("phone", "+380501234567")
-                    .param("zone", "Київ")
-                    .update();
+            insertVolunteer(jdbc, DemoData.DEMO_VOLUNTEER);
         }
+    }
+
+    private static void insertVolunteer(JdbcClient jdbc, UUID volunteerId) {
+        jdbc.sql("""
+                        insert into volunteers
+                        (id, version, full_name, email, phone, transport_type, activity_zone,
+                         completed_deliveries, late_pickups, no_shows)
+                        values (:id, 0, :name, :email, :phone, 'CAR', :zone, 0, 0, 0)
+                        """)
+                .param("id", volunteerId)
+                .param("name", "Тестовий волонтер")
+                .param("email", "delivery-" + UUID.randomUUID() + "@example.test")
+                .param("phone", "+380501234567")
+                .param("zone", "Київ")
+                .update();
     }
 
     UUID createDraftLot() throws Exception {
@@ -64,7 +71,7 @@ final class DeliveryTestFixtures {
                         {"donorOrgId":"%s","title":"Доставка %s","category":"BAKERY",
                          "items":[{"name":"Хліб","quantity":5,"unit":"KG"}],
                          "totalWeightKg":5,"storageCondition":"ROOM","pickupAddress":"Київ, Тестова 1",
-                         "pickupFrom":"%s","pickupTo":"%s"}
+                         "pickupLatitude":50.45,"pickupLongitude":30.52,"pickupFrom":"%s","pickupTo":"%s"}
                         """
                         .formatted(
                                 TestProfiles.DONOR_A,
@@ -77,7 +84,7 @@ final class DeliveryTestFixtures {
                                         .with(TestPrincipals.donor(TestProfiles.DONOR_A))
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(body))
-                        .andExpect(status().isCreated())
+                        .andExpect(createdWithDiagnostics())
                         .andReturn();
         return UUID.fromString(result.getResponse().getHeader("Location").replaceAll("^.*/", ""));
     }
@@ -90,17 +97,24 @@ final class DeliveryTestFixtures {
     }
 
     UUID reserveLot() throws Exception {
+        return reserveLot(demoVolunteerForReservation());
+    }
+
+    private RequestPostProcessor demoVolunteerForReservation() {
         ensureDemoVolunteer(jdbc);
-        jdbc.sql("update food_lots set status = 'PUBLISHED', reserved_by_volunteer_id = null, reserved_until = null"
+        jdbc.sql("update food_lots set status = 'PUBLISHED', reserved_by_volunteer_id = null,"
+                        + " reserved_until = null, pickup_target_at = null"
                         + " where reserved_by_volunteer_id = :id and status = 'RESERVED'")
                 .param("id", DemoData.DEMO_VOLUNTEER)
                 .update();
+        return user(users.loadUserByUsername("volunteer1"));
+    }
+
+    private UUID reserveLot(RequestPostProcessor volunteer) throws Exception {
         UUID id = createPublishedLot();
         assign(id, createPoint("BAKERY"));
-        mvc.perform(
-                        post(API + "/lots/" + id + "/reservation")
-                                .with(user(users.loadUserByUsername("volunteer1"))))
-                .andExpect(status().isCreated());
+        mvc.perform(post(API + "/lots/" + id + "/reservation").with(volunteer))
+                .andExpect(createdWithDiagnostics());
         Instant pickupNow = Instant.now();
         jdbc.sql(
                         "update food_lots set pickup_from=:start,pickup_to=:end,reserved_until=:until where"
@@ -129,7 +143,7 @@ final class DeliveryTestFixtures {
                                         .with(user(DeliveryPrincipal.coordinator()))
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(pointBody(name, category)))
-                        .andExpect(status().isCreated())
+                        .andExpect(createdWithDiagnostics())
                         .andReturn();
         return UUID.fromString(result.getResponse().getHeader("Location").replaceAll("^.*/", ""));
     }
@@ -171,9 +185,13 @@ final class DeliveryTestFixtures {
     }
 
     MvcResult deliver(UUID id, UUID pointId) throws Exception {
+        return deliver(id, pointId, user(users.loadUserByUsername("volunteer1")));
+    }
+
+    private MvcResult deliver(UUID id, UUID pointId, RequestPostProcessor volunteer) throws Exception {
         return mvc.perform(
                         post(API + "/lots/" + id + "/delivery")
-                                .with(user(users.loadUserByUsername("volunteer1")))
+                                .with(volunteer)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"destinationPointId\":\"" + pointId + "\"}"))
                 .andExpect(status().isOk())
@@ -181,10 +199,27 @@ final class DeliveryTestFixtures {
     }
 
     UUID createDeliveredLot() throws Exception {
-        UUID id = reserveLot();
+        return createDeliveredLot(demoVolunteerForReservation());
+    }
+
+    UUID createDeliveredLotWithFreshVolunteer() throws Exception {
+        UUID volunteerId = UUID.randomUUID();
+        insertVolunteer(jdbc, volunteerId);
+        return createDeliveredLot(user(new DeliveryPrincipal(volunteerId, "VOLUNTEER", "webhook-volunteer")));
+    }
+
+    private UUID createDeliveredLot(RequestPostProcessor volunteer) throws Exception {
+        UUID id = reserveLot(volunteer);
         pickup(id);
-        deliver(id, assignedPoint(id));
+        deliver(id, assignedPoint(id), volunteer);
         return id;
+    }
+
+    private static ResultMatcher createdWithDiagnostics() {
+        return result -> assertThat(result.getResponse().getStatus())
+                .as("POST %s; response: %s", result.getRequest().getRequestURI(),
+                        result.getResponse().getContentAsString())
+                .isEqualTo(HttpStatus.CREATED.value());
     }
 
     String confirmationCode(UUID id) {

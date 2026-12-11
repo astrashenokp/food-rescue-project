@@ -12,23 +12,23 @@
     <div class="table-scroll" th:unless="${#lists.isEmpty(reservations)}">
         <table>
             <thead>
-            <tr><th>Лот</th><th>Самовивіз</th><th>Резерв до (UTC)</th><th>Дії</th></tr>
+            <tr><th>Лот</th><th>Самовивіз</th><th>Резерв до (за Києвом)</th><th>Дії</th></tr>
             </thead>
             <tbody>
             <tr th:each="lot : ${reservations}">
                 <td>
                     <strong th:text="${lot.title}">Назва</strong><br>
-                    <span th:text="|${lot.category} · ${lot.totalWeightKg} кг|"></span>
+                    <span th:text="|${#messages.msg('ui.category.' + lot.category)} · ${lot.totalWeightKg} кг|"></span>
                 </td>
                 <td th:text="${lot.pickupAddress}">Адреса</td>
                 <td>
                     <time th:if="${lot.reservedUntil != null}" th:datetime="${lot.reservedUntil}"
-                          th:text="${#temporals.format(lot.reservedUntil, 'dd.MM.yyyy HH:mm', 'UTC')}"></time>
+                          th:text="${#temporals.format(lot.reservedUntil, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></time>
                     <div th:if="${lot.reservedUntil != null}" class="reservation-timer"
                          th:attr="data-reserved-until=${lot.reservedUntil}"></div>
                     <span th:if="${lot.reservedUntil == null}">Без дедлайну</span>
                     <div th:if="${lot.pickupTargetAt != null}">Бажано забрати до
-                        <time th:text="${#temporals.format(lot.pickupTargetAt, 'dd.MM.yyyy HH:mm', 'UTC')}"></time>
+                        <time th:text="${#temporals.format(lot.pickupTargetAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></time>
                     </div>
                 </td>
                 <td>
@@ -43,15 +43,15 @@
     </div>
 
     <h2>Доступні лоти</h2>
-    <p th:if="${#lists.isEmpty(lots)}">Зараз доступних лотів немає. Зону пошуку та статус акаунта можна переглянути у
+    <p th:if="${#lists.isEmpty(lots)}">Зараз доступних лотів немає. Для резервування потрібен призначений пункт приймання, відповідне вікно самовивозу, дозволена категорія та місце в межах вашої зони (якщо її налаштовано). Зону пошуку та статус акаунта можна переглянути у
         <a th:href="@{/volunteer/profile}">профілі</a>.</p>
     <form th:action="@{/reservations}" th:object="${form}" method="post">
         <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}">Помилка</div>
         <label for="lotId">Лот</label>
-        <select id="lotId" th:field="*{lotId}">
+        <select id="lotId" th:field="*{lotId}" required th:disabled="${#lists.isEmpty(lots)}">
             <option value="">Оберіть</option>
             <option th:each="entry : ${lots}" th:with="lot=${entry.lot}" th:value="${lot.id}"
-                    th:text="|${lot.title} · ${lot.category} · ${lot.totalWeightKg} кг · до ${entry.destination.name}, ${entry.destination.address} · самовивіз до ${#temporals.format(lot.pickupTo, 'dd.MM HH:mm', 'UTC')} UTC${entry.distanceKm == null ? '' : ' · ' + #numbers.formatDecimal(entry.distanceKm, 1, 1) + ' км'}|">Хліб</option>
+                    th:text="|${lot.title} · ${#messages.msg('ui.category.' + lot.category)} · ${lot.totalWeightKg} кг · до ${entry.destination.name}, ${entry.destination.address} · самовивіз до ${#temporals.format(lot.pickupTo, 'dd.MM HH:mm', 'Europe/Kyiv')} (за Києвом)${entry.distanceKm == null ? '' : ' · ' + #numbers.formatDecimal(entry.distanceKm, 1, 1) + ' км'}|">Хліб</option>
         </select>
         <div class="error" role="alert" th:if="${#fields.hasErrors('lotId')}" th:errors="*{lotId}">Помилка</div>
 

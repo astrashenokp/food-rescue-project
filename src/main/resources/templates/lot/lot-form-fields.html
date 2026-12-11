@@ -11,7 +11,7 @@
     <label for="category">Категорія</label>
     <select id="category" th:field="*{category}">
         <option value="">Оберіть</option>
-        <option th:each="c : ${categories}" th:value="${c}" th:text="${c}">BAKERY</option>
+        <option th:each="c : ${categories}" th:value="${c}" th:text="${#messages.msg('ui.category.' + c)}">Випічка</option>
     </select>
     <div class="error" role="alert" th:if="${#fields.hasErrors('category')}" th:errors="*{category}">Помилка</div>
 
@@ -27,7 +27,7 @@
         <label for="itemUnit0" th:for="${'itemUnit' + st.index}">Одиниця</label>
         <select id="itemUnit0" th:id="${'itemUnit' + st.index}" th:field="*{items[__${st.index}__].unit}">
             <option value="">Оберіть</option>
-            <option th:each="u : ${units}" th:value="${u}" th:text="${u}">KG</option>
+            <option th:each="u : ${units}" th:value="${u}" th:text="${#messages.msg('ui.unit.' + u)}">кг</option>
         </select>
         <div class="error" role="alert" th:if="${#fields.hasErrors('items[__${st.index}__].unit')}" th:errors="*{items[__${st.index}__].unit}">Помилка</div>
         <label for="itemBestBefore0" th:for="${'itemBestBefore' + st.index}">Вжити до</label>
@@ -42,7 +42,7 @@
     <label for="storageCondition">Зберігання</label>
     <select id="storageCondition" th:field="*{storageCondition}">
         <option value="">Оберіть</option>
-        <option th:each="s : ${storages}" th:value="${s}" th:text="${s}">ROOM</option>
+        <option th:each="s : ${storages}" th:value="${s}" th:text="${#messages.msg('ui.storage.' + s)}">Кімнатна температура</option>
     </select>
     <div class="error" role="alert" th:if="${#fields.hasErrors('storageCondition')}" th:errors="*{storageCondition}">Помилка</div>
 
@@ -50,13 +50,22 @@
     <input type="text" id="pickupAddress" th:field="*{pickupAddress}"/>
     <div class="error" role="alert" th:if="${#fields.hasErrors('pickupAddress')}" th:errors="*{pickupAddress}">Помилка</div>
 
-    <label for="pickupLatitude">Широта (необов’язково)</label>
-    <input type="text" id="pickupLatitude" th:field="*{pickupLatitude}"/>
-    <div class="error" role="alert" th:if="${#fields.hasErrors('pickupLatitude')}" th:errors="*{pickupLatitude}">Помилка</div>
-
-    <label for="pickupLongitude">Довгота (необов’язково)</label>
-    <input type="text" id="pickupLongitude" th:field="*{pickupLongitude}"/>
-    <div class="error" role="alert" th:if="${#fields.hasErrors('pickupLongitude')}" th:errors="*{pickupLongitude}">Помилка</div>
+    <fieldset class="location-fields">
+        <legend>Місце самовивозу на карті (обов’язково)</legend>
+        <p>Позначте фактичне місце, де волонтер забиратиме продукти. Адресу вкажіть вище.</p>
+        <div th:replace="~{fragments/map :: picker('pickupLatitude', 'pickupLongitude', '')}"></div>
+        <details class="coordinate-fields">
+            <summary>Ввести координати вручну (якщо карта недоступна)</summary>
+            <div class="form-grid">
+                <div><label for="pickupLatitude">Широта</label>
+                    <input type="number" step="any" min="-90" max="90" id="pickupLatitude" th:field="*{pickupLatitude}" required/></div>
+                <div><label for="pickupLongitude">Довгота</label>
+                    <input type="number" step="any" min="-180" max="180" id="pickupLongitude" th:field="*{pickupLongitude}" required/></div>
+            </div>
+        </details>
+        <div class="error" role="alert" th:if="${#fields.hasErrors('pickupLatitude')}" th:errors="*{pickupLatitude}">Помилка</div>
+        <div class="error" role="alert" th:if="${#fields.hasErrors('pickupLongitude')}" th:errors="*{pickupLongitude}">Помилка</div>
+    </fieldset>
 
     <label for="pickupFrom">Самовивіз з</label>
     <input type="datetime-local" id="pickupFrom" th:field="*{pickupFrom}"/>

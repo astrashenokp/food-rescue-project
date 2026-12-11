@@ -5,39 +5,45 @@
 <nav th:replace="~{fragments/layout :: nav}"></nav>
 <main class="card">
     <div th:replace="~{lot/lot-menu :: messages}"></div>
-    <h1>Лоти</h1>
+    <header class="page-heading">
+        <div><h1>Лоти</h1><p class="muted">Продукти, доступні для передачі та доставки.</p></div>
+        <a sec:authorize="hasRole('DONOR')" th:href="@{/lots/new}" class="btn btn-primary">Додати лот</a>
+    </header>
     <div th:replace="~{lot/lot-menu :: menu}"></div>
-    <a sec:authorize="hasRole('DONOR')" th:href="@{/lots/new}" class="btn btn-primary">Додати лот</a>
-    <form th:action="@{/lots}" method="get">
-        <label for="status">Статус</label>
-        <select id="status" name="status">
-            <option value="">Усі</option>
-            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${s == selectedStatus}">DRAFT</option>
-        </select>
+    <form th:action="@{/lots}" method="get" class="filter-panel">
+        <div>
+            <label for="status">Статус</label>
+            <select id="status" name="status">
+                <option value="">Усі</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${#messages.msg('ui.status.' + s)}" th:selected="${s == selectedStatus}">Чернетка</option>
+            </select>
+        </div><div>
         <label for="categoryFilter">Категорія</label>
         <select id="categoryFilter" name="category">
             <option value="">Усі</option>
-            <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${c == selectedCategory}">BAKERY</option>
+            <option th:each="c : ${categories}" th:value="${c}" th:text="${#messages.msg('ui.category.' + c)}" th:selected="${c == selectedCategory}">Випічка</option>
         </select>
+    </div>
         <button type="submit" class="btn btn-secondary">Фільтрувати</button>
     </form>
-    <p th:if="${#lists.isEmpty(lots)}">Лотів не знайдено.</p>
-    <table th:unless="${#lists.isEmpty(lots)}">
-        <thead>
-        <tr><th>#</th><th>Назва</th><th>Категорія</th><th>Вага, кг</th><th>Статус</th><th>Дії</th></tr>
-        </thead>
-        <tbody>
-        <tr th:each="lot, stat : ${lots}">
-            <td th:text="${stat.count}">1</td>
-            <td th:text="${lot.title}">Назва</td>
-            <td th:text="${lot.category}">BAKERY</td>
-            <td th:text="${lot.totalWeightKg}">5</td>
-            <td><span th:text="${lot.status}">DRAFT</span>
-                <small th:if="${lot.status.name() == 'PUBLISHED' and lot.destinationPointId == null}"> — очікує пункту</small></td>
-            <td>
-                <a th:href="@{/lots/{id}(id=${lot.id})}">Відкрити</a>
-                <span sec:authorize="hasRole('DONOR')">
-                    <a th:if="${lot.status.name() == 'DRAFT'}" th:href="@{/lots/{id}/edit(id=${lot.id})}">Редагувати</a>
+    <p class="empty-state" th:if="${#lists.isEmpty(lots)}">Лотів не знайдено.</p>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(lots)}">
+        <table>
+            <thead>
+            <tr><th>#</th><th>Назва</th><th>Категорія</th><th>Вага, кг</th><th>Статус</th><th>Дії</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="lot, stat : ${lots}">
+                <td th:text="${stat.count}">1</td>
+                <td><strong th:text="${lot.title}">Назва</strong></td>
+                <td th:text="${#messages.msg('ui.category.' + lot.category)}">Випічка</td>
+                <td th:text="${lot.totalWeightKg}">5</td>
+                <td><span class="status-label" th:text="${#messages.msg('ui.status.' + lot.status)}">Чернетка</span>
+                    <small th:if="${lot.status.name() == 'PUBLISHED' and lot.destinationPointId == null}"> — очікує пункту</small></td>
+                <td><div class="row-actions">
+                    <a th:href="@{/lots/{id}(id=${lot.id})}" class="btn btn-secondary">Відкрити</a>
+                    <span class="row-actions" sec:authorize="hasRole('DONOR')">
+                    <a th:if="${lot.status.name() == 'DRAFT'}" th:href="@{/lots/{id}/edit(id=${lot.id})}" class="btn btn-secondary">Редагувати</a>
                     <form th:if="${lot.status.name() == 'DRAFT'}" th:action="@{/lots/{id}/publication(id=${lot.id})}" method="post" class="inline">
                         <button type="submit" class="btn btn-success">Опублікувати</button>
                     </form>
@@ -45,12 +51,13 @@
                         <input th:if="${lot.status.name() == 'RESERVED'}" type="text" name="reason" aria-label="Причина скасування" placeholder="Причина скасування" maxlength="250" required/>
                         <button type="submit" class="btn btn-secondary">Скасувати</button>
                     </form>
-                    <a th:if="${lot.status.name() == 'RESERVED'}" th:href="@{/deliveries/{id}(id=${lot.id})}">До видачі</a>
+                    <a th:if="${lot.status.name() == 'RESERVED'}" th:href="@{/deliveries/{id}(id=${lot.id})}" class="btn btn-primary">До видачі</a>
                 </span>
-            </td>
-        </tr>
-        </tbody>
-    </table>
+                </div></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 </body>
 </html>

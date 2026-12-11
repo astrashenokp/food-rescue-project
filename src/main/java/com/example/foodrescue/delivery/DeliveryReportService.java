@@ -10,6 +10,12 @@ public interface DeliveryReportService {
     List<MonthlyReportResponse> findReports(String period);
 
     @PreAuthorize("hasAnyRole('DONOR','COORDINATOR','ADMIN')")
+    List<MonthlyReportResponse> previewReports(String period);
+
+    @PreAuthorize("hasAnyRole('DONOR','COORDINATOR','ADMIN')")
+    MonthlyReportResponse previewReport(String period, ReportType type, UUID organizationId);
+
+    @PreAuthorize("hasAnyRole('DONOR','COORDINATOR','ADMIN')")
     MonthlyReportResponse getReport(UUID id);
 
     @PreAuthorize("hasAnyRole('DONOR','COORDINATOR','ADMIN')")

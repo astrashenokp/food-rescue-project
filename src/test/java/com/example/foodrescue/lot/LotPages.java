@@ -34,6 +34,11 @@ class LotPages {
         field("Загальна вага, кг").fill("5");
         field("Зберігання").selectOption("ROOM");
         field("Адреса самовивозу").fill("Київ, вул. Хлібна, 1");
+        if (!field("Широта").isVisible()) {
+            page.locator(".coordinate-fields summary").click();
+        }
+        field("Широта").fill("50.45");
+        field("Довгота").fill("30.52");
         field("Самовивіз з").fill(from.toString());
         field("Самовивіз до").fill(from.plusHours(2).toString());
     }
